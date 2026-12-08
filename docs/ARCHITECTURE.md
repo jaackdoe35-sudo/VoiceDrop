@@ -16,7 +16,7 @@ VoiceDrop is an offline Android audio player. WhatsApp separately records the mi
 | Android Gradle Plugin | 9.4.1 |
 | Gradle Wrapper | 9.8.1 |
 | Build JDK | 17 |
-| compileSdk | 37 |
+| compileSdk | 37.1 |
 | targetSdk | 36 |
 | minSdk | 26 |
 | App ID | com.jaackdoe.voicedrop |
