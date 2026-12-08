@@ -90,7 +90,50 @@ Recheck versions before final regression because they may change.
 - Overlay is optional and must not block split-screen fallback.
 - Use standard GitHub-hosted Ubuntu runners only; short artifact retention (target 7 days); no larger runners or paid services.
 
-## 7. Phase 1 exit criteria
+## 8. Requirements-to-test traceability
+
+Every MUST requirement maps to at least one planned test or documented review. Passing status still requires executed evidence.
+
+| Requirement | Planned verification |
+|---|---|
+| FR-001 | T-001 |
+| FR-002 | T-004 |
+| FR-003 | T-004, T-022 |
+| FR-004 | T-004 |
+| FR-005 | T-006 |
+| FR-006 | T-007 |
+| FR-007 | T-009 |
+| FR-008 | T-010 |
+| FR-009 | T-011, T-017 |
+| FR-010 | T-005 |
+| FR-011 | T-015, T-016 |
+| FR-012 | T-012, T-015, T-017 |
+| FR-013 | T-016, T-017 |
+| FR-014 | T-022 |
+| FR-015 | T-013, T-014 |
+| FR-016 | T-019, T-020 (optional feature) |
+| FR-017 | T-021 |
+| FR-018 | T-002 and merged-manifest review |
+| FR-019 | T-008 |
+| FR-020 | T-009, T-024 |
+| NFR-001 | T-003 and workflow configuration review |
+| NFR-002 | T-021 |
+| NFR-003 | T-002, T-021 and permission/dependency review |
+| NFR-004 | T-002 |
+| NFR-005 | T-014, T-023 |
+| NFR-006 | All target-device tests, T-001 and T-015 through T-023 |
+| NFR-007 | T-003, code review, build/test reports |
+| NFR-008 | T-005, T-006 and codec results recorded for AUD-06 |
+| NFR-009 | T-018 and manual-operation observation during T-015/T-016 |
+| NFR-010 | Public-repository secret/data hygiene review |
+
+## 9. Phase 1 review outcome
+
+**REVIEW COMPLETE — REQUIREMENTS BASELINE ACCEPTED FOR PHASE 2.**
+
+The product scope is sufficiently defined to create the Android project foundation. The requirements-to-test map identifies how every MUST requirement is planned to be verified. This approval does not mean tests have been run; all product tests remain NOT RUN.
+
+## 10. Phase 1 exit criteria
 
 Phase 1 is complete when:
 1. Requirements are assigned stable IDs and priorities.
@@ -99,4 +142,4 @@ Phase 1 is complete when:
 4. Known uncertainties and exclusions are recorded.
 5. Phase 2 technical foundation can be implemented without unresolved product-scope questions.
 
-**Current assessment:** Requirements baseline drafted. Test plan must be reviewed and mapped before Phase 1 can be marked complete.
+**Current assessment:** REVIEW COMPLETE. Requirements and planned test coverage are mapped. Phase 1 is accepted; planned tests remain NOT RUN.
