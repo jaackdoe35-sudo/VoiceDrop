@@ -24,5 +24,9 @@ private val VoiceDropColors = lightColorScheme(
 
 @Composable
 fun VoiceDropTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = VoiceDropColors, typography = Typography(), content = content)
+    MaterialTheme(
+        colorScheme = VoiceDropColors,
+        typography = Typography(),
+        content = content
+    )
 }

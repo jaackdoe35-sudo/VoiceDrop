@@ -24,7 +24,9 @@ import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { VoiceDropTheme { VoiceDropApp() } }
+        setContent {
+            VoiceDropTheme { VoiceDropApp() }
+        }
     }
 }
 
