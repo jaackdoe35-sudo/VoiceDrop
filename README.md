@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-08: Phase 2 foundation committed; build verification pending.** The repository is public by explicit owner approval. The Kotlin/Compose app shell, Gradle project, initial UI smoke test, and architecture notes are committed. No APK has been built or installed yet.
+> **Status — 2026-12-08: CI build and API 36 emulator smoke test pass; target-device installation remains pending.** Run #10 completed successfully: unit tests and APK assembly passed, the Compose instrumentation test passed (1/1), the merged manifest was collected, and both debug APKs were uploaded. The target Redmi Note 14 install/launch check has not yet been performed.
 
 ## 1. Purpose
 
@@ -112,14 +112,14 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Clean Gradle build passes in Actions; debug APK assembles; app installs and launches on Redmi; no unnecessary permissions.
 
-**Status:** IMPLEMENTED IN SOURCE — Gradle project, Compose shell, initial UI test and architecture documentation committed. Build, tests, APK and target-device installation remain pending.
+**Status:** CI VERIFIED; DEVICE CHECK PENDING — Kotlin/Compose project builds, unit tests pass, API 36 emulator instrumentation passes (1 test, 0 failures), manifest audit passes, and APK artifacts are uploaded in [Run #10](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48143207156). Installation and launch on the target Redmi Note 14 remain pending.
 
 ### Phase 3 — GitHub Actions APK pipeline
 **Tasks:** Add `.github/workflows/android-ci.yml`; use standard Ubuntu runner; set up JDK/Android SDK; validate wrapper; run checks and assemble debug APK; upload artifact with short retention. Support manual dispatch and controlled push/PR triggers.
 
 **Acceptance:** Workflow succeeds; APK artifact is downloadable; run URL, SHA, logs and expiry recorded; no paid runner/service used.
 
-**Status:** PLANNED.
+**Status:** CI PIPELINE OPERATIONALLY VERIFIED in Run #10; phase acceptance tracking remains subordinate to completing Phase 2's target-device gate.
 
 ### Phase 4 — Audio import and local library
 **Tasks:** Import through system picker; validate/copy supported audio to app-private storage; build library list, metadata, categories, favourites, and file management.
@@ -240,11 +240,11 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 - User reported a manual same-phone playback-to-WhatsApp-recording test that produced a usable voice note with slight whoosh in some parts.
 - Dedicated repository `jaackdoe35-sudo/VoiceDrop` exists, is public (verified 2026-12-08 after owner authorization), and connected GitHub account has admin/push access.
 - Phase 1 requirements-to-test traceability review is complete.
-- Phase 2 Kotlin/Compose project foundation and UI smoke test source are committed.
+- Phase 2 Kotlin/Compose source compiled and assembled in Run #10; unit tests passed; API 36 emulator instrumentation passed (1 test, 0 failures); merged manifest was inspected; debug APK artifacts uploaded. Target-device install and launch remain unverified.
 - Repository has default branch `main` and an initial commit.
 
 ### UNVERIFIED
-- README commit and workflow execution.
+- Target Redmi Note 14 installation and launch.
 - Actual account Actions minutes, artifact storage quota, and billing/spending controls.
 - VoiceDrop app playback during WhatsApp recording.
 - Output quality from app rather than manual test method.
@@ -253,7 +253,6 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 - Support for every requested audio codec/container.
 
 ### UNKNOWN / PENDING
-- Exact Android Gradle Plugin, Gradle, Kotlin, compile SDK, target SDK and min SDK; choose and verify in Phase 2.
 - Whether all common audio formats are supported by device.
 - Whether HyperOS permits a reliable always-on-top overlay.
 
@@ -267,4 +266,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Review `docs/REQUIREMENTS.md` and `docs/TEST_PLAN.md` against the acceptance criteria. Resolve any scope gaps, then mark Phase 1 complete and proceed to Phase 2. No Android source code should be added before Phase 1 is complete.
+**Immediate next action:** Install the Run #10 debug APK on the target Redmi Note 14 and verify launch. Do not begin Phase 4 audio import until the Phase 2 target-device acceptance gate is satisfied.
