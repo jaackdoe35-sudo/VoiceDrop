@@ -107,6 +107,8 @@ Where practical, compare source and captured waveform/duration and listen to bot
 | Evidence link (private evidence must not be committed) | |
 | Notes / defect ID | |
 
-## 7. Current status
+| T-024 | 2/9 | Verify selected greeting name and playback state are clearly presented during idle, playing, paused, and stopped states. | Selected greeting and state are visible and correct for each player state. | UI test/screen recording | NOT RUN |
+
+## 8. Current status
 
 No VoiceDrop app has been built or installed. All tests above are **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop test.
