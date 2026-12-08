@@ -40,6 +40,11 @@ jobs:
 
       - name: Execute Compose instrumentation tests on API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted runners do not expose nested hardware virtualization.
+          # The emulator action disables acceleration by default; explicitly allow
+          # Android Emulator's slower TCG software CPU emulation instead.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
           arch: x86_64
