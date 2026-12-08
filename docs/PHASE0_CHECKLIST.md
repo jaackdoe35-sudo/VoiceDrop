@@ -3,20 +3,24 @@
 **Date:** 2026-12-08  
 **Repository:** jaackdoe35-sudo/VoiceDrop  
 **Branch:** main  
-**Checkpoint commit before this record:** 8423a257270b943c05e059943aa2fd6652fa3dd7
+**README update commit:** 118e35255f65343ff44e9beb18a4e15068378598
 
 ## Verified from connected GitHub repository data
 
 | Check | Result | Evidence |
 |---|---|---|
 | Repository exists | PASS | GitHub repository metadata |
-| Visibility | PASS — private | Repository metadata reports visibility=private |
+| Visibility | PASS — public | Repository metadata re-fetched on 2026-12-08 after explicit owner authorization; visibility=public |
 | Default branch | PASS — main | Repository metadata and branch endpoint |
 | Connected account permission | PASS — admin/push | Repository metadata |
 | README present | PASS | README fetched from main; blob SHA 449d5f04e4614fde8a98302bc2c1f4a811a6207a |
 | README commit | PASS | 8423a257270b943c05e059943aa2fd6652fa3dd7 |
 | Actions runs for README push | NONE FOUND | Commit workflow-run lookup for event=push returned an empty list |
 | Android source / APK | NOT PRESENT / NOT BUILT | Repository started empty; no app build performed |
+
+## Public repository decision
+
+The owner explicitly authorized changing repository visibility to public. GitHub repository metadata was fetched after the owner reported the change and returned `visibility=public` on 2026-12-08. This is verified. Public visibility means source code, commits, workflow logs/history, and artifacts may be accessible to everyone. Do not commit secrets, private audio, customer data, or personal information. Public standard GitHub-hosted runner compute is free under GitHub's documented policy; artifact/cache storage and other paid configurations still require controls.
 
 ## GitHub Actions cost model — external documentation
 
@@ -70,14 +74,15 @@ These settings are not exposed by the connected GitHub repository read/write too
 **PARTIAL — NOT COMPLETE.**
 
 Completed:
-- Private repository and main branch verified.
+- Public repository visibility and main branch verified after explicit owner authorization.
 - README commit verified.
 - Commit convention recorded.
 - GitHub's general Actions billing model reviewed.
+- Public visibility decision recorded; README updated in commit `118e35255f65343ff44e9beb18a4e15068378598`.
 
 Pending:
 - Account-specific plan, remaining included compute/storage, and budget/stop controls.
 - Repository Actions enablement and permitted workflow policy.
 - Safe-to-run decision.
 
-**Next action:** User supplies screenshots of the account billing/budget view and VoiceDrop → Settings → Actions → General. Once those are verified, either close Phase 0 or document the precise blocker. Do not start Phase 1 until Phase 0 acceptance criteria are satisfied.
+**Next action:** User supplies screenshots of VoiceDrop → Settings → Actions → General and account billing/budget controls. Verify whether paid overages can occur and whether Actions are enabled/permitted. Public runner compute does not remove the need to control artifact/cache storage or paid runner choices. Once verified, close Phase 0 or document the blocker. Do not start Phase 1 until Phase 0 acceptance criteria are satisfied.
