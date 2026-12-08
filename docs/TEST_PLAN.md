@@ -56,6 +56,7 @@ Do not claim a codec is supported until verified on the target device.
 | T-021 | 9 | Disable network and repeat import/library/playback | Core local features remain usable; no network dependency | Screen recording/network observation | NOT RUN |
 | T-022 | 9 | Reboot device and reopen app | Library and metadata persist; no orphaned playback | Screen recording/logs | NOT RUN |
 | T-023 | 9 | Repeat Messenger/Business tests after updates | No regression against recorded baseline | Versioned test report | NOT RUN |
+| T-024 | 2/9 | Verify selected greeting name and playback state in idle, playing, paused, and stopped states | Selected greeting and state are visible and correct | UI test/screen recording | NOT RUN |
 
 ## 4. WhatsApp recording procedure
 
@@ -107,8 +108,6 @@ Where practical, compare source and captured waveform/duration and listen to bot
 | Evidence link (private evidence must not be committed) | |
 | Notes / defect ID | |
 
-| T-024 | 2/9 | Verify selected greeting name and playback state are clearly presented during idle, playing, paused, and stopped states. | Selected greeting and state are visible and correct for each player state. | UI test/screen recording | NOT RUN |
-
 ## 8. Current status
 
-No VoiceDrop app has been built or installed. All tests above are **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop test.
+The Compose application shell now exists in source, but no VoiceDrop app has been built or installed. All tests above are **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop test.
