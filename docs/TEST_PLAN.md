@@ -1,0 +1,112 @@
+# VoiceDrop — Device and Quality Test Plan
+
+**Status:** Planned; no VoiceDrop app exists yet  
+**Target:** Redmi Note 14 4G, Android 16, HyperOS 3  
+**Date:** 2026-12-08
+
+## 1. Test rules
+
+- Do not mark a test PASS until it has actually been run and evidence recorded.
+- Record app version, Android/HyperOS version, WhatsApp variant/version, source audio ID, and test date.
+- Keep customer/private recordings out of GitHub. Use synthetic test greetings.
+- Compare the captured voice note against the source audio; do not rely only on subjective playback.
+- Test WhatsApp Messenger and WhatsApp Business independently.
+- The user manually starts, stops, reviews, and sends all voice notes.
+- Distinguish device/manual baseline results from VoiceDrop app results.
+
+## 2. Synthetic audio corpus
+
+Create or obtain synthetic, non-customer test samples before Phase 4/5 testing. Record duration, sample rate, channels, encoding/container, and SHA-256 hash.
+
+| Sample ID | Purpose | Required characteristics | Status |
+|---|---|---|---|
+| AUD-01 | Basic playback | Clear spoken greeting, ~10 seconds | NOT CREATED |
+| AUD-02 | Longer playback | Spoken greeting, ~60 seconds | NOT CREATED |
+| AUD-03 | Quiet speech | Lower-amplitude speech | NOT CREATED |
+| AUD-04 | Pauses/silence | Speech with deliberate pauses | NOT CREATED |
+| AUD-05 | Unsupported/corrupt negative case | Invalid or unsupported media file | NOT CREATED |
+| AUD-06 | Format compatibility | A small set of commonly used formats, selected after implementation decoder review | NOT CREATED |
+
+Do not claim a codec is supported until verified on the target device.
+
+## 3. Test cases
+
+| Test ID | Phase | Procedure | Expected result | Evidence to retain | Status |
+|---|---|---|---|---|---|
+| T-001 | 2 | Install debug APK and launch | App opens without crash | APK SHA, install/launch recording | NOT RUN |
+| T-002 | 2 | Inspect merged manifest | No microphone or unrelated sensitive permissions | Manifest report | NOT RUN |
+| T-003 | 3 | Run standard Ubuntu GitHub Actions build | Build and tests complete; APK artifact retained 7 days or less | Run URL, commit SHA, logs, artifact metadata | NOT RUN |
+| T-004 | 4 | Import AUD-01 through system picker | File appears in library | Screen recording | NOT RUN |
+| T-005 | 4 | Import unsupported/corrupt sample | Clear error; app remains stable | Screenshot/logcat | NOT RUN |
+| T-006 | 4 | Create category and assign greeting | Assignment persists after restart | Screen recording | NOT RUN |
+| T-007 | 4 | Favourite/unfavourite greeting | State persists after restart | Screen recording | NOT RUN |
+| T-008 | 4 | Delete imported greeting | Entry and app-private copy are removed | UI evidence and storage check | NOT RUN |
+| T-009 | 5 | Play, pause, resume, stop AUD-01 | Controls match actual player state | Screen recording/logcat | NOT RUN |
+| T-010 | 5 | Seek through supported sample | Position updates accurately | Screen recording | NOT RUN |
+| T-011 | 5 | Adjust playback volume | Playback level changes predictably; no claim about WhatsApp mic gain | Screen recording and captured sample | NOT RUN |
+| T-012 | 5 | Play while WhatsApp recording is active | No unexpected interruption; recording captures audible greeting | Captured voice note | NOT RUN |
+| T-013 | 6 | Switch app focus during playback | Playback follows defined lifecycle policy | Screen recording/logcat | NOT RUN |
+| T-014 | 6 | Repeat play/stop and background/foreground cycles | No stuck playback/service/resource leak | Logs and test record | NOT RUN |
+| T-015 | 7 | Run split-screen workflow with Messenger | User can operate both apps; new voice note captures greeting | Screen recording and resulting voice note | NOT RUN |
+| T-016 | 7 | Run split-screen workflow with Business | Same acceptance as Messenger | Screen recording and resulting voice note | NOT RUN |
+| T-017 | 7 | Compare captured output with source | Speech intelligible; no unacceptable clipping, distortion, dropouts, or timing change | Source/capture comparison and user assessment | NOT RUN |
+| T-018 | 7 | Send test voice note manually to controlled test recipient | It arrives as a newly recorded voice note, not a forwarded audio attachment | Recipient-side screenshot | NOT RUN |
+| T-019 | 8 | Enable optional overlay and operate above WhatsApp | Overlay controls work without blocking essential workflow | Screen recording and permission state | NOT RUN / OPTIONAL |
+| T-020 | 8 | Deny overlay permission | App remains fully usable through split-screen | Screen recording | NOT RUN / OPTIONAL |
+| T-021 | 9 | Disable network and repeat import/library/playback | Core local features remain usable; no network dependency | Screen recording/network observation | NOT RUN |
+| T-022 | 9 | Reboot device and reopen app | Library and metadata persist; no orphaned playback | Screen recording/logs | NOT RUN |
+| T-023 | 9 | Repeat Messenger/Business tests after updates | No regression against recorded baseline | Versioned test report | NOT RUN |
+
+## 4. WhatsApp recording procedure
+
+For each WhatsApp variant separately:
+1. Confirm the installed app/version and record it.
+2. Use a controlled test chat/recipient; do not use customer data.
+3. Open VoiceDrop and select a known synthetic greeting.
+4. Enter split-screen with WhatsApp and VoiceDrop.
+5. Manually start and lock WhatsApp voice-note recording using the WhatsApp UI.
+6. Start VoiceDrop playback manually.
+7. Wait for the full greeting to play.
+8. Manually stop the WhatsApp recording.
+9. Review the recording; do not send if quality is unacceptable.
+10. If approved, send manually to the controlled test recipient.
+11. Record whether it is a normal newly recorded voice note, not forwarded media.
+12. Repeat at least three times per app variant and record each attempt separately.
+
+Do not automate these UI actions.
+
+## 5. Audio quality observations
+
+For each captured sample, record:
+- audible beginning/end truncation;
+- intelligibility;
+- clipping/distortion;
+- whoosh, hiss, or other background noise;
+- pauses/silence behavior;
+- volume consistency;
+- timing drift or playback speed change;
+- interruption/dropout;
+- whether the captured voice note differs between Messenger and Business.
+
+Where practical, compare source and captured waveform/duration and listen to both. A successful single trial is not sufficient to establish reliability.
+
+## 6. Evidence record template
+
+| Field | Value |
+|---|---|
+| Test ID | |
+| Date/time | |
+| App version / commit | |
+| Android / HyperOS version | |
+| WhatsApp variant/version | |
+| Audio sample ID + SHA-256 | |
+| Steps executed | |
+| Expected result | |
+| Actual result | |
+| Result (PASS/FAIL/BLOCKED/NOT RUN) | |
+| Evidence link (private evidence must not be committed) | |
+| Notes / defect ID | |
+
+## 7. Current status
+
+No VoiceDrop app has been built or installed. All tests above are **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop test.
