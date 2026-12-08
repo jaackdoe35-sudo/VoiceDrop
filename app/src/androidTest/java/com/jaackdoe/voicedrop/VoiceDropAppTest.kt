@@ -18,7 +18,7 @@ class VoiceDropAppTest {
     fun emptyLibraryScreenShowsExpectedContent() {
         composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
-        composeRule.onNodeWithText("Your greeting library").assertExists()
+        composeRule.onNodeWithText("Your greeting library").assertIsDisplayed()
         composeRule.onNodeWithText("Your library is empty").assertExists()
     }
 }
