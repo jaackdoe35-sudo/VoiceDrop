@@ -1,6 +1,6 @@
 package com.jaackdoe.voicedrop
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,7 +17,7 @@ class VoiceDropAppTest {
     @Test
     fun emptyLibraryScreenShowsExpectedContent() {
         composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
-        composeRule.onNodeWithText("VoiceDrop").assertExists()
+        composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Your greeting library").assertExists()
         composeRule.onNodeWithText("Your library is empty").assertExists()
     }
