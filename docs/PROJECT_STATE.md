@@ -19,7 +19,7 @@ Phase 0 is complete. Phase 1 requirements and test coverage have been reviewed a
 - Compose BOM 2026.12.00
 - Activity Compose 1.13.0
 - Java 17
-- compileSdk 37, targetSdk 36, minSdk 26
+- compileSdk 37.1, targetSdk 36, minSdk 26
 - Application ID: com.jaackdoe.voicedrop
 
 ## Test/build status
