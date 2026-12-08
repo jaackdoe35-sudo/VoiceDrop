@@ -38,6 +38,38 @@ jobs:
       - name: Run unit tests and assemble APKs
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
+      - name: Execute Compose instrumentation tests on API 36 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          profile: pixel_2
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
+
+      - name: Collect merged debug manifest
+        if: always()
+        run: |
+          mkdir -p build/verification
+          manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
+          if [ -n "$manifest" ]; then
+            cp "$manifest" build/verification/merged-debug-AndroidManifest.xml
+            echo "Collected: $manifest"
+          else
+            echo "Merged debug manifest not found" > build/verification/manifest-status.txt
+          fi
+
+      - name: Upload build verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voicedrop-build-verification
+          path: |
+            build/verification/*
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload debug APKs
         uses: actions/upload-artifact@v4
         with:
