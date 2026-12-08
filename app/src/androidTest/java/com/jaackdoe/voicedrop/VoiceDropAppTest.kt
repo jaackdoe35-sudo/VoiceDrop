@@ -19,6 +19,6 @@ class VoiceDropAppTest {
         composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Your greeting library").assertIsDisplayed()
-        composeRule.onNodeWithText("Your library is empty").assertExists()
+        composeRule.onNodeWithText("Your library is empty").assertIsDisplayed()
     }
 }
