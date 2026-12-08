@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-08: Phase 0 in progress.** The repository is public by explicit owner approval. This README is the handover and phase plan. No Android source code, APK, automated build, or VoiceDrop-on-device test exists yet.
+> **Status — 2026-12-08: Phase 2 foundation committed; build verification pending.** The repository is public by explicit owner approval. The Kotlin/Compose app shell, Gradle project, initial UI smoke test, and architecture notes are committed. No APK has been built or installed yet.
 
 ## 1. Purpose
 
@@ -105,14 +105,14 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Documents:** `docs/REQUIREMENTS.md`; `docs/TEST_PLAN.md`.
 
-**Status:** DRAFTED — requirements and test plan committed and fetched back from GitHub. Review for completeness is the remaining Phase 1 gate.
+**Status:** COMPLETE — stable requirements IDs are mapped to planned tests; both WhatsApp variants are covered; manual baseline is separated from app verification.
 
 ### Phase 2 — Android project foundation
 **Tasks:** Create Kotlin/Compose project; select application ID and versioning; configure Gradle wrapper, JDK, Android SDK and plugin versions; add theme/navigation and basic app shell.
 
 **Acceptance:** Clean Gradle build passes in Actions; debug APK assembles; app installs and launches on Redmi; no unnecessary permissions.
 
-**Status:** PLANNED.
+**Status:** IMPLEMENTED IN SOURCE — Gradle project, Compose shell, initial UI test and architecture documentation committed. Build, tests, APK and target-device installation remain pending.
 
 ### Phase 3 — GitHub Actions APK pipeline
 **Tasks:** Add `.github/workflows/android-ci.yml`; use standard Ubuntu runner; set up JDK/Android SDK; validate wrapper; run checks and assemble debug APK; upload artifact with short retention. Support manual dispatch and controlled push/PR triggers.
@@ -239,6 +239,8 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 - User selected VoiceDrop, categories/favourites, clean/minimal UI, common audio formats, split-screen default, and floating playback control if feasible.
 - User reported a manual same-phone playback-to-WhatsApp-recording test that produced a usable voice note with slight whoosh in some parts.
 - Dedicated repository `jaackdoe35-sudo/VoiceDrop` exists, is public (verified 2026-12-08 after owner authorization), and connected GitHub account has admin/push access.
+- Phase 1 requirements-to-test traceability review is complete.
+- Phase 2 Kotlin/Compose project foundation and UI smoke test source are committed.
 - Repository has default branch `main` and an initial commit.
 
 ### UNVERIFIED
