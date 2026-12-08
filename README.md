@@ -103,7 +103,9 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Requirements trace to tests; both WhatsApp apps are included; manual baseline is distinguished from app test results; unknowns and risks are listed.
 
-**Status:** PLANNED.
+**Documents:** `docs/REQUIREMENTS.md`; `docs/TEST_PLAN.md`.
+
+**Status:** DRAFTED — requirements and test plan committed and fetched back from GitHub. Review for completeness is the remaining Phase 1 gate.
 
 ### Phase 2 — Android project foundation
 **Tasks:** Create Kotlin/Compose project; select application ID and versioning; configure Gradle wrapper, JDK, Android SDK and plugin versions; add theme/navigation and basic app shell.
@@ -263,4 +265,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Verify this documentation update, check repository Actions availability and current billing controls, and record the result. Then close Phase 0 and begin Phase 1 only when the remaining acceptance criteria are met. No application source code should be added until Phase 1 requirements and test plan are documented.
+**Immediate next action:** Review `docs/REQUIREMENTS.md` and `docs/TEST_PLAN.md` against the acceptance criteria. Resolve any scope gaps, then mark Phase 1 complete and proceed to Phase 2. No Android source code should be added before Phase 1 is complete.
