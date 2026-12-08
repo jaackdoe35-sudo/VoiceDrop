@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-08: Phase 0 in progress.** The private repository exists. This README is the handover and phase plan. No Android source code, APK, automated build, or VoiceDrop-on-device test exists yet.
+> **Status — 2026-12-08: Phase 0 in progress.** The repository is public by explicit owner approval. This README is the handover and phase plan. No Android source code, APK, automated build, or VoiceDrop-on-device test exists yet.
 
 ## 1. Purpose
 
@@ -77,7 +77,7 @@ These are dated baseline details, not claims that versions remain current.
 
 - Use standard GitHub-hosted Ubuntu runners only.
 - GitHub documents included Actions minutes for private repositories and free standard runners for public repositories. Private usage beyond the included allowance may be billed. Confirm this account's current quota and billing controls before repeated builds.
-- Keep the repository private unless the owner explicitly chooses to publish the source.
+- The owner explicitly chose to make this repository public. Treat all source, commit history, workflow logs, and downloadable artifacts as public; never commit secrets, personal/customer data, or private audio.
 - Do not enable paid overages, larger runners, paid builders, or paid services. Stop if a workflow could incur a charge.
 - Minimize runs; use Gradle caching, concurrency cancellation, job timeouts, and short-lived APK artifacts (target retention: 7 days).
 - Never commit signing keys, passwords, tokens, customer data, or private audio. Debug APKs do not need release signing secrets.
@@ -92,11 +92,11 @@ Billing references to recheck before modifying workflow/account settings:
 Phases are sequential. A phase is not complete merely because code exists. Record commit SHA, Actions run URL/ID and conclusion, test results, and device evidence as relevant. Mark each criterion **PASS**, **FAIL**, **BLOCKED**, or **NOT RUN**.
 
 ### Phase 0 — Repository, documentation, and cost controls
-**Tasks:** Create dedicated repository; confirm private visibility; commit this README first; verify Actions permissions and current included minutes/billing controls; establish branch and commit conventions.
+**Tasks:** Create dedicated repository; confirm public visibility by owner approval; commit this README first; verify Actions permissions and current included minutes/billing controls; establish branch and commit conventions.
 
-**Acceptance:** Repository exists; README committed; visibility and billing controls recorded; no paid service or paid overage enabled; documentation validation workflow can run. No app code before this phase is complete.
+**Acceptance:** Repository exists and is verified public by explicit owner approval; README committed; public-source exposure acknowledged; Actions permissions reviewed; no paid service or paid overage enabled; documentation validation workflow can run. No app code before this phase is complete.
 
-**Status:** IN PROGRESS — repository exists; README commit and cost-control verification pending.
+**Status:** IN PROGRESS — repository visibility verified public on 2026-12-08; documentation updated; account-specific billing controls and Actions policy remain pending.
 
 ### Phase 1 — Requirements and baseline evidence
 **Tasks:** Convert product requirements into uniquely identified testable requirements; record the manual playback test as user-reported evidence; define audio samples and record Android/WhatsApp versions.
@@ -236,7 +236,7 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 - User selected GitHub Actions as build route.
 - User selected VoiceDrop, categories/favourites, clean/minimal UI, common audio formats, split-screen default, and floating playback control if feasible.
 - User reported a manual same-phone playback-to-WhatsApp-recording test that produced a usable voice note with slight whoosh in some parts.
-- Dedicated repository `jaackdoe35-sudo/VoiceDrop` exists, is private, and connected GitHub account has admin/push access.
+- Dedicated repository `jaackdoe35-sudo/VoiceDrop` exists, is public (verified 2026-12-08 after owner authorization), and connected GitHub account has admin/push access.
 - Repository has default branch `main` and an initial commit.
 
 ### UNVERIFIED
@@ -263,4 +263,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Verify the README commit, check repository Actions availability and current billing controls, and record the result. Then begin Phase 1. No application source code should be added until Phase 1 requirements and test plan are documented.
+**Immediate next action:** Verify this documentation update, check repository Actions availability and current billing controls, and record the result. Then close Phase 0 and begin Phase 1 only when the remaining acceptance criteria are met. No application source code should be added until Phase 1 requirements and test plan are documented.
