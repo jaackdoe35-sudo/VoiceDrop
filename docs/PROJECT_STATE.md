@@ -9,12 +9,12 @@
 
 **Phase 2 — Android project foundation: source implementation in progress; build verification pending.**
 
-Phase 0 is complete. Phase 1 requirements and test coverage have been reviewed and mapped. Phase 2 source files are being added. No build has run and no APK has been produced.
+Phase 0 is complete. Phase 1 requirements and test coverage have been reviewed and mapped. Phase 2 source files are committed on main. The repository tree has been fetched back and required project paths are present. No build has run and no APK has been produced.
 
 ## Implemented toolchain baseline
 
 - AGP 9.4.1
-- Gradle wrapper 9.8.1
+- Gradle wrapper 9.8.1 (official wrapper JAR sourced from Gradle v9.8.1 tag)
 - Kotlin / Compose compiler plugin 2.5.0
 - Compose BOM 2026.12.00
 - Activity Compose 1.13.0
@@ -29,7 +29,7 @@ Phase 0 is complete. Phase 1 requirements and test coverage have been reviewed a
 | Repository public / main | PASS | Metadata verified |
 | Phase 1 requirements mapped | PASS | Traceability table committed |
 | Gradle wrapper distribution checksum | PASS | Official Gradle checksum published |
-| Gradle wrapper JAR checksum | PENDING | Must compare file bytes with official release checksum |
+| Gradle wrapper JAR checksum | PENDING | Official wrapper JAR added; byte-level checksum verification still required |
 | Gradle wrapper runtime | NOT RUN | No build run yet |
 | Gradle configuration / dependency resolution | NOT RUN | No Android build run yet |
 | Debug APK assembly | NOT RUN | No APK exists |
