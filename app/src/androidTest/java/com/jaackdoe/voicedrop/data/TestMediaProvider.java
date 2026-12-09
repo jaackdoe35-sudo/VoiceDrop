@@ -7,33 +7,34 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 
-import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.OutputStream;
 
-/**
- * Test-only provider. Fixtures live in the instrumentation package cache directory, which is
- * accessible to this provider process; no process-local static registry is used.
- */
+/** Test-only provider serving small deterministic fixtures encoded in their content URI. */
 public final class TestMediaProvider extends ContentProvider {
     public static final String AUTHORITY = "com.jaackdoe.voicedrop.testmedia";
 
     @Override public boolean onCreate() { return true; }
 
-    private File fixtureFile(Uri uri) throws FileNotFoundException {
-        String name = uri.getLastPathSegment();
-        if (name == null || !name.matches("fixture-[a-fA-F0-9-]+")) {
-            throw new FileNotFoundException("Invalid fixture URI: " + uri);
+    private byte[] fixtureBytes(Uri uri) throws FileNotFoundException {
+        String encoded = uri.getQueryParameter("data");
+        if (encoded == null || encoded.length() > 65536) {
+            throw new FileNotFoundException("Missing or oversized fixture payload");
         }
-        File file = new File(getContext().getFilesDir(), name);
-        if (!file.isFile()) throw new FileNotFoundException("Missing fixture: " + name);
-        return file;
+        try {
+            return Base64.decode(encoded, Base64.DEFAULT);
+        } catch (IllegalArgumentException e) {
+            throw new FileNotFoundException("Invalid fixture payload");
+        }
     }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection,
                                   String[] selectionArgs, String sortOrder) {
         try {
-            File file = fixtureFile(uri);
+            byte[] bytes = fixtureBytes(uri);
             String displayName = uri.getQueryParameter("name");
             String[] columns = projection != null ? projection :
                     new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
@@ -41,7 +42,7 @@ public final class TestMediaProvider extends ContentProvider {
             Object[] row = new Object[columns.length];
             for (int i = 0; i < columns.length; i++) {
                 if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = displayName;
-                else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = file.length();
+                else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = bytes.length;
             }
             cursor.addRow(row);
             return cursor;
@@ -50,12 +51,22 @@ public final class TestMediaProvider extends ContentProvider {
         }
     }
 
-    @Override public String getType(Uri uri) {
-        return uri.getQueryParameter("mime");
-    }
+    @Override public String getType(Uri uri) { return uri.getQueryParameter("mime"); }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(fixtureFile(uri), ParcelFileDescriptor.MODE_READ_ONLY);
+        final byte[] bytes = fixtureBytes(uri);
+        try {
+            ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+            Thread writer = new Thread(() -> {
+                try (OutputStream output = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
+                    output.write(bytes);
+                } catch (IOException ignored) { }
+            }, "voicedrop-test-fixture");
+            writer.start();
+            return pipe[0];
+        } catch (IOException e) {
+            throw new FileNotFoundException("Unable to open fixture pipe: " + e.getMessage());
+        }
     }
 
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
