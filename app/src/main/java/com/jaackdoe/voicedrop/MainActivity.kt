@@ -1,5 +1,6 @@
 package com.jaackdoe.voicedrop
 
+import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,15 +41,19 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
-import com.jaackdoe.voicedrop.playback.AudioOnlyPlayer
+import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.delay
+import java.util.concurrent.Executor
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,12 +66,29 @@ class MainActivity : ComponentActivity() {
 fun VoiceDropApp() {
     val context = LocalContext.current
     val repository = remember(context) { MediaLibraryRepository(context) }
-    val audioPlayer = remember(context) { AudioOnlyPlayer(context) }
+    var controller by remember { mutableStateOf<MediaController?>(null) }
+    var controllerError by remember { mutableStateOf<String?>(null) }
+
+    val sessionToken = remember(context) {
+        SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+    }
+    val controllerFuture = remember(sessionToken) {
+        MediaController.Builder(context, sessionToken).buildAsync()
+    }
+    DisposableEffect(controllerFuture) {
+        controllerFuture.addListener({
+            runCatching { controllerFuture.get() }
+                .onSuccess { controller = it }
+                .onFailure { controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable." }
+        }, Executor { it.run() })
+        onDispose { MediaController.releaseFuture(controllerFuture) }
+    }
+
     var library by remember { mutableStateOf(repository.items()) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
-    var position by remember { mutableStateOf(0L) }
-    var duration by remember { mutableStateOf(0L) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
     var volume by remember { mutableFloatStateOf(1f) }
     var category by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -82,42 +105,45 @@ fun VoiceDropApp() {
         }
     }
 
-    DisposableEffect(audioPlayer.player) {
-        val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) isPlaying = false
-                if (state == Player.STATE_READY) {
-                    duration = audioPlayer.player.duration.coerceAtLeast(0L)
-                    if (audioPlayer.player.currentTracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
-                        message = "This file has no playable audio track."
-                        audioPlayer.stop()
+    DisposableEffect(controller) {
+        val activeController = controller
+        if (activeController == null) {
+            onDispose { }
+        } else {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED) isPlaying = false
+                    if (state == Player.STATE_READY) {
+                        duration = activeController.duration.coerceAtLeast(0L)
+                        if (activeController.currentTracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
+                            message = "This file has no playable audio track."
+                            activeController.stop()
+                        }
                     }
                 }
-            }
-            override fun onTracksChanged(tracks: Tracks) {
-                if (audioPlayer.player.playbackState == Player.STATE_READY &&
-                    tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
-                    message = "This file has no playable audio track."
-                    audioPlayer.stop()
+                override fun onTracksChanged(tracks: Tracks) {
+                    if (activeController.playbackState == Player.STATE_READY &&
+                        tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
+                        message = "This file has no playable audio track."
+                        activeController.stop()
+                    }
+                }
+                override fun onPlayerError(error: PlaybackException) {
+                    isPlaying = false
+                    message = "Playback error: ${error.errorCodeName}"
                 }
             }
-            override fun onPlayerError(error: PlaybackException) {
-                isPlaying = false
-                message = "Playback error: ${error.errorCodeName}"
-            }
-        }
-        audioPlayer.player.addListener(listener)
-        onDispose {
-            audioPlayer.player.removeListener(listener)
-            audioPlayer.release()
+            activeController.addListener(listener)
+            onDispose { activeController.removeListener(listener) }
         }
     }
 
-    LaunchedEffect(audioPlayer.player) {
-        while (true) {
-            position = audioPlayer.player.currentPosition.coerceAtLeast(0L)
-            val length = audioPlayer.player.duration
+    LaunchedEffect(controller) {
+        while (controller != null) {
+            val activeController = controller ?: break
+            position = activeController.currentPosition.coerceAtLeast(0L)
+            val length = activeController.duration
             if (length > 0L) duration = length
             delay(250L)
         }
@@ -176,13 +202,16 @@ fun VoiceDropApp() {
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Button(onClick = {
+                                    Button(enabled = controller != null, onClick = {
                                         selectedId = item.id
                                         message = null
                                         position = 0L
                                         duration = 0L
-                                        runCatching { audioPlayer.play(repository.fileFor(item)) }
-                                            .onFailure { message = it.message ?: "Playback could not start." }
+                                        runCatching {
+                                            controller?.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(repository.fileFor(item))))
+                                            controller?.prepare()
+                                            controller?.play()
+                                        }.onFailure { message = it.message ?: "Playback could not start." }
                                     }) { Text("Play") }
                                     Button(onClick = {
                                         repository.update(item.copy(isFavorite = !item.isFavorite))
@@ -198,7 +227,7 @@ fun VoiceDropApp() {
                                     }) { Text("Set category") }
                                     Button(onClick = {
                                         if (selectedId == item.id) {
-                                            audioPlayer.stop()
+                                            controller?.stop()
                                             selectedId = null
                                         }
                                         repository.delete(item)
@@ -227,19 +256,20 @@ fun VoiceDropApp() {
                         onValueChange = { fraction ->
                             if (duration > 0L) position = (fraction * duration).toLong()
                         },
-                        onValueChangeFinished = { if (duration > 0L) audioPlayer.player.seekTo(position) },
+                        onValueChangeFinished = { if (duration > 0L) controller?.seekTo(position) },
                         enabled = duration > 0L
                     )
                     Text("${timeText(position)} / ${timeText(duration)}", style = MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = selected != null, onClick = {
-                            if (audioPlayer.player.isPlaying) audioPlayer.pause()
-                            else if (audioPlayer.player.playbackState == Player.STATE_IDLE) {
-                                selected?.let { audioPlayer.play(repository.fileFor(it)) }
-                            } else audioPlayer.resume()
+                        Button(enabled = selected != null && controller != null, onClick = {
+                            val activeController = controller ?: return@Button
+                            if (activeController.isPlaying) activeController.pause()
+                            else if (activeController.playbackState == Player.STATE_IDLE) {
+                                selected?.let { activeController.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(repository.fileFor(it)))); activeController.prepare(); activeController.play() }
+                            } else activeController.play()
                         }) { Text(if (isPlaying) "Pause" else "Play / resume") }
-                        Button(enabled = selected != null, onClick = {
-                            audioPlayer.stop()
+                        Button(enabled = selected != null && controller != null, onClick = {
+                            controller?.stop()
                             isPlaying = false
                             position = 0L
                         }) { Text("Stop") }
@@ -247,11 +277,12 @@ fun VoiceDropApp() {
                     Text("Playback volume", style = MaterialTheme.typography.labelSmall)
                     Slider(value = volume, onValueChange = {
                         volume = it
-                        audioPlayer.player.volume = it
+                        controller?.volume = it
                     }, valueRange = 0f..1f)
                 }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            controllerError?.let { Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
