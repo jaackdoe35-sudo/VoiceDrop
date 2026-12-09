@@ -45,7 +45,7 @@ class MediaLibraryRepositoryTest {
             assertFalse(repository.fileFor(persistedUpdate).exists())
             assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
         } finally {
-            TestMediaProvider.fixtures.remove(fixture.first)
+            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -109,7 +109,7 @@ class MediaLibraryRepositoryTest {
     private fun createFixture(name: String, mime: String, bytes: ByteArray): Triple<String, Uri, File> {
         val id = UUID.randomUUID().toString()
         val file = File(context.cacheDir, "fixture-$id").apply { writeBytes(bytes) }
-        TestMediaProvider.fixtures[id] = TestMediaProvider.Fixture(file, name, mime)
+        TestMediaProvider.FIXTURES[id] = TestMediaProvider.Fixture(file, name, mime)
         val uri = Uri.parse("content://${TestMediaProvider.AUTHORITY}/$id")
         return Triple(id, uri, file)
     }
