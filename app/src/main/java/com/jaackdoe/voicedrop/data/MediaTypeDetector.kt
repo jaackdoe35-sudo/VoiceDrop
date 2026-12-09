@@ -1,7 +1,5 @@
 package com.jaackdoe.voicedrop.data
 
-enum class MediaKind { AUDIO, VIDEO }
-
 object MediaTypeDetector {
     private val audio = setOf("aac", "aiff", "alac", "amr", "flac", "m4a", "mp3", "oga", "ogg", "opus", "wav", "weba")
     private val video = setOf("3gp", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "webm", "wmv")
