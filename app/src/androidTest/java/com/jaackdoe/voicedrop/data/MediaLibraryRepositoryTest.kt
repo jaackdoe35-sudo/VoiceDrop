@@ -1,6 +1,7 @@
 package com.jaackdoe.voicedrop.data
 
 import android.net.Uri
+import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -8,15 +9,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class MediaLibraryRepositoryTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    private val testContext get() = InstrumentationRegistry.getInstrumentation().context
-
+    
     @Test
     fun importPersistsPrivateCopyMetadataAndExactBytes() {
         val bytes = "VoiceDrop deterministic import fixture".toByteArray()
@@ -45,7 +44,7 @@ class MediaLibraryRepositoryTest {
             assertFalse(repository.fileFor(persistedUpdate).exists())
             assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
         } finally {
-            fixture.third.delete()
+            
         }
     }
 
@@ -102,19 +101,17 @@ class MediaLibraryRepositoryTest {
         }
     }
 
-    private fun createFixture(name: String, mime: String, bytes: ByteArray): Triple<String, Uri, File> {
+    private fun createFixture(name: String, mime: String, bytes: ByteArray): Pair<String, Uri> {
         val id = UUID.randomUUID().toString()
-        val fixtureDirectory = testContext.filesDir
-        check(fixtureDirectory.exists() || fixtureDirectory.mkdirs()) { "Cannot create instrumentation cache directory: $fixtureDirectory" }
-        val file = File(fixtureDirectory, "fixture-$id").apply { writeBytes(bytes) }
         val uri = Uri.Builder()
             .scheme("content")
             .authority(TestMediaProvider.AUTHORITY)
             .appendPath(file.name)
             .appendQueryParameter("name", name)
             .appendQueryParameter("mime", mime)
+            .appendQueryParameter("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
             .build()
-        return Triple(id, uri, file)
+        return id to uri
     }
 
     private fun sha256(bytes: ByteArray): String =
