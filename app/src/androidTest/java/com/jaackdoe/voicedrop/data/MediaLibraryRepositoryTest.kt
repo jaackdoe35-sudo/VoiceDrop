@@ -9,110 +9,92 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.security.MessageDigest
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class MediaLibraryRepositoryTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    
+
     @Test
     fun importPersistsPrivateCopyMetadataAndExactBytes() {
         val bytes = "VoiceDrop deterministic import fixture".toByteArray()
-        val fixture = createFixture("greeting.mp3", "audio/mpeg", bytes)
-        try {
-            val repository = MediaLibraryRepository(context)
-            val imported = repository.import(fixture.second)
+        val uri = createFixture("greeting.mp3", "audio/mpeg", bytes)
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(uri)
 
-            assertEquals("greeting", imported.title)
-            assertEquals("greeting.mp3", imported.fileName)
-            assertEquals(MediaKind.AUDIO, imported.kind)
-            assertTrue(repository.fileFor(imported).isFile)
-            assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
-            assertEquals(sha256(bytes), repository.sha256(imported))
+        assertEquals("greeting", imported.title)
+        assertEquals("greeting.mp3", imported.fileName)
+        assertEquals(MediaKind.AUDIO, imported.kind)
+        assertTrue(repository.fileFor(imported).isFile)
+        assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
+        assertEquals(sha256(bytes), repository.sha256(imported))
 
-            val reloaded = MediaLibraryRepository(context).items().single { it.id == imported.id }
-            assertEquals(imported, reloaded)
+        val reloaded = MediaLibraryRepository(context).items().single { it.id == imported.id }
+        assertEquals(imported, reloaded)
 
-            val updated = reloaded.copy(category = "Sales", isFavorite = true)
-            repository.update(updated)
-            val persistedUpdate = MediaLibraryRepository(context).items().single { it.id == imported.id }
-            assertEquals("Sales", persistedUpdate.category)
-            assertTrue(persistedUpdate.isFavorite)
+        val updated = reloaded.copy(category = "Sales", isFavorite = true)
+        repository.update(updated)
+        val persistedUpdate = MediaLibraryRepository(context).items().single { it.id == imported.id }
+        assertEquals("Sales", persistedUpdate.category)
+        assertTrue(persistedUpdate.isFavorite)
 
-            repository.delete(persistedUpdate)
-            assertFalse(repository.fileFor(persistedUpdate).exists())
-            assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
-        } finally {
-            
-        }
+        repository.delete(persistedUpdate)
+        assertFalse(repository.fileFor(persistedUpdate).exists())
+        assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
     }
 
     @Test
     fun videoMimeIsImportedAsVideoWithoutChangingSourceBytes() {
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
-        val fixture = createFixture("clip.mp4", "video/mp4", bytes)
-        try {
-            val repository = MediaLibraryRepository(context)
-            val imported = repository.import(fixture.second)
-            assertEquals(MediaKind.VIDEO, imported.kind)
-            assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
-            repository.delete(imported)
-        } finally {
-            fixture.third.delete()
-        }
+        val uri = createFixture("clip.mp4", "video/mp4", bytes)
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(uri)
+
+        assertEquals(MediaKind.VIDEO, imported.kind)
+        assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
+        repository.delete(imported)
     }
 
     @Test
     fun emptyFileIsRejectedAndDoesNotCreateLibraryEntry() {
-        val fixture = createFixture("empty.wav", "audio/wav", byteArrayOf())
+        val uri = createFixture("empty.wav", "audio/wav", byteArrayOf())
+        val repository = MediaLibraryRepository(context)
+        val before = repository.items().map { it.id }.toSet()
+        var rejected = false
         try {
-            val repository = MediaLibraryRepository(context)
-            val before = repository.items().map { it.id }.toSet()
-            var rejected = false
-            try {
-                repository.import(fixture.second)
-            } catch (_: IllegalArgumentException) {
-                rejected = true
-            }
-            assertTrue("Empty media must be rejected", rejected)
-            assertEquals(before, MediaLibraryRepository(context).items().map { it.id }.toSet())
-            assertTrue(File(context.filesDir, "library").listFiles().orEmpty().none {
-                it.name.endsWith(".wav") && it.length() == 0L
-            })
-        } finally {
-            fixture.third.delete()
+            repository.import(uri)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
         }
+        assertTrue("Empty media must be rejected", rejected)
+        assertEquals(before, repository.items().map { it.id }.toSet())
+        assertTrue(File(context.filesDir, "library").listFiles().orEmpty().none {
+            it.name.endsWith(".wav") && it.length() == 0L
+        })
     }
 
     @Test
     fun unsupportedDocumentIsRejectedBeforeCopy() {
-        val fixture = createFixture("notes.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+        val uri = createFixture("notes.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+        var rejected = false
         try {
-            var rejected = false
-            try {
-                MediaLibraryRepository(context).import(fixture.second)
-            } catch (_: IllegalArgumentException) {
-                rejected = true
-            }
-            assertTrue("Non-media document must be rejected", rejected)
-        } finally {
-            fixture.third.delete()
+            MediaLibraryRepository(context).import(uri)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
         }
+        assertTrue("Non-media document must be rejected", rejected)
     }
 
-    private fun createFixture(name: String, mime: String, bytes: ByteArray): Pair<String, Uri> {
-        val id = UUID.randomUUID().toString()
-        val uri = Uri.Builder()
+    private fun createFixture(name: String, mime: String, bytes: ByteArray): Uri =
+        Uri.Builder()
             .scheme("content")
             .authority(TestMediaProvider.AUTHORITY)
-            .appendPath(file.name)
+            .appendPath("fixture")
             .appendQueryParameter("name", name)
             .appendQueryParameter("mime", mime)
             .appendQueryParameter("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
             .build()
-        return id to uri
-    }
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
