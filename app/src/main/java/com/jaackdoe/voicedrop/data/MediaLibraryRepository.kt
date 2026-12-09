@@ -6,16 +6,21 @@ import android.provider.OpenableColumns
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
 class MediaLibraryRepository(context: Context) {
     private val app = context.applicationContext
-    private val dir = File(app.filesDir, "library").apply { mkdirs() }
+    private val dir = File(app.filesDir, "library").apply {
+        if (!exists() && !mkdirs()) throw IOException("Cannot create the media library.")
+        if (!isDirectory) throw IOException("Media library path is not a directory.")
+    }
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
     fun items(): List<MediaItem> {
-        val json = JSONArray(prefs.getString("items", "[]") ?: "[]")
+        val json = runCatching { JSONArray(prefs.getString("items", "[]") ?: "[]") }
+            .getOrElse { JSONArray() }
         return buildList {
             for (i in 0 until json.length()) {
                 val item = runCatching { json.getJSONObject(i).toItem() }.getOrNull() ?: continue
@@ -24,38 +29,81 @@ class MediaLibraryRepository(context: Context) {
         }
     }
 
-    @Synchronized fun import(uri: Uri): MediaItem {
+    @Synchronized
+    fun import(uri: Uri): MediaItem {
         val resolver = app.contentResolver
-        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Imported media"
+        val queriedName = resolver.query(
+            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() } else null
+            } else null
+        }
         val mime = resolver.getType(uri)
+        val name = queriedName ?: "Imported media"
         val kind = MediaTypeDetector.detect(mime, name)
             ?: throw IllegalArgumentException("Choose an audio or video file.")
+
         val id = UUID.randomUUID().toString()
-        val ext = name.substringAfterLast('.', "").lowercase()
-            .takeIf { it.matches(Regex("[a-z0-9]{1,10}")) } ?: if (kind == MediaKind.VIDEO) "video" else "audio"
+        val ext = name.substringAfterLast('.', "")
+            .lowercase()
+            .takeIf { it.matches(Regex("[a-z0-9]{1,10}")) }
+            ?: if (kind == MediaKind.VIDEO) "video" else "audio"
         val stored = "$id.$ext"
         val target = File(dir, stored)
+        val temporary = File(dir, ".$id.importing")
+
         try {
-            val input = resolver.openInputStream(uri) ?: throw IllegalArgumentException("Cannot open selected file.")
-            input.use { source -> target.outputStream().use { source.copyTo(it) } }
-            require(target.length() > 0L) { "Selected file is empty." }
-        } catch (e: Exception) {
+            val input = resolver.openInputStream(uri)
+                ?: throw IOException("Cannot open the selected file.")
+            input.use { source ->
+                temporary.outputStream().buffered().use { destination ->
+                    source.copyTo(destination)
+                }
+            }
+            if (temporary.length() == 0L) {
+                throw IllegalArgumentException("Selected file is empty.")
+            }
+            if (!temporary.renameTo(target)) {
+                throw IOException("Could not save the imported media.")
+            }
+        } catch (error: Exception) {
+            temporary.delete()
             target.delete()
-            throw e
+            throw error
         }
-        val item = MediaItem(id, name.substringBeforeLast('.', name), name, stored,
-            mime ?: "application/octet-stream", kind)
-        save(items() + item)
+
+        val item = MediaItem(
+            id = id,
+            title = name.substringBeforeLast('.', name),
+            fileName = name,
+            storedName = stored,
+            mimeType = mime ?: "application/octet-stream",
+            kind = kind
+        )
+        try {
+            save(items() + item)
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
         return item
     }
 
-    @Synchronized fun update(item: MediaItem) {
-        save(items().map { if (it.id == item.id) item else it })
+    @Synchronized
+    fun update(item: MediaItem) {
+        val current = items()
+        if (current.none { it.id == item.id }) return
+        save(current.map { if (it.id == item.id) item else it })
     }
 
-    @Synchronized fun delete(item: MediaItem) {
-        fileFor(item).delete()
+    @Synchronized
+    fun delete(item: MediaItem) {
+        val file = fileFor(item)
+        if (file.exists() && !file.delete()) {
+            throw IOException("Could not remove the imported media file.")
+        }
         save(items().filterNot { it.id == item.id })
     }
 
@@ -78,13 +126,20 @@ class MediaLibraryRepository(context: Context) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
-                put("id", item.id); put("title", item.title); put("fileName", item.fileName)
-                put("storedName", item.storedName); put("mimeType", item.mimeType)
-                put("kind", item.kind.name); put("durationMs", item.durationMs)
-                put("category", item.category); put("isFavorite", item.isFavorite)
+                put("id", item.id)
+                put("title", item.title)
+                put("fileName", item.fileName)
+                put("storedName", item.storedName)
+                put("mimeType", item.mimeType)
+                put("kind", item.kind.name)
+                put("durationMs", item.durationMs)
+                put("category", item.category)
+                put("isFavorite", item.isFavorite)
             })
         }
-        prefs.edit().putString("items", array.toString()).apply()
+        check(prefs.edit().putString("items", array.toString()).commit()) {
+            "Could not save the media library."
+        }
     }
 
     private fun JSONObject.toItem() = MediaItem(
