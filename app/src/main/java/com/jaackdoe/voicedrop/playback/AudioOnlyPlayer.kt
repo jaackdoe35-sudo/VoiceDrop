@@ -32,7 +32,7 @@ class AudioOnlyPlayer(context: Context) {
     }
 
     fun release() = player.release()
-
+}
 
 /** Shared, directly testable policy: video tracks must never be selected. */
 internal fun audioOnlyTrackSelectionParameters(
