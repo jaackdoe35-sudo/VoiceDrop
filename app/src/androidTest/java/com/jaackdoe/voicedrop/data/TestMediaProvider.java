@@ -10,52 +10,52 @@ import android.provider.OpenableColumns;
 
 import java.io.File;
 import java.io.FileNotFoundException;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-/** Java implementation keeps the fixture provider independent of Kotlin runtime in the target process. */
+/**
+ * Test-only provider. Fixtures live in the instrumentation APK's cache directory,
+ * which is shared with this provider process; no process-local static registry is used.
+ */
 public final class TestMediaProvider extends ContentProvider {
     public static final String AUTHORITY = "com.jaackdoe.voicedrop.testmedia";
-    public static final Map<String, Fixture> FIXTURES = new ConcurrentHashMap<>();
-
-    public static final class Fixture {
-        public final File file;
-        public final String displayName;
-        public final String mimeType;
-
-        public Fixture(File file, String displayName, String mimeType) {
-            this.file = file;
-            this.displayName = displayName;
-            this.mimeType = mimeType;
-        }
-    }
 
     @Override public boolean onCreate() { return true; }
 
+    private File fixtureFile(Uri uri) throws FileNotFoundException {
+        String name = uri.getLastPathSegment();
+        if (name == null || !name.matches("fixture-[a-fA-F0-9-]+")) {
+            throw new FileNotFoundException("Invalid fixture URI: " + uri);
+        }
+        File file = new File(getContext().getCacheDir(), name);
+        if (!file.isFile()) throw new FileNotFoundException("Missing fixture: " + name);
+        return file;
+    }
+
     @Override public Cursor query(Uri uri, String[] projection, String selection,
                                   String[] selectionArgs, String sortOrder) {
-        Fixture fixture = FIXTURES.get(uri.getLastPathSegment());
-        if (fixture == null) throw new IllegalArgumentException("Unknown fixture: " + uri);
-        String[] columns = projection != null ? projection : new String[]{OpenableColumns.DISPLAY_NAME};
-        MatrixCursor cursor = new MatrixCursor(columns);
-        Object[] row = new Object[columns.length];
-        for (int i = 0; i < columns.length; i++) {
-            if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = fixture.displayName;
-            else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = fixture.file.length();
+        try {
+            File file = fixtureFile(uri);
+            String displayName = uri.getQueryParameter("name");
+            String[] columns = projection != null ? projection :
+                    new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+            MatrixCursor cursor = new MatrixCursor(columns);
+            Object[] row = new Object[columns.length];
+            for (int i = 0; i < columns.length; i++) {
+                if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = displayName;
+                else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = file.length();
+            }
+            cursor.addRow(row);
+            return cursor;
+        } catch (FileNotFoundException e) {
+            throw new IllegalArgumentException(e);
         }
-        cursor.addRow(row);
-        return cursor;
     }
 
     @Override public String getType(Uri uri) {
-        Fixture fixture = FIXTURES.get(uri.getLastPathSegment());
-        return fixture == null ? null : fixture.mimeType;
+        return uri.getQueryParameter("mime");
     }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        Fixture fixture = FIXTURES.get(uri.getLastPathSegment());
-        if (fixture == null) throw new FileNotFoundException(uri.toString());
-        return ParcelFileDescriptor.open(fixture.file, ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(fixtureFile(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
