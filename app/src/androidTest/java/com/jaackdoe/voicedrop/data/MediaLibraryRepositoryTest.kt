@@ -61,7 +61,7 @@ class MediaLibraryRepositoryTest {
             assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
             repository.delete(imported)
         } finally {
-            TestMediaProvider.fixtures.remove(fixture.first)
+            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -84,7 +84,7 @@ class MediaLibraryRepositoryTest {
                 it.name.endsWith(".wav") && it.length() == 0L
             })
         } finally {
-            TestMediaProvider.fixtures.remove(fixture.first)
+            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -101,7 +101,7 @@ class MediaLibraryRepositoryTest {
             }
             assertTrue("Non-media document must be rejected", rejected)
         } finally {
-            TestMediaProvider.fixtures.remove(fixture.first)
+            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
