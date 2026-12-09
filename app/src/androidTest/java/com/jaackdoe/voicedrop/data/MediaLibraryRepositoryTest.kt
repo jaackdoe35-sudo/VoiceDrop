@@ -104,7 +104,8 @@ class MediaLibraryRepositoryTest {
 
     private fun createFixture(name: String, mime: String, bytes: ByteArray): Triple<String, Uri, File> {
         val id = UUID.randomUUID().toString()
-        val file = File(testContext.cacheDir, "fixture-$id").apply { writeBytes(bytes) }
+        val fixtureDirectory = testContext.cacheDir.apply { mkdirs() }
+        val file = File(fixtureDirectory, "fixture-$id").apply { writeBytes(bytes) }
         val uri = Uri.Builder()
             .scheme("content")
             .authority(TestMediaProvider.AUTHORITY)
