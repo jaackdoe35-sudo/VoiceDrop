@@ -3,7 +3,7 @@
         <provider
             android:name="com.jaackdoe.voicedrop.data.TestMediaProvider"
             android:authorities="com.jaackdoe.voicedrop.testmedia"
-            android:exported="false"
+            android:exported="true"
             android:grantUriPermissions="true" />
     </application>
 </manifest>
