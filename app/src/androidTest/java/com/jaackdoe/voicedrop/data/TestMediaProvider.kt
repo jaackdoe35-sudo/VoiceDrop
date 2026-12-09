@@ -24,15 +24,14 @@ class TestMediaProvider : ContentProvider() {
     ): Cursor {
         val fixture = fixtures[uri.lastPathSegment] ?: throw FileNotFoundException(uri.toString())
         val columns = projection ?: arrayOf(OpenableColumns.DISPLAY_NAME)
-        return MatrixCursor(columns).apply {
-            addRow(columns.map { column ->
-                when (column) {
-                    OpenableColumns.DISPLAY_NAME -> fixture.displayName
-                    OpenableColumns.SIZE -> fixture.file.length()
-                    else -> null
-                }
-            }.toTypedArray())
+        val row: Array<Any?> = Array(columns.size) { index ->
+            when (columns[index]) {
+                OpenableColumns.DISPLAY_NAME -> fixture.displayName
+                OpenableColumns.SIZE -> fixture.file.length()
+                else -> null
+            }
         }
+        return MatrixCursor(columns).apply { addRow(row) }
     }
 
     override fun getType(uri: Uri): String? =
