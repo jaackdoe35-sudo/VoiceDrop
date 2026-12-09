@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.ExoPlayer
 import java.io.File
 
@@ -13,7 +14,7 @@ import java.io.File
  */
 class AudioOnlyPlayer(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build().apply {
-        applyAudioOnlyPolicy()
+        trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
     }
 
     fun play(file: File) {
@@ -32,9 +33,12 @@ class AudioOnlyPlayer(context: Context) {
 
     fun release() = player.release()
 
-    private fun ExoPlayer.applyAudioOnlyPolicy() {
-        trackSelectionParameters = trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-            .build()
-    }
+}
+
+/** Shared, directly testable policy: video tracks must never be selected. */
+internal fun audioOnlyTrackSelectionParameters(
+    parameters: TrackSelectionParameters
+): TrackSelectionParameters = parameters.buildUpon()
+    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+    .build()
 }
