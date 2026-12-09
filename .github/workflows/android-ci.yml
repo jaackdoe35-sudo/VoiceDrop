@@ -50,6 +50,9 @@ jobs:
             echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
           fi
 
+      - name: Run JVM unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
       - name: Execute Compose instrumentation tests on API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -58,7 +61,14 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 600
           disable-linux-hw-accel: auto
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: |
+            mkdir -p build/verification
+            ./gradlew --no-daemon connectedDebugAndroidTest || {
+              adb logcat -d -v threadtime > build/verification/emulator-logcat.txt
+              find app/build/outputs/androidTest-results/connected -type f -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
+              grep -E 'AndroidJUnitRunner|FAILURES|INSTRUMENTATION_FAILED|FATAL EXCEPTION|voicedrop' build/verification/emulator-logcat.txt | tail -n 300 || true
+              exit 1
+            }
 
       - name: Collect merged debug manifest
         if: always()
