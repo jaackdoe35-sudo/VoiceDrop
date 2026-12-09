@@ -25,7 +25,7 @@ public final class TestMediaProvider extends ContentProvider {
         if (name == null || !name.matches("fixture-[a-fA-F0-9-]+")) {
             throw new FileNotFoundException("Invalid fixture URI: " + uri);
         }
-        File file = new File(getContext().getCacheDir(), name);
+        File file = new File(getContext().getFilesDir(), name);
         if (!file.isFile()) throw new FileNotFoundException("Missing fixture: " + name);
         return file;
     }
