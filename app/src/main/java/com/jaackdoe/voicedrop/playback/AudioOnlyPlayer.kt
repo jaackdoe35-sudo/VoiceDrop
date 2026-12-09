@@ -7,12 +7,13 @@ import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import java.io.File
 
-/** Audio-only player: video tracks are disabled and no video surface is attached. */
+/**
+ * Audio-only playback policy. No video surface is ever attached and video tracks
+ * are disabled before a media item is prepared.
+ */
 class AudioOnlyPlayer(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build().apply {
-        trackSelectionParameters = trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-            .build()
+        applyAudioOnlyPolicy()
     }
 
     fun play(file: File) {
@@ -23,6 +24,17 @@ class AudioOnlyPlayer(context: Context) {
 
     fun pause() = player.pause()
     fun resume() = player.play()
-    fun stop() { player.stop(); player.clearMediaItems() }
+
+    fun stop() {
+        player.stop()
+        player.clearMediaItems()
+    }
+
     fun release() = player.release()
+
+    private fun ExoPlayer.applyAudioOnlyPolicy() {
+        trackSelectionParameters = trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+            .build()
+    }
 }
