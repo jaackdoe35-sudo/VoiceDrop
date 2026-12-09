@@ -9,7 +9,7 @@ data class MediaItem(
     val storedName: String,
     val mimeType: String,
     val kind: MediaKind,
-    val durationMs: Long,
+    val durationMs: Long = 0L,
     val category: String = "Uncategorized",
     val isFavorite: Boolean = false
 )

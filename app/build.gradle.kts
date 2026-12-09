@@ -45,6 +45,7 @@ dependencies {
 
     // ExoPlayer is used without a video surface. Video tracks are disabled in code.
     implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
