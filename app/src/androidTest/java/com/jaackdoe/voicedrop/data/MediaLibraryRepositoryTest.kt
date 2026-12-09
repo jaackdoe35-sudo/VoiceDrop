@@ -104,7 +104,7 @@ class MediaLibraryRepositoryTest {
 
     private fun createFixture(name: String, mime: String, bytes: ByteArray): Triple<String, Uri, File> {
         val id = UUID.randomUUID().toString()
-        val fixtureDirectory = testContext.cacheDir
+        val fixtureDirectory = testContext.filesDir
         check(fixtureDirectory.exists() || fixtureDirectory.mkdirs()) { "Cannot create instrumentation cache directory: $fixtureDirectory" }
         val file = File(fixtureDirectory, "fixture-$id").apply { writeBytes(bytes) }
         val uri = Uri.Builder()
