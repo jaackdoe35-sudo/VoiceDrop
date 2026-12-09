@@ -1,7 +1,6 @@
 package com.jaackdoe.voicedrop.data
 
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -16,6 +15,7 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class MediaLibraryRepositoryTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val testContext get() = InstrumentationRegistry.getInstrumentation().context
 
     @Test
     fun importPersistsPrivateCopyMetadataAndExactBytes() {
@@ -45,7 +45,6 @@ class MediaLibraryRepositoryTest {
             assertFalse(repository.fileFor(persistedUpdate).exists())
             assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
         } finally {
-            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -61,7 +60,6 @@ class MediaLibraryRepositoryTest {
             assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
             repository.delete(imported)
         } finally {
-            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -84,7 +82,6 @@ class MediaLibraryRepositoryTest {
                 it.name.endsWith(".wav") && it.length() == 0L
             })
         } finally {
-            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
@@ -101,16 +98,20 @@ class MediaLibraryRepositoryTest {
             }
             assertTrue("Non-media document must be rejected", rejected)
         } finally {
-            TestMediaProvider.FIXTURES.remove(fixture.first)
             fixture.third.delete()
         }
     }
 
     private fun createFixture(name: String, mime: String, bytes: ByteArray): Triple<String, Uri, File> {
         val id = UUID.randomUUID().toString()
-        val file = File(context.cacheDir, "fixture-$id").apply { writeBytes(bytes) }
-        TestMediaProvider.FIXTURES[id] = TestMediaProvider.Fixture(file, name, mime)
-        val uri = Uri.parse("content://${TestMediaProvider.AUTHORITY}/$id")
+        val file = File(testContext.cacheDir, "fixture-$id").apply { writeBytes(bytes) }
+        val uri = Uri.Builder()
+            .scheme("content")
+            .authority(TestMediaProvider.AUTHORITY)
+            .appendPath(file.name)
+            .appendQueryParameter("name", name)
+            .appendQueryParameter("mime", mime)
+            .build()
         return Triple(id, uri, file)
     }
 
