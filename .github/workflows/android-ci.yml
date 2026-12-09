@@ -72,6 +72,17 @@ jobs:
             echo "Merged debug manifest not found" > build/verification/manifest-status.txt
           fi
 
+      - name: Enforce minimal merged-manifest permissions
+        if: success()
+        run: |
+          manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
+          test -n "$manifest"
+          if grep -E 'android.permission.(RECORD_AUDIO|INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO|READ_MEDIA_VIDEO|READ_CONTACTS|SEND_SMS|SYSTEM_ALERT_WINDOW)' "$manifest"; then
+            echo "Unexpected permission found in merged debug manifest."
+            exit 1
+          fi
+          echo "Minimal permission policy verified."
+
       - name: Upload build verification reports
         if: always()
         uses: actions/upload-artifact@v4
