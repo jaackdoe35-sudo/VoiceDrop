@@ -12,8 +12,8 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Test-only provider. Fixtures live in the instrumentation APK's cache directory,
- * which is shared with this provider process; no process-local static registry is used.
+ * Test-only provider. Fixtures live in the instrumentation package cache directory, which is
+ * accessible to this provider process; no process-local static registry is used.
  */
 public final class TestMediaProvider extends ContentProvider {
     public static final String AUTHORITY = "com.jaackdoe.voicedrop.testmedia";
