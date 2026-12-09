@@ -40,4 +40,3 @@ internal fun audioOnlyTrackSelectionParameters(
 ): TrackSelectionParameters = parameters.buildUpon()
     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
     .build()
-}
