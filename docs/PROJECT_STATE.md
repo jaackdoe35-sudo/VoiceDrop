@@ -31,6 +31,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - MediaSessionService + MediaController; greeting ID/title metadata; notification tap opens VoiceDrop; task removal explicitly stops playback.
 - Audio focus, noisy-route pause, local wake mode and foreground media playback service.
 - Play, pause, resume, stop, seek, volume and progress state.
+- Bottom player actions now load the selected greeting rather than accidentally resuming a different active item; deleting the active media item checks the session media ID.
 - Controller connection tied to Activity STARTED/STOPPED lifecycle, using the Compose view-tree lifecycle owner; missing lifecycle ownership is surfaced as an error.
 - Reconnection restores selected greeting, playback state, position, duration, volume and available audio-track options.
 - Stop/delete/no-audio/replay state handling.
