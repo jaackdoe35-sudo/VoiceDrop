@@ -55,6 +55,23 @@ class SpeechClarityAudioProcessorTest {
     }
 
     @Test
+    fun stereoChannelsKeepIndependentFilterState() {
+        val left = sineWave(frequencyHz = 100.0, amplitude = 0.08f)
+        val right = sineWave(frequencyHz = 2600.0, amplitude = 0.08f)
+        val interleaved = ShortArray(left.size * 2)
+        for (index in left.indices) {
+            interleaved[index * 2] = left[index]
+            interleaved[index * 2 + 1] = right[index]
+        }
+
+        val stereoOutput = processPcm16(interleaved, enabled = true, channels = 2)
+        val leftOutput = processPcm16(left, enabled = true)
+        val rightOutput = processPcm16(right, enabled = true)
+        assertArrayEquals(leftOutput, ShortArray(left.size) { stereoOutput[it * 2] })
+        assertArrayEquals(rightOutput, ShortArray(right.size) { stereoOutput[it * 2 + 1] })
+    }
+
+    @Test
     fun enabledPresetKeepsHotPcmWithinRepresentableRange() {
         val hotTone = sineWave(frequencyHz = 2600.0, amplitude = 0.99f)
         val output = processPcm16(hotTone, enabled = true)
@@ -63,9 +80,9 @@ class SpeechClarityAudioProcessorTest {
         assertTrue("Soft limiter should avoid repeated full-scale clipping", output.count { abs(it.toInt()) == Short.MAX_VALUE.toInt() } < output.size / 20)
     }
 
-    private fun processPcm16(source: ShortArray, enabled: Boolean): ShortArray {
+    private fun processPcm16(source: ShortArray, enabled: Boolean, channels: Int = 1): ShortArray {
         val processor = SpeechClarityAudioProcessor { enabled }
-        processor.configure(AudioProcessor.AudioFormat(48_000, 1, C.ENCODING_PCM_16BIT))
+        processor.configure(AudioProcessor.AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT))
         processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
 
         val input = ByteBuffer.allocateDirect(source.size * Short.SIZE_BYTES)
