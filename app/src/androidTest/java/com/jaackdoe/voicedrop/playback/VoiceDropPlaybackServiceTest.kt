@@ -10,6 +10,7 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +102,8 @@ class VoiceDropPlaybackServiceTest {
             instrumentation.runOnMainSync {
                 assertEquals("greeting-fixture", controller.currentMediaItem?.mediaId)
                 assertEquals("Test greeting", controller.currentMediaItem?.mediaMetadata?.title.toString())
+                assertNotNull("Media session should publish its app-opening notification intent", controller.sessionActivity)
+                assertEquals(context.packageName, controller.sessionActivity?.creatorPackage)
             }
         } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(future) }
