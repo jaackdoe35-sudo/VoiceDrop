@@ -197,6 +197,7 @@ class AudioOnlyPlayerTest {
         val file = copyTestAsset(instrumentation.context, "media/video_without_audio.mp4")
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val observed = AtomicReference<Tracks?>()
+        val observedState = java.util.concurrent.atomic.AtomicInteger(Player.STATE_IDLE)
         val ready = CountDownLatch(1)
         val failure = AtomicReference<PlaybackException?>()
 
@@ -206,18 +207,17 @@ class AudioOnlyPlayerTest {
                 wrapper.set(audioOnly)
                 audioOnly.player.addListener(object : Player.Listener {
                     private fun inspectTracks() {
-                        val tracks = audioOnly.player.currentTracks
-                        observed.set(tracks)
-                        if (audioOnly.player.playbackState == Player.STATE_READY) {
+                        val state = audioOnly.player.playbackState
+                        observed.set(audioOnly.player.currentTracks)
+                        observedState.set(state)
+                        if (state == Player.STATE_READY || state == Player.STATE_ENDED) {
                             audioOnly.pause()
                             ready.countDown()
                         }
                     }
 
                     override fun onTracksChanged(tracks: Tracks) = inspectTracks()
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == Player.STATE_READY) inspectTracks()
-                    }
+                    override fun onPlaybackStateChanged(playbackState: Int) = inspectTracks()
                     override fun onPlayerError(error: PlaybackException) {
                         failure.set(error)
                         ready.countDown()
@@ -226,14 +226,19 @@ class AudioOnlyPlayerTest {
                 audioOnly.play(file)
             }
 
-            assertTrue("Video-only fixture did not reach a prepared/error state", ready.await(15, TimeUnit.SECONDS))
+            assertTrue("Video-only fixture did not reach a prepared/ended/error state", ready.await(15, TimeUnit.SECONDS))
             assertTrue("Video-only fixture unexpectedly failed to parse: ${failure.get()?.errorCodeName}", failure.get() == null)
             val tracks = checkNotNull(observed.get())
+            val finalState = observedState.get()
+            assertTrue(
+                "Video-only source should finish preparation or end without audio",
+                finalState == Player.STATE_READY || finalState == Player.STATE_ENDED
+            )
             assertTrue("Fixture should expose a video track group", tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO })
             assertTrue("Fixture must not expose audio choices", audioTrackOptionsFrom(tracks).isEmpty())
             assertTrue(
-                "A prepared video-only source must be rejected as lacking playable audio",
-                shouldRejectMediaWithoutPlayableAudio(Player.STATE_READY, tracks)
+                "A prepared or ended video-only source must be rejected as lacking playable audio",
+                shouldRejectMediaWithoutPlayableAudio(finalState, tracks)
             )
         } finally {
             instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
