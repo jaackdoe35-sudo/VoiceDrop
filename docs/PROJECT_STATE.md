@@ -56,8 +56,8 @@ VoiceDrop remains in implementation. **Do not begin physical-device or WhatsApp 
 | 3 | CI pipeline | PASS in Run #166 on current verified commit `a764cbd` |
 | 4 | Media source/type detection | Implemented in source; target decoder matrix remains deferred |
 | 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; automated coverage passes in Run #166; device-specific acceptance deferred |
-| 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
-| 7 | Speech clarity | Optional EQ source and unit-test source added; OFF by default; no measured A/B result |
+| 6 | Audio-only playback and controls | Implemented in source; audio decode, malformed media, video-only rejection, multi-track selection and track policy tests pass in Run #166 |
+| 7 | Speech clarity | Optional EQ source and unit tests pass in Run #166; OFF by default; no measured A/B result |
 | 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; service connection/reconnection tests pass in Run #166; focus/notification/process lifecycle acceptance remains |
 | 9 | Split-screen workflow | Compact/resizable UI and library controls implemented; compact UI and library UI tests pass in Run #166; manual WhatsApp acceptance deferred |
 | 10 | Reliability and format regression | 30 API 36 instrumentation tests and JVM tests pass in Run #166; device format/lifecycle/quality regression remains deferred |
@@ -107,7 +107,7 @@ Automated CI may be used to verify source changes. The user's phone must remain 
 
 ### VERIFIED from repository source/history
 - Repository is public and project branch exists.
-- Run #62 passed at the older commit `d6f738b`.
+- Run #166 passed on `a764cbd`; Run #62 is an older baseline only.
 - Current source contains the import/library, playback, service, compact-layout, and optional speech-EQ components listed above.
 - Speech clarity defaults OFF in source; imported media is not rewritten by the playback processor.
 
@@ -117,6 +117,7 @@ Automated CI may be used to verify source changes. The user's phone must remain 
 - Large-file/provider edge cases beyond the current synthetic unknown/underreported-size coverage.
 - Audio focus, noisy-route, notification, screen-off and process-recreation behavior on Android 16/HyperOS.
 - Speech EQ's audible effect and WhatsApp capture benefit.
+- Full audio-focus interruption, notification action, task-removal, and process-recreation behavior; these remain source-level coverage gaps or later device acceptance.
 - Narrow split-screen behavior on the target device.
 - WhatsApp Messenger and WhatsApp Business recording compatibility and audio quality.
 
