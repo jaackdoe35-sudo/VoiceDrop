@@ -28,6 +28,7 @@ internal class SpeechClarityAudioProcessor(
 ) : BaseAudioProcessor() {
 
     private var channelCount = 0
+    private var nextChannelIndex = 0
     private var highPass: Biquad? = null
     private var presence: Biquad? = null
 
@@ -57,7 +58,7 @@ internal class SpeechClarityAudioProcessor(
 
         val input = inputBuffer.order(ByteOrder.nativeOrder())
         val output = replaceOutputBuffer(byteCount).order(ByteOrder.nativeOrder())
-        var channel = 0
+        var channel = nextChannelIndex
         val clarityEnabled = isEnabled()
 
         while (input.hasRemaining()) {
@@ -91,6 +92,7 @@ internal class SpeechClarityAudioProcessor(
             }
             channel = (channel + 1) % channelCount
         }
+        nextChannelIndex = channel
 
         output.flip()
     }
@@ -98,10 +100,12 @@ internal class SpeechClarityAudioProcessor(
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         highPass?.reset()
         presence?.reset()
+        nextChannelIndex = 0
     }
 
     override fun onReset() {
         channelCount = 0
+        nextChannelIndex = 0
         highPass = null
         presence = null
     }
