@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
+import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,9 +40,13 @@ class VoiceDropLibraryUiTest {
         val imported = repository.import(uri)
 
         try {
-            // MainActivity owns its Compose content; recreate it after preparing the fixture.
-            // This reloads the app-private library with the newly imported item.
-            composeRule.activityRule.scenario.recreate()
+            // Run the real library screen without a live media-session binding.
+            // Playback service lifecycle is covered by separate instrumentation tests.
+            composeRule.setContent {
+                VoiceDropTheme {
+                    VoiceDropApp(connectPlaybackController = false)
+                }
+            }
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
