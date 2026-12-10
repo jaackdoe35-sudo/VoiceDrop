@@ -3,10 +3,11 @@ package com.jaackdoe.voicedrop
 import android.content.res.Configuration
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import org.junit.Rule
@@ -33,6 +34,6 @@ class VoiceDropCompactLayoutTest {
 
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
-        composeRule.onNodeWithText("Your greeting library").assertDoesNotExist()
+        composeRule.onAllNodesWithText("Your greeting library").assertCountEquals(0)
     }
 }
