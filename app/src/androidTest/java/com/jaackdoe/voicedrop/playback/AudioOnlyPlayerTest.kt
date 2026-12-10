@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import android.content.Context
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.AudioTrackOption
@@ -172,7 +173,7 @@ class AudioOnlyPlayerTest {
     fun multiAudioVideoContainerExposesLanguageChoicesAndKeepsVideoDisabled() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val file = copyTestAsset(instrumentation.context, "media/multi_audio_tracks.mp4")
+        val file = copyTestAsset(instrumentation.context, context, "media/multi_audio_tracks.mp4")
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val observedTracks = AtomicReference<Tracks?>()
         val observedOptions = AtomicReference<List<AudioTrackOption>>(emptyList())
@@ -239,7 +240,7 @@ class AudioOnlyPlayerTest {
     fun validVideoOnlyContainerIsRejectedAsHavingNoPlayableAudio() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val file = copyTestAsset(instrumentation.context, "media/video_without_audio.mp4")
+        val file = copyTestAsset(instrumentation.context, context, "media/video_without_audio.mp4")
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val observedTracks = AtomicReference<Tracks?>()
         val observedState = java.util.concurrent.atomic.AtomicInteger(Player.STATE_IDLE)
@@ -292,11 +293,15 @@ class AudioOnlyPlayerTest {
         }
     }
 
-    private fun copyTestAsset(context: android.content.Context, assetPath: String): File {
-        val encoded = context.assets.open("$assetPath.b64").bufferedReader().use { reader ->
+    private fun copyTestAsset(
+        assetContext: Context,
+        targetContext: Context,
+        assetPath: String
+    ): File {
+        val encoded = assetContext.assets.open("$assetPath.b64").bufferedReader().use { reader ->
             reader.readText().filterNot(Char::isWhitespace)
         }
-        val file = File(context.cacheDir, assetPath.substringAfterLast('/'))
+        val file = File(targetContext.cacheDir, assetPath.substringAfterLast('/'))
         file.writeBytes(Base64.decode(encoded, Base64.DEFAULT))
         return file
     }
