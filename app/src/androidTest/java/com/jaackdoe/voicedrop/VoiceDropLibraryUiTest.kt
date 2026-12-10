@@ -1,12 +1,11 @@
 package com.jaackdoe.voicedrop
 
 import android.net.Uri
-import androidx.activity.compose.setContent
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
@@ -17,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,11 +24,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VoiceDropLibraryUiTest {
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createComposeRule()
 
     @Test(timeout = 180_000)
     fun librarySearchAndCategoryAssignmentAreAvailable() {
-        val context = composeRule.activity.applicationContext
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val repository = MediaLibraryRepository(context)
         val uri = Uri.Builder()
             .scheme("content")
@@ -41,9 +41,9 @@ class VoiceDropLibraryUiTest {
         val imported = repository.import(uri)
 
         try {
-            // Run the real library screen without a live media-session binding.
-            // Playback service lifecycle is covered by separate instrumentation tests.
-            composeRule.activity.setContent {
+            // Use Compose's isolated host so this library test never starts MainActivity
+            // or its playback-service lifecycle. Service behavior has separate tests.
+            composeRule.setContent {
                 VoiceDropTheme {
                     VoiceDropApp(connectPlaybackController = false)
                 }
