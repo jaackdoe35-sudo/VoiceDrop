@@ -40,7 +40,7 @@ VoiceDrop is an offline Android audio player for prerecorded greetings. It impor
 - Stop, delete, no-audio errors, and replay after completion have explicit state handling.
 - Audio focus is managed by ExoPlayer; playback pauses on a noisy-route transition such as headset removal.
 - Local wake mode and the media playback foreground service support screen-off playback.
-- Controls include play, pause, resume, stop, seek and volume.
+- Controls include play, pause, resume, stop, seek and volume. The bottom action loads the selected greeting when it differs from the current session item; deleting the actual playing item stops that item first.
 
 ## Phase 7 — Experimental speech clarity processing
 
