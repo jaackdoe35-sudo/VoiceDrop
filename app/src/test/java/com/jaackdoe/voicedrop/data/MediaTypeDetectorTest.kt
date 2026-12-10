@@ -22,6 +22,15 @@ class MediaTypeDetectorTest {
         assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("application/octet-stream", "clip.MKV"))
     }
 
+    @Test fun additionalCommonExtensionsAreClassified() {
+        listOf("aif", "m4b", "mpga", "3ga", "mka").forEach { extension ->
+            assertEquals(MediaKind.AUDIO, MediaTypeDetector.detect(null, "sample.$extension"))
+        }
+        listOf("avi", "flv", "m2ts", "mts", "ogv", "ts", "3g2").forEach { extension ->
+            assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect(null, "sample.$extension"))
+        }
+    }
+
     @Test fun authoritativeMediaMimeTakesPrecedenceOverExtension() {
         assertEquals(MediaKind.AUDIO, MediaTypeDetector.detect("audio/mpeg", "misleading.mp4"))
         assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("video/mp4", "misleading.mp3"))
