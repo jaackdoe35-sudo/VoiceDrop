@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for device acceptance.** Source now includes import/library management, persistent standalone categories, duration and file metadata, buffered IO imports, audio-only playback, multi-track selection, MediaSessionService, audio focus, screen-off playback support, lifecycle-aware controller binding, and compact split-screen UI. New repository, player, service, format, and UI tests have been added but not executed. Run #62 passed on older source. Current branch has not been compiled or tested; no device/WhatsApp acceptance has been performed.
+> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for acceptance or delivery.** Source includes import/library management, audio-only playback, multi-track selection, MediaSessionService lifecycle handling, reconnect state restoration, task-removal cleanup, audio focus, screen-off support, and compact split-screen UI. Synthetic dual-audio and video-only fixtures and related instrumentation tests have been added, alongside library/service tests. The current branch has not been compiled or tested. Run #62 is an older CI baseline only. No test has been run on the user's phone and no WhatsApp acceptance has been performed.
 
 ## 1. Purpose
 
@@ -144,21 +144,21 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Tested audio files and video files play sound with no visible video; controls match actual playback state; seeking and duration are correct where supported; unsupported or silent video files do not crash the app; VoiceDrop never captures microphone audio.
 
-**Status:** CORE IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — Media3 audio-only playback, controls, track selection UI, session metadata, and audio focus are present. Latest player/service tests have not run.
+**Status:** CORE IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — Media3 audio-only playback, controls, track selection UI, session metadata, and audio focus are present. A synthetic dual-audio MP4 fixture and tests for logical track grouping/selection and a video-only source have been added; none have been run.
 
 ### Phase 7 — Playback clarity and sound-quality improvements
 **Tasks:** Establish a baseline using representative speech samples and repeatable WhatsApp recordings. Measure source level, peak/clipping behavior, speech intelligibility, distortion/artifacts, and perceived loudness. Evaluate playback gain, optional equalization or loudness processing only where supported and beneficial. Preserve original source media and avoid unnecessary transcoding. Compare processed and unprocessed playback under the same device, speaker-volume, room, and microphone-position conditions.
 
 **Acceptance:** A documented A/B test shows whether each proposed enhancement helps. Any shipped enhancement has a safe default, can be disabled where appropriate, and does not create clipping, distortion, or disruptive latency. If processing does not reliably improve results, retain clean playback and document the limitation instead of adding harmful effects. Do not claim that VoiceDrop can directly improve WhatsApp's microphone, noise cancellation, or post-recording processing.
 
-**Status:** NOT IMPLEMENTED — `docs/AUDIO_QUALITY_PLAN.md` defines the A/B gate; synthetic fixtures are not created and no DSP is enabled. The user's manual test remains baseline-only.
+**Status:** NO PROCESSING ENABLED — `docs/AUDIO_QUALITY_PLAN.md` defines the A/B gate. Synthetic speech samples and WhatsApp capture comparisons have not been created or run; no DSP is enabled. The user's manual test remains baseline-only.
 
 ### Phase 8 — Background playback lifecycle
 **Tasks:** Determine whether audio continues reliably when VoiceDrop loses focus or moves behind WhatsApp; add a media-playback foreground service only if lifecycle tests demonstrate it is required. Handle interruptions and lifecycle transitions for both audio-file and video-audio playback.
 
 **Acceptance:** No unexplained playback stop, stuck playback, duplicate playback, or service leak; notification and foreground-service permissions are correct; background behavior is tested and documented on the target Redmi.
 
-**Status:** PARTIALLY IMPLEMENTED IN SOURCE — MediaSessionService, wake mode, audio focus, noisy-route handling, and lifecycle-aware controller connection exist. Service reconnect test source added; lifecycle/notification/screen-off tests not run.
+**Status:** PARTIALLY IMPLEMENTED IN SOURCE — MediaSessionService, wake mode, audio focus, noisy-route handling, lifecycle-aware controller reconnection, and explicit task-removal cleanup exist. Controller reconnect and task-removal test sources have been added; audio-focus interruption, notification, screen-off, and process-recreation tests remain.
 
 ### Phase 9 — Split-screen WhatsApp workflow
 **Tasks:** Make the library and player usable in narrow split-screen layouts; document HyperOS split-screen launch; test WhatsApp Messenger and WhatsApp Business separately while their own voice-note recorder is active. Test both audio-file and video-audio sources.
@@ -172,7 +172,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Results are recorded per test; no unexplained crashes, playback leaks, stuck services, source corruption, or data loss; supported-format claims match actual results; output meets the user's agreed intelligibility threshold or limitations are clearly documented.
 
-**Status:** TEST PLAN AND TEST SOURCE EXPANDED; NOT EXECUTED — codec, audio-quality, reliability, and lifecycle regression evidence is still absent.
+**Status:** TEST PLAN, SYNTHETIC MEDIA FIXTURES, AND TEST SOURCE EXPANDED; NOT EXECUTED — current source has not compiled, and codec, audio-quality, reliability, and full lifecycle regression evidence is still absent.
 
 ### Phase 11 — Floating playback control (optional)
 **Tasks:** Evaluate overlay or a supported equivalent; request overlay permission only when the user explicitly enables the feature; retain split-screen as the primary workflow. Ensure the control operates identically for audio files and video-audio playback.
@@ -294,4 +294,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Continue implementation in sequence. Verify the latest feature commits in CI, complete multi-track and playback-service lifecycle coverage, finish remaining library and split-screen implementation, and define measurable audio-quality work. Do not begin physical-device or WhatsApp acceptance testing until the implementation phases are complete.
+**Immediate next action:** Continue the remaining implementation in sequence: complete audio-focus/interruption, notification, screen-off, and process-recreation coverage; finish corrupt/unsupported media and import-integrity cases; then close the remaining compact library UI edge cases. Keep speech processing disabled until measurable A/B evidence exists. Run CI against the current implementation branch only after source work is complete. Do not begin physical-device or WhatsApp acceptance testing until the implementation is complete.
