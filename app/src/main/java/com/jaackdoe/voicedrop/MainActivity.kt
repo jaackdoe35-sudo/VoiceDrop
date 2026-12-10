@@ -58,6 +58,8 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jaackdoe.voicedrop.data.MediaItem
@@ -133,6 +135,8 @@ fun VoiceDropApp() {
                             position = it.currentPosition.coerceAtLeast(0L)
                             duration = it.duration.coerceAtLeast(0L)
                             audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
+                            selectedId = it.currentMediaItem?.mediaId?.takeIf(String::isNotBlank)
+                            volume = it.volume.coerceIn(0f, 1f)
                         }
                         .onFailure {
                             controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
@@ -188,7 +192,7 @@ fun VoiceDropApp() {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
                         duration = activeController.duration.coerceAtLeast(0L)
-                        if (audioTrackOptionsFrom(activeController.currentTracks).isEmpty()) {
+                        if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
                             message = "This file has no playable audio track."
                             activeController.stop()
                             activeController.clearMediaItems()
@@ -200,8 +204,7 @@ fun VoiceDropApp() {
                 }
                 override fun onTracksChanged(tracks: Tracks) {
                     audioTrackOptions = audioTrackOptionsFrom(tracks)
-                    if (activeController.playbackState == Player.STATE_READY &&
-                        audioTrackOptions.isEmpty()) {
+                    if (shouldRejectMediaWithoutPlayableAudio(activeController.playbackState, tracks)) {
                         message = "This file has no playable audio track."
                         activeController.stop()
                         activeController.clearMediaItems()
@@ -213,6 +216,11 @@ fun VoiceDropApp() {
                 override fun onPlayerError(error: PlaybackException) {
                     isPlaying = false
                     message = "Playback error: ${error.errorCodeName}"
+                    position = 0L
+                    duration = 0L
+                    audioTrackOptions = emptyList()
+                    activeController.stop()
+                    activeController.clearMediaItems()
                 }
             }
             activeController.addListener(listener)
@@ -467,15 +475,10 @@ fun VoiceDropApp() {
                                     },
                                     onClick = {
                                         controller?.let { activeController ->
-                                            activeController.trackSelectionParameters =
-                                                activeController.trackSelectionParameters.buildUpon()
-                                                    .setOverrideForType(
-                                                        androidx.media3.common.TrackSelectionOverride(
-                                                            option.group.mediaTrackGroup,
-                                                            option.trackIndices
-                                                        )
-                                                    )
-                                                    .build()
+                                            activeController.trackSelectionParameters = selectAudioTrackParameters(
+                                                activeController.trackSelectionParameters,
+                                                option
+                                            )
                                         }
                                         trackMenuExpanded = false
                                     }
@@ -615,7 +618,7 @@ fun VoiceDropApp() {
     }
 }
 
-private fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
+internal fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
     tracks.groups.mapNotNull { group ->
         if (group.type != C.TRACK_TYPE_AUDIO) return@mapNotNull null
         val supportedIndices = (0 until group.length).filter { group.isTrackSupported(it) }
@@ -631,10 +634,22 @@ private fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
         )
     }
 
+internal fun shouldRejectMediaWithoutPlayableAudio(playbackState: Int, tracks: Tracks): Boolean =
+    playbackState == Player.STATE_READY && audioTrackOptionsFrom(tracks).isEmpty()
+
+internal fun selectAudioTrackParameters(
+    parameters: TrackSelectionParameters,
+    option: AudioTrackOption
+): TrackSelectionParameters = parameters.buildUpon()
+    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+    .addOverride(TrackSelectionOverride(option.group.mediaTrackGroup, option.trackIndices))
+    .build()
+
 private fun buildPlayerMediaItem(
     item: MediaItem,
     repository: MediaLibraryRepository
 ): PlayerMediaItem = PlayerMediaItem.Builder()
+    .setMediaId(item.id)
     .setUri(Uri.fromFile(repository.fileFor(item)))
     .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).build())
     .build()
@@ -652,7 +667,7 @@ private fun timeText(ms: Long): String {
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
 
-private data class AudioTrackOption(
+internal data class AudioTrackOption(
     val group: Tracks.Group,
     val trackIndices: List<Int>,
     val title: String,
