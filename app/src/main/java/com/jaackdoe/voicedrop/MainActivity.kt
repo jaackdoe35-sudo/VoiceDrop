@@ -493,7 +493,7 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                                 repository.assignCategory(item, categoryName)
                                             }
                                         }
-                                    }) { Text("Set category") }
+                                    }) { Text("Set category", modifier = Modifier.testTag("set-category-${item.id}")) }
                                     Button(onClick = {
                                         if (controller?.currentMediaItem?.mediaId == item.id) {
                                             controller?.let(::stopAndClearPlayback)
@@ -641,13 +641,14 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (categoryItemId != null) {
-                                Text("Assign a category to ${library.firstOrNull { it.id == categoryItemId }?.title ?: "greeting"}")
+                                Text("Assign a category to ${library.firstOrNull { it.id == categoryItemId }?.title ?: "greeting"}", modifier = Modifier.testTag("assign-category-heading"))
                                 OutlinedTextField(
                                     value = category,
                                     onValueChange = { category = it },
                                     label = { Text("Category name") },
                                     singleLine = true,
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                    modifier = Modifier.fillMaxWidth().testTag("assign-category-name")
                                 )
                             }
                             if (managedCategories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
@@ -716,7 +717,7 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                     renameTo = ""
                                 }
                             }
-                        ) { Text(if (categoryItemId != null) "Assign category" else "Apply rename") }
+                        ) { Text(if (categoryItemId != null) "Assign category" else "Apply rename", modifier = Modifier.testTag("assign-category-confirm")) }
                     },
                     dismissButton = {
                         TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null }) { Text("Close") }
