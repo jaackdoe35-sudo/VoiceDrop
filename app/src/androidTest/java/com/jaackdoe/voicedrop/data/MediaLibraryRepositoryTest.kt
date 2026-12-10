@@ -169,6 +169,75 @@ class MediaLibraryRepositoryTest {
         assertTrue("Non-media document must be rejected", rejected)
     }
 
+
+    @Test
+    fun corruptLibraryMetadataIsSurfacedAndNeverReplacedWithAnEmptyList() {
+        val preferences = context.getSharedPreferences("media_library", 0)
+        val corruptJson = """{"not":"an array"}"""
+        preferences.edit().putString("items", corruptJson).commit()
+        val repository = MediaLibraryRepository(context)
+
+        var surfaced = false
+        try {
+            repository.items()
+        } catch (_: IllegalStateException) {
+            surfaced = true
+        }
+
+        assertTrue("Corrupt metadata must be reported to the caller", surfaced)
+        assertEquals(
+            "Corrupt metadata must remain untouched for recovery",
+            corruptJson,
+            preferences.getString("items", null)
+        )
+    }
+
+    @Test
+    fun invalidStoredFilenameIsRejectedWithoutDroppingTheSavedEntry() {
+        val preferences = context.getSharedPreferences("media_library", 0)
+        val invalidEntry = """[{"id":"00000000-0000-4000-8000-000000000001","title":"bad","fileName":"bad.wav","storedName":"../../bad.wav","mimeType":"audio/wav","kind":"AUDIO","durationMs":0,"category":"Uncategorized","isFavorite":false,"dateAddedMs":1,"fileSizeBytes":1}]"""
+        preferences.edit().putString("items", invalidEntry).commit()
+        val repository = MediaLibraryRepository(context)
+
+        var surfaced = false
+        try {
+            repository.items()
+        } catch (_: IllegalStateException) {
+            surfaced = true
+        }
+
+        assertTrue("Path-like stored filenames must be rejected", surfaced)
+        assertEquals(invalidEntry, preferences.getString("items", null))
+    }
+
+    @Test
+    fun failedFileDeletionRestoresTheOriginalLibraryEntry() {
+        val preferences = context.getSharedPreferences("media_library", 0)
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            createFixture("rollback.wav", "audio/wav", byteArrayOf(1, 2, 3, 4))
+        )
+        val storedPath = repository.fileFor(imported)
+        assertTrue(storedPath.delete())
+        assertTrue(storedPath.mkdirs())
+        File(storedPath, "prevent-delete").writeText("keep directory non-empty")
+
+        var failed = false
+        try {
+            repository.delete(imported)
+        } catch (_: java.io.IOException) {
+            failed = true
+        }
+
+        assertTrue("A non-empty directory must make deletion fail", failed)
+        val savedIndex = preferences.getString("items", "[]").orEmpty()
+        assertTrue(
+            "The entry must be restored to the saved index after a failed file deletion",
+            savedIndex.contains(imported.id)
+        )
+        storedPath.deleteRecursively()
+    }
+
     private fun createPcmWave(durationMs: Int): ByteArray {
         val sampleRate = 16_000
         val channels = 1
