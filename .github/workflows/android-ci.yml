@@ -96,11 +96,11 @@ jobs:
             echo "NOT RUN: Gradle did not produce a merged debug manifest." | tee build/verification/manifest-permission-status.txt
             exit 0
           fi
-          if grep -E 'android.permission.(RECORD_AUDIO|INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO|READ_MEDIA_VIDEO|READ_CONTACTS|WRITE_CONTACTS|SEND_SMS|RECEIVE_SMS|READ_SMS|READ_CALL_LOG|READ_PHONE_STATE|BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|SYSTEM_ALERT_WINDOW)' "$manifest"; then
-            echo "FAIL: Unexpected permission found in merged debug manifest." | tee build/verification/manifest-permission-status.txt
+          if ! python3 .github/scripts/check-manifest-permissions.py "$manifest" > build/verification/manifest-permission-status.txt 2>&1; then
+            cat build/verification/manifest-permission-status.txt
             exit 1
           fi
-          echo "PASS: Minimal permission policy verified." | tee build/verification/manifest-permission-status.txt
+          cat build/verification/manifest-permission-status.txt
 
       - name: Upload build verification reports
         if: always()
