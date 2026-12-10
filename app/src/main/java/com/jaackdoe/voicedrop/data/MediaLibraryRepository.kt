@@ -91,7 +91,7 @@ class MediaLibraryRepository(
             val input = resolver.openInputStream(uri)
                 ?: throw IOException("Cannot open the selected file.")
             input.use { source ->
-                temporary.outputStream().buffered(64 * 1024).use { destination ->
+                temporary.outputStream().use { destination -> // Check live free space against bytes written to disk.
                     val buffer = ByteArray(64 * 1024)
                     var copiedBytes = 0L
                     while (true) {
