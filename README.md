@@ -43,7 +43,7 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 | 3 | CI pipeline | PASS in Run #166 on `a764cbd`; standard Ubuntu runner and seven-day artifacts |
 | 4 | Media-source architecture and detection | Implemented in source; target-device codec matrix remains deferred |
 | 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; automated repository/emulator coverage passes in Run #166; target-device cases deferred |
-| 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
+| 6 | Audio-only playback and controls | Implemented in source; audio decode, malformed media, video-only rejection, multi-track selection, and track policy tests pass in Run #166 |
 | 7 | Playback clarity | Experimental preset implemented in source, off by default; DSP unit tests pass in Run #166; A/B benefit not established |
 | 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; service connection/reconnection and playback tests pass in Run #166; focus/notification/process lifecycle acceptance remains |
 | 9 | Split-screen workflow | Compact/resizable UI and category/library controls implemented; compact UI and library UI tests pass in Run #166; target split-screen and WhatsApp acceptance deferred |
