@@ -6,7 +6,6 @@ import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,11 +20,12 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Emulator integration checks for Media3's platform audio-focus and noisy-route
- * handling. These do not replace physical headset/interruption acceptance.
+ * Emulator integration check for Media3 transient audio-focus handling.
+ * Protected noisy-route events cannot be safely synthesized by this app-level
+ * test; headset-removal behavior remains a physical-device acceptance check.
  */
 @RunWith(AndroidJUnit4::class)
-class AudioInterruptionIntegrationTest {
+class AudioFocusIntegrationTest {
     @Test
     fun transientAudioFocusLossSuppressesPlaybackAndGainResumesIt() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -109,68 +109,6 @@ class AudioInterruptionIntegrationTest {
                     focusManager.abandonAudioFocusRequest(focusRequest)
                 }
             }
-            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
-            file.delete()
-        }
-    }
-
-    @Test
-    fun becomingNoisyBroadcastPausesActivePlayback() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
-        val file = createWave(context.cacheDir, "noisy-route-transition.wav", durationMs = 8_000)
-        val wrapper = AtomicReference<AudioOnlyPlayer?>()
-        val started = CountDownLatch(1)
-        val pausedForNoisyRoute = CountDownLatch(1)
-
-        try {
-            instrumentation.runOnMainSync {
-                val player = AudioOnlyPlayer(context)
-                wrapper.set(player)
-                player.player.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) started.countDown()
-                    }
-
-                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                        if (
-                            !playWhenReady &&
-                            reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
-                        ) {
-                            pausedForNoisyRoute.countDown()
-                        }
-                    }
-                })
-                player.play(file)
-            }
-
-            assertTrue("Player did not begin playback", started.await(10, TimeUnit.SECONDS))
-            // AUDIO_BECOMING_NOISY is a protected system broadcast. The app UID
-            // cannot forge it with Context.sendBroadcast; use the emulator shell
-            // identity in this instrumentation-only test, as Android's am broadcast
-            // command sets FLAG_RECEIVER_FROM_SHELL.
-            val shellResult = instrumentation.uiAutomation.executeShellCommand(
-                "am broadcast --user current -a ${AudioManager.ACTION_AUDIO_BECOMING_NOISY}"
-            ).use { descriptor ->
-                android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
-                    .bufferedReader()
-                    .use { it.readText() }
-            }
-            assertTrue(
-                "The system shell did not deliver the protected noisy-route broadcast: $shellResult",
-                shellResult.contains("Broadcast completed")
-            )
-
-            assertTrue(
-                "Audio becoming noisy did not pause playback",
-                pausedForNoisyRoute.await(5, TimeUnit.SECONDS)
-            )
-            instrumentation.runOnMainSync {
-                val player = checkNotNull(wrapper.get()).player
-                assertFalse("Noisy-route handling must clear playWhenReady", player.playWhenReady)
-                assertFalse("Noisy-route handling must leave the player paused", player.isPlaying)
-            }
-        } finally {
             instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
             file.delete()
         }
