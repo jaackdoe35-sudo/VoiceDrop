@@ -14,9 +14,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import kotlin.math.PI
+import kotlin.math.sin
 
 @RunWith(AndroidJUnit4::class)
 class VoiceDropPlaybackServiceTest {
@@ -112,40 +116,46 @@ class VoiceDropPlaybackServiceTest {
 
 
     @Test
-    fun controllerReconnectRestoresCurrentSessionItem() {
+    fun controllerReconnectRestoresCurrentSessionItemDuringActivePlayback() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val audioFile = createReconnectWave(context.cacheDir)
         val firstFuture = MediaController.Builder(context, token).buildAsync()
         val firstConnected = CountDownLatch(1)
+        val playbackStarted = CountDownLatch(1)
+        var secondFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
 
         try {
             firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
             assertTrue("First controller did not connect", firstConnected.await(10, TimeUnit.SECONDS))
             val firstController = firstFuture.get()
             instrumentation.runOnMainSync {
+                firstController.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (isPlaying) playbackStarted.countDown()
+                    }
+                })
                 firstController.setMediaItem(
                     PlayerMediaItem.Builder()
                         .setMediaId("reconnect-greeting")
-                        .setUri(Uri.parse("file:///voice-drop-test/reconnect.wav"))
+                        .setUri(Uri.fromFile(audioFile))
                         .setMediaMetadata(MediaMetadata.Builder().setTitle("Reconnect greeting").build())
                         .build()
                 )
                 firstController.prepare()
+                firstController.play()
             }
-            instrumentation.waitForIdleSync()
+            assertTrue("Synthetic greeting did not start playback", playbackStarted.await(10, TimeUnit.SECONDS))
             instrumentation.runOnMainSync {
                 assertEquals("reconnect-greeting", firstController.currentMediaItem?.mediaId)
             }
-        } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(firstFuture) }
-        }
 
-        val secondFuture = MediaController.Builder(context, token).buildAsync()
-        val secondConnected = CountDownLatch(1)
-        try {
+            secondFuture = MediaController.Builder(context, token).buildAsync()
+            val secondConnected = CountDownLatch(1)
             secondFuture.addListener({ secondConnected.countDown() }, Executor { it.run() })
-            assertTrue("Second controller did not reconnect", secondConnected.await(10, TimeUnit.SECONDS))
+            assertTrue("Second controller did not reconnect during active playback", secondConnected.await(10, TimeUnit.SECONDS))
             val secondController = secondFuture.get()
             instrumentation.runOnMainSync {
                 assertEquals("reconnect-greeting", secondController.currentMediaItem?.mediaId)
@@ -153,10 +163,54 @@ class VoiceDropPlaybackServiceTest {
                     "Reconnect greeting",
                     secondController.currentMediaItem?.mediaMetadata?.title.toString()
                 )
+                assertTrue("Playback should remain active while the controller reconnects", secondController.isPlaying)
+                stopAndClearPlayback(secondController)
             }
         } finally {
-            instrumentation.runOnMainSync { MediaController.releaseFuture(secondFuture) }
+            instrumentation.runOnMainSync {
+                secondFuture?.let(MediaController::releaseFuture)
+                if (!firstFuture.isDone || !firstFuture.isCancelled) {
+                    runCatching { MediaController.releaseFuture(firstFuture) }
+                }
+            }
+            audioFile.delete()
         }
     }
 
+    private fun createReconnectWave(directory: File): File {
+        val file = File(directory, "voicedrop-controller-reconnect.wav")
+        val sampleRate = 16_000
+        val durationMs = 20_000
+        val dataSize = sampleRate * 2 * durationMs / 1000
+        FileOutputStream(file).use { out ->
+            fun writeInt(value: Int) {
+                out.write(value and 0xff)
+                out.write(value shr 8 and 0xff)
+                out.write(value shr 16 and 0xff)
+                out.write(value shr 24 and 0xff)
+            }
+            fun writeShort(value: Int) {
+                out.write(value and 0xff)
+                out.write(value shr 8 and 0xff)
+            }
+            out.write("RIFF".toByteArray())
+            writeInt(36 + dataSize)
+            out.write("WAVE".toByteArray())
+            out.write("fmt ".toByteArray())
+            writeInt(16)
+            writeShort(1)
+            writeShort(1)
+            writeInt(sampleRate)
+            writeInt(sampleRate * 2)
+            writeShort(2)
+            writeShort(16)
+            out.write("data".toByteArray())
+            writeInt(dataSize)
+            repeat(dataSize / 2) { index ->
+                val sample = (sin(2.0 * PI * 440.0 * index / sampleRate) * 5_000).toInt()
+                writeShort(sample)
+            }
+        }
+        return file
+    }
 }
