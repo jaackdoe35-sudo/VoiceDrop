@@ -94,12 +94,10 @@ class VoiceDropCompactLayoutTest {
                 composeRule.onAllNodesWithTag("assign-category-heading")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.waitUntil(5_000) {
-                runCatching {
-                    composeRule.onNodeWithTag("assign-category-name").assertIsDisplayed()
-                }.isSuccess
-            }
-            composeRule.onNodeWithTag("assign-category-name").performTextInput("Alerts")
+            composeRule.onNodeWithTag("assign-category-name")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performTextInput("Alerts")
             composeRule.onNodeWithTag("assign-category-confirm").performClick()
 
             composeRule.waitUntil(5_000) {
