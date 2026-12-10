@@ -1,9 +1,9 @@
 # VoiceDrop — Project State
 
-**Checkpoint:** 2026-12-10 01:10 UTC  
+**Checkpoint:** 2026-12-10 01:35 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Branch:** `main`  
-**Latest implementation commit:** `d068a54a25b87ab17d45ab2b3b8ffcc3e5a4cba7`  
+**Latest implementation commit:** `f88c794c85c992d5bc97b90f6c28273367e3b541`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -17,7 +17,7 @@ Do not move to physical-device testing until the remaining implementation phases
 
 ### Media import and library
 - System document picker for audio and video.
-- Copies selected media into app-private `filesDir/library`.
+- Copies selected media into app-private `filesDir/library`; imports run on IO rather than the Compose main thread.
 - Imports run on `Dispatchers.IO`, not the Compose main thread.
 - Checks known provider-reported file size against free space while reserving 16 MiB.
 - Copies using a 64 KiB buffer and removes partial files on import errors.
@@ -27,7 +27,7 @@ Do not move to physical-device testing until the remaining implementation phases
 - Deleting a category moves its items to Uncategorized; category names are checked for case-insensitive duplicates.
 
 ### Playback
-- Media3 ExoPlayer with video tracks disabled and no video surface.
+- Media3 ExoPlayer with video tracks disabled and no video surface; audio focus, noisy-route pause, and local wake mode configured.
 - Multiple audio-track selection UI.
 - Playback runs through MediaSessionService and MediaController.
 - Audio focus handling enabled; playback pauses when a headset disconnects and audio is rerouted to the device speaker.
@@ -38,7 +38,10 @@ Do not move to physical-device testing until the remaining implementation phases
 ### UI
 - Search, category/favourite filters, sorting, category management.
 - Media duration and file size displayed in the library.
-- Narrow-window spacing adjustments for split-screen dimensions.
+- Narrow-window spacing adjustments and category assignment dialog for compact split-screen dimensions.
+- MediaController connection is bound to Activity STARTED/STOPPED lifecycle; player/session teardown order corrected.
+- Stop/delete/no-audio paths clear stale media items and progress; replay after completion reloads the selected greeting.
+- Additional common audio/video filename extensions recognized for media classification only.
 - Activity remains resizable.
 
 ## Recent implementation commits
@@ -59,9 +62,9 @@ Do not move to physical-device testing until the remaining implementation phases
 | `9da66dc` | Add player pause/resume/stop instrumentation test | Not run |
 | `4481e7d` | Adapt layout for narrow split-screen windows | Not run |
 | `117d3dc` | Exclude Uncategorized from category management actions | Not run |
-| `d068a54` | Prevent case-insensitive duplicate categories | Not run |
+| `d068a54` | Prevent case-insensitive duplicate categories | Not run |\n| `8711d5a` | Add compact split-screen UI test | Not run |\n| `eafcfce` | Add compact category assignment dialog | Not run |\n| `3c8be17` | Add normalized repository category assignment | Not run |\n| `6246aad` | Normalize category names in UI | Not run |\n| `8405f60` | Clear stale player media items on stop/delete | Not run |\n| `fd685eb` | Reset playback progress/track state on clear | Not run |\n| `73b2b46` | Restart selected greeting after completion | Not run |\n| `b61dd8d` | Bind controller to Activity visibility lifecycle | Not run |\n| `8c207f9` | Correct player/session release order | Not run |\n| `6530d8c` | Recognize additional common media extensions | Not run |\n| `1d540ed` | Test expanded extension detection | Not run |\n| `3d9f507` | Fix Compose state initialization order | Not run |\n| `f88c794` | Validate category existence during rename/delete | Not run |
 
-The latest implementation commit is `d068a54`. The code has been committed to `main`; it has not been compiled or tested after these changes.
+The latest implementation commit is `f88c794`. The code has been committed to `main`; it has not been compiled or tested after these changes.
 
 ## CI baseline — older code only
 
@@ -118,7 +121,7 @@ Only after implementation and automated checks are complete should device/WhatsA
 - Duration extraction reliability for real user media.
 - Multi-track selection correctness.
 - Audio focus, noisy-route pause, notification controls, screen-off playback and process-death behavior on Android 16/HyperOS.
-- Narrow split-screen UI layout.
+- Narrow split-screen UI layout and compact category assignment dialog.
 - WhatsApp Messenger and WhatsApp Business recording compatibility and captured audio quality.
 - Target-device decoder compatibility.
 
@@ -137,6 +140,6 @@ Only after implementation and automated checks are complete should device/WhatsA
 ## Resume checkpoint
 
 **Current work:** implementation, Phases 4–9.  
-**Latest implementation commit:** `d068a54` (not CI-verified).  
+**Latest implementation commit:** `f88c794` (not CI-verified).  
 **Latest successful CI:** Run #62 at `d6f738b` (older source).  
 **Do not begin physical-device or WhatsApp acceptance testing.**
