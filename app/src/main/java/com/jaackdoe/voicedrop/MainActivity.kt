@@ -513,6 +513,8 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                     }) { Text("Delete") }
                                 }
                             }
+                        }
+                    }
                 }
             }
 
