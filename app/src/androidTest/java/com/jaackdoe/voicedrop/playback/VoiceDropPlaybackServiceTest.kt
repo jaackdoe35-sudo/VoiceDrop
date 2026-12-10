@@ -1,10 +1,15 @@
 package com.jaackdoe.voicedrop.playback
 
 import android.content.ComponentName
+import android.net.Uri
+import androidx.media3.common.MediaItem as PlayerMediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,4 +66,42 @@ class VoiceDropPlaybackServiceTest {
             instrumentation.runOnMainSync { MediaController.releaseFuture(secondFuture) }
         }
     }
+
+    @Test
+    fun mediaSessionExposesGreetingIdAndTitleToNotificationClients() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        val connected = CountDownLatch(1)
+        val itemTransition = CountDownLatch(1)
+
+        try {
+            future.addListener({ connected.countDown() }, Executor { it.run() })
+            assertTrue("MediaController did not connect", connected.await(10, TimeUnit.SECONDS))
+            val controller = future.get()
+            instrumentation.runOnMainSync {
+                controller.addListener(object : Player.Listener {
+                    override fun onMediaItemTransition(mediaItem: PlayerMediaItem?, reason: Int) {
+                        if (mediaItem?.mediaId == "greeting-fixture") itemTransition.countDown()
+                    }
+                })
+                controller.setMediaItem(
+                    PlayerMediaItem.Builder()
+                        .setMediaId("greeting-fixture")
+                        .setUri(Uri.parse("file:///voice-drop-test/greeting.wav"))
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle("Test greeting").build())
+                        .build()
+                )
+            }
+            assertTrue("Media session did not publish the selected greeting", itemTransition.await(5, TimeUnit.SECONDS))
+            instrumentation.runOnMainSync {
+                assertEquals("greeting-fixture", controller.currentMediaItem?.mediaId)
+                assertEquals("Test greeting", controller.mediaMetadata.title.toString())
+            }
+        } finally {
+            instrumentation.runOnMainSync { MediaController.releaseFuture(future) }
+        }
+    }
+
 }
