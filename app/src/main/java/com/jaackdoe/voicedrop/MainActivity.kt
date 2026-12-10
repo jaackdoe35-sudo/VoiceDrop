@@ -65,6 +65,7 @@ import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.SpeechClaritySettings
+import com.jaackdoe.voicedrop.playback.audioTrackSelectionParameters
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
@@ -473,15 +474,11 @@ fun VoiceDropApp() {
                                     },
                                     onClick = {
                                         controller?.let { activeController ->
-                                            activeController.trackSelectionParameters =
-                                                activeController.trackSelectionParameters.buildUpon()
-                                                    .setOverrideForType(
-                                                        androidx.media3.common.TrackSelectionOverride(
-                                                            option.group.mediaTrackGroup,
-                                                            listOf(option.trackIndex)
-                                                        )
-                                                    )
-                                                    .build()
+                                            activeController.trackSelectionParameters = audioTrackSelectionParameters(
+                                                activeController.trackSelectionParameters,
+                                                option.group.mediaTrackGroup,
+                                                option.trackIndex
+                                            )
                                         }
                                         trackMenuExpanded = false
                                     }
