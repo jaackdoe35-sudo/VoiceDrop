@@ -104,7 +104,13 @@ fun VoiceDropApp() {
             future.addListener({
                 if (connectionGeneration == generation) {
                     runCatching { future.get() }
-                        .onSuccess { controller = it }
+                        .onSuccess {
+                            controller = it
+                            isPlaying = it.isPlaying
+                            position = it.currentPosition.coerceAtLeast(0L)
+                            duration = it.duration.coerceAtLeast(0L)
+                            audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
+                        }
                         .onFailure {
                             controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
                         }
@@ -190,22 +196,7 @@ fun VoiceDropApp() {
                     }
                 }
                 override fun onTracksChanged(tracks: Tracks) {
-                    audioTrackOptions = tracks.groups.flatMap { group ->
-                        if (group.type != C.TRACK_TYPE_AUDIO) emptyList()
-                        else (0 until group.length)
-                            .filter { group.isTrackSupported(it) }
-                            .map { index ->
-                                val format = group.getTrackFormat(index)
-                                AudioTrackOption(
-                                    group = group,
-                                    trackIndex = index,
-                                    title = format.label?.takeIf { it.isNotBlank() }
-                                        ?: format.language?.takeIf { it.isNotBlank() }
-                                        ?: "Audio track ${index + 1}",
-                                    selected = group.isTrackSelected(index)
-                                )
-                            }
-                    }
+                    audioTrackOptions = audioTrackOptionsFrom(tracks)
                     if (activeController.playbackState == Player.STATE_READY &&
                         tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
                         message = "This file has no playable audio track."
@@ -574,6 +565,24 @@ fun VoiceDropApp() {
         }
     }
 }
+
+private fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
+    tracks.groups.flatMap { group ->
+        if (group.type != C.TRACK_TYPE_AUDIO) emptyList()
+        else (0 until group.length)
+            .filter { group.isTrackSupported(it) }
+            .map { index ->
+                val format = group.getTrackFormat(index)
+                AudioTrackOption(
+                    group = group,
+                    trackIndex = index,
+                    title = format.label?.takeIf { it.isNotBlank() }
+                        ?: format.language?.takeIf { it.isNotBlank() }
+                        ?: "Audio track ${index + 1}",
+                    selected = group.isTrackSelected(index)
+                )
+            }
+    }
 
 private fun buildPlayerMediaItem(
     item: MediaItem,
