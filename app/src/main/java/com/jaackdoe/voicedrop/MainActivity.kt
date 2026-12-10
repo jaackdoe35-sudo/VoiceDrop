@@ -117,6 +117,7 @@ fun VoiceDropApp() {
     var categoryDialogOpen by remember { mutableStateOf(false) }
     var renameFrom by remember { mutableStateOf<String?>(null) }
     var renameTo by remember { mutableStateOf("") }
+    var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -274,14 +275,16 @@ fun VoiceDropApp() {
                     }
                     Button(onClick = { categoryDialogOpen = true }) { Text("Manage categories") }
                 }
-                OutlinedTextField(
-                    value = category,
-                    onValueChange = { category = it },
-                    label = { Text("Category name") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!compactHeight) {
+                    OutlinedTextField(
+                        value = category,
+                        onValueChange = { category = it },
+                        label = { Text("Category name") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -329,8 +332,11 @@ fun VoiceDropApp() {
                                         library = repository.items()
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
-                                        if (category.isBlank()) message = "Enter a category name first."
-                                        else {
+                                        if (category.isBlank()) {
+                                            categoryItemId = item.id
+                                            renameFrom = null
+                                            categoryDialogOpen = true
+                                        } else {
                                             repository.update(item.copy(category = category.trim()))
                                             library = repository.items()
                                             message = "Category updated."
@@ -428,10 +434,20 @@ fun VoiceDropApp() {
             }
             if (categoryDialogOpen) {
                 AlertDialog(
-                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = "" },
+                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null },
                     title = { Text("Manage categories") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (categoryItemId != null) {
+                                Text("Assign a category to ${library.firstOrNull { it.id == categoryItemId }?.title ?: "greeting"}")
+                                OutlinedTextField(
+                                    value = category,
+                                    onValueChange = { category = it },
+                                    label = { Text("Category name") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                                )
+                            }
                             if (managedCategories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
                             managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -459,24 +475,41 @@ fun VoiceDropApp() {
                         }
                     },
                     confirmButton = {
-                        TextButton(enabled = renameFrom != null && renameTo.isNotBlank(), onClick = {
-                            val oldName = renameFrom
-                            val newName = renameTo.trim()
-                            if (oldName != null && newName.isNotBlank()) {
-                                runCatching { repository.renameCategory(oldName, newName) }
-                                    .onSuccess {
+                        TextButton(
+                            enabled = (categoryItemId != null && category.isNotBlank()) ||
+                                (renameFrom != null && renameTo.isNotBlank()),
+                            onClick = {
+                                val targetId = categoryItemId
+                                if (targetId != null && category.isNotBlank()) {
+                                    library.firstOrNull { it.id == targetId }?.let { item ->
+                                        repository.update(item.copy(category = category.trim()))
                                         library = repository.items()
-                                        if (categoryFilter == oldName) categoryFilter = newName
-                                        message = "Category renamed."
+                                        categoryFilter = category.trim()
+                                        message = "Category assigned."
                                     }
-                                    .onFailure { message = it.message ?: "Could not rename category." }
+                                    categoryItemId = null
+                                    category = ""
+                                    categoryDialogOpen = false
+                                } else {
+                                    val oldName = renameFrom
+                                    val newName = renameTo.trim()
+                                    if (oldName != null && newName.isNotBlank()) {
+                                        runCatching { repository.renameCategory(oldName, newName) }
+                                            .onSuccess {
+                                                library = repository.items()
+                                                if (categoryFilter == oldName) categoryFilter = newName
+                                                message = "Category renamed."
+                                            }
+                                            .onFailure { message = it.message ?: "Could not rename category." }
+                                    }
+                                    renameFrom = null
+                                    renameTo = ""
+                                }
                             }
-                            renameFrom = null
-                            renameTo = ""
-                        }) { Text("Apply rename") }
+                        ) { Text(if (categoryItemId != null) "Assign category" else "Apply rename") }
                     },
                     dismissButton = {
-                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = "" }) { Text("Close") }
+                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null }) { Text("Close") }
                     }
                 )
             }
