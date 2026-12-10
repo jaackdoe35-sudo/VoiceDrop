@@ -3,6 +3,8 @@ package com.jaackdoe.voicedrop
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,7 +137,7 @@ fun VoiceDropApp() {
                             controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
                         }
                 }
-            }, Executor { it.run() })
+            }, Executor { runnable -> Handler(Looper.getMainLooper()).post(runnable) })
         }
         fun disconnectController() {
             connectionGeneration++
