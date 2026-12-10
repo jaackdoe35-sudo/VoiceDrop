@@ -80,7 +80,8 @@ jobs:
           fi
 
       - name: Enforce minimal merged-manifest permissions
-        if: success()
+        # Manifest policy is independent of emulator instrumentation success.
+        if: always() && steps.assemble_debug_apk.outcome == 'success'
         run: |
           manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
           test -n "$manifest"
