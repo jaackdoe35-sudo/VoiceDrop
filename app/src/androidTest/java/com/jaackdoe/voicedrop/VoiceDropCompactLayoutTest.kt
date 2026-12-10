@@ -85,6 +85,7 @@ class VoiceDropCompactLayoutTest {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
             val assignCategoryButton = composeRule.onNodeWithTag("set-category-${imported.id}")
+            assignCategoryButton.performScrollTo()
             assignCategoryButton.assertIsDisplayed()
             assignCategoryButton.performClick()
             composeRule.waitUntil(10_000) {
