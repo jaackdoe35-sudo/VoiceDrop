@@ -65,6 +65,7 @@ Record duration, sample rate, channels, encoding/container and SHA-256 for each 
 | T-033 | 8 | MediaSession metadata publication | Current greeting ID/title is exposed to connected media controllers | SOURCE ADDED; NOT RUN |
 | T-034 | 9 | Compact layout and library UI | Import, playback controls, search, sort, favourites, and category lifecycle remain reachable | SOURCE ADDED; NOT RUN |
 | T-035 | 7 | Speech clarity setting | Preset defaults OFF and user choice persists across reload | SOURCE ADDED; NOT RUN |
+| T-036 | 8 | Task removal policy | Removing the app task stops playback; moving VoiceDrop to background/split-screen does not | SOURCE IMPLEMENTED; DEVICE TEST DEFERRED |
 
 ## Speech-clarity evaluation
 
