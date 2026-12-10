@@ -35,8 +35,9 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Create category").performClick()
             composeRule.onNodeWithText("New category name").performTextInput(categoryName)
             composeRule.onAllNodesWithText("Create category").get(1).performClick()
-            composeRule.onNodeWithText(categoryName).assertIsDisplayed()
             assert(repository.categories().contains(categoryName))
+            composeRule.onNodeWithText("Manage categories").performClick()
+            composeRule.onNodeWithText(categoryName).assertIsDisplayed()
         } finally {
             runCatching { repository.deleteCategory(categoryName) }
         }
