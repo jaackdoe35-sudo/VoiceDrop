@@ -48,7 +48,7 @@ class SpeechClarityAudioProcessorTest {
     private fun processPcm16(source: ShortArray, enabled: Boolean): ShortArray {
         val processor = SpeechClarityAudioProcessor { enabled }
         processor.configure(AudioProcessor.AudioFormat(48_000, 1, C.ENCODING_PCM_16BIT))
-        processor.flush()
+        processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
 
         val input = ByteBuffer.allocateDirect(source.size * Short.SIZE_BYTES)
             .order(ByteOrder.nativeOrder())
