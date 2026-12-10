@@ -23,6 +23,24 @@ class SpeechClarityAudioProcessorTest {
     }
 
     @Test
+    fun disabledPresetPreservesPcmFloatSamplesExactly() {
+        val source = floatArrayOf(0f, 0.25f, -0.5f, 0.999f, -0.999f)
+        val processor = SpeechClarityAudioProcessor { false }
+        processor.configure(AudioProcessor.AudioFormat(48_000, 1, C.ENCODING_PCM_FLOAT))
+        processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val input = ByteBuffer.allocateDirect(source.size * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        source.forEach { input.putFloat(it) }
+        input.flip()
+
+        processor.queueInput(input)
+        val output = processor.output.order(ByteOrder.nativeOrder())
+        val actual = FloatArray(source.size) { output.float }
+        processor.reset()
+
+        assertArrayEquals(source, actual, 0f)
+    }
+
+    @Test
     fun enabledPresetReducesLowRumbleAndLiftsSpeechPresence() {
         val lowTone = sineWave(frequencyHz = 100.0, amplitude = 0.08f)
         val presenceTone = sineWave(frequencyHz = 2600.0, amplitude = 0.08f)
