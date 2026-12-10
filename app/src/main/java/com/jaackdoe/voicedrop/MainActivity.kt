@@ -204,13 +204,19 @@ fun VoiceDropApp() {
         if (uri != null) {
             scope.launch {
                 message = "Importing media…"
-                runCatching { withContext(Dispatchers.IO) { repository.import(uri) } }
-                    .onSuccess { item ->
-                        library = repository.items()
-                        selectedId = item.id
-                        message = "Imported ${item.fileName}"
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val item = repository.import(uri)
+                        item to repository.items()
                     }
-                    .onFailure { message = it.message ?: "Could not import this file." }
+                }
+                result.onSuccess { (item, updatedLibrary) ->
+                    library = updatedLibrary
+                    selectedId = item.id
+                    message = "Imported ${item.fileName}"
+                }.onFailure {
+                    message = it.message ?: "Could not import this file."
+                }
             }
         }
     }
