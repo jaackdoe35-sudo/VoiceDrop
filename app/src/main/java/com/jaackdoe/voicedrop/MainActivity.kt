@@ -461,9 +461,11 @@ fun VoiceDropApp() {
                             if (targetIsCurrent && activeController.isPlaying) {
                                 activeController.pause()
                             } else if (
-                                !targetIsCurrent ||
-                                activeController.playbackState == Player.STATE_IDLE ||
-                                activeController.playbackState == Player.STATE_ENDED
+                                shouldLoadSelectedMedia(
+                                    activeController.currentMediaItem?.mediaId,
+                                    target.id,
+                                    activeController.playbackState
+                                )
                             ) {
                                 activeController.setMediaItem(buildPlayerMediaItem(target, repository))
                                 activeController.prepare()
@@ -672,3 +674,12 @@ private data class AudioTrackOption(
     val title: String,
     val selected: Boolean
 )
+
+/** True when the selected greeting is not the active item or playback must be restarted. */
+internal fun shouldLoadSelectedMedia(
+    currentMediaId: String?,
+    selectedMediaId: String,
+    playbackState: Int
+): Boolean = currentMediaId != selectedMediaId ||
+    playbackState == Player.STATE_IDLE ||
+    playbackState == Player.STATE_ENDED
