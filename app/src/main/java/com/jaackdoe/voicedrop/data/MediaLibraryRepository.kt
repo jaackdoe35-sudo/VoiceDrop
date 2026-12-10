@@ -20,11 +20,25 @@ class MediaLibraryRepository(context: Context) {
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
     fun items(): List<MediaItem> {
-        val json = runCatching { JSONArray(prefs.getString("items", "[]") ?: "[]") }
-            .getOrElse { JSONArray() }
+        val raw = prefs.getString("items", "[]") ?: "[]"
+        val json = try {
+            JSONArray(raw)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "Saved library metadata is corrupt. Existing data has been preserved.",
+                error
+            )
+        }
         return buildList {
-            for (i in 0 until json.length()) {
-                val item = runCatching { json.getJSONObject(i).toItem() }.getOrNull() ?: continue
+            for (index in 0 until json.length()) {
+                val item = try {
+                    json.getJSONObject(index).toItem()
+                } catch (error: Exception) {
+                    throw IllegalStateException(
+                        "Saved library entry ${index + 1} is unreadable. Existing data has been preserved.",
+                        error
+                    )
+                }
                 if (fileFor(item).isFile) add(item)
             }
         }
@@ -198,14 +212,30 @@ class MediaLibraryRepository(context: Context) {
 
     @Synchronized
     fun delete(item: MediaItem) {
-        val file = fileFor(item)
+        val current = items()
+        val existing = current.firstOrNull { it.id == item.id } ?: return
+        val file = fileFor(existing)
+
+        // Commit the index change first. If the file cannot be removed, restore
+        // the previous index so a failed deletion does not silently lose the item.
+        save(current.filterNot { it.id == existing.id })
         if (file.exists() && !file.delete()) {
-            throw IOException("Could not remove the imported media file.")
+            try {
+                save(current)
+            } catch (restoreError: Exception) {
+                throw IOException(
+                    "Could not remove the media file and could not restore its library entry.",
+                    restoreError
+                )
+            }
+            throw IOException("Could not remove the imported media file. The library entry was restored.")
         }
-        save(items().filterNot { it.id == item.id })
     }
 
-    fun fileFor(item: MediaItem) = File(dir, item.storedName)
+    fun fileFor(item: MediaItem): File {
+        validateStoredName(item.id, item.storedName)
+        return File(dir, item.storedName)
+    }
 
     fun sha256(item: MediaItem): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -234,12 +264,24 @@ class MediaLibraryRepository(context: Context) {
     }
 
     private fun storedCategories(): List<String> {
-        val array = runCatching {
-            JSONArray(prefs.getString("categories", "[]") ?: "[]")
-        }.getOrElse { JSONArray() }
+        val raw = prefs.getString("categories", "[]") ?: "[]"
+        val array = try {
+            JSONArray(raw)
+        } catch (error: Exception) {
+            throw IllegalStateException(
+                "Saved category metadata is corrupt. Existing data has been preserved.",
+                error
+            )
+        }
         return buildList {
             for (index in 0 until array.length()) {
-                array.optString(index).takeIf { it.isNotBlank() }?.let { add(it) }
+                val category = array.optString(index)
+                if (category.isBlank()) {
+                    throw IllegalStateException(
+                        "Saved category entry ${index + 1} is invalid. Existing data has been preserved."
+                    )
+                }
+                add(category)
             }
         }
     }
@@ -270,10 +312,26 @@ class MediaLibraryRepository(context: Context) {
         check(editor.commit()) { "Could not save the media library." }
     }
 
-    private fun JSONObject.toItem() = MediaItem(
-        getString("id"), getString("title"), getString("fileName"), getString("storedName"),
-        getString("mimeType"), MediaKind.valueOf(getString("kind")), optLong("durationMs"),
-        optString("category", "Uncategorized"), optBoolean("isFavorite"),
-        optLong("dateAddedMs", 0L), optLong("fileSizeBytes", 0L)
-    )
+    private fun JSONObject.toItem(): MediaItem {
+        val item = MediaItem(
+            getString("id"), getString("title"), getString("fileName"), getString("storedName"),
+            getString("mimeType"), MediaKind.valueOf(getString("kind")), optLong("durationMs"),
+            optString("category", "Uncategorized"), optBoolean("isFavorite"),
+            optLong("dateAddedMs", 0L), optLong("fileSizeBytes", 0L)
+        )
+        validateStoredName(item.id, item.storedName)
+        return item
+    }
+
+    private fun validateStoredName(id: String, storedName: String) {
+        val expectedPrefix = "$id."
+        val extension = storedName.removePrefix(expectedPrefix)
+        require(
+            id.matches(Regex("[0-9a-fA-F-]{36}")) &&
+                storedName.startsWith(expectedPrefix) &&
+                extension.matches(Regex("[a-z0-9]{1,10}"))
+        ) {
+            "Saved media filename is invalid. Existing data has been preserved."
+        }
+    }
 }
