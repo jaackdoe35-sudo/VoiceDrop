@@ -178,7 +178,7 @@ fun VoiceDropApp() {
                             .onSuccess {
                                 controller = it
                                 it.currentMediaItem?.mediaId?.let { mediaId ->
-                                    selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+                                    selectedId = selectedLibraryIdForMedia(mediaId, library)
                                 }
                                 isPlaying = it.isPlaying
                                 position = it.currentPosition.coerceAtLeast(0L)
@@ -291,7 +291,7 @@ fun VoiceDropApp() {
     // The controller can reconnect before the asynchronous library load completes.
     LaunchedEffect(controller, library) {
         val mediaId = controller?.currentMediaItem?.mediaId ?: return@LaunchedEffect
-        library.firstOrNull { it.id == mediaId }?.let { selectedId = it.id }
+        selectedLibraryIdForMedia(mediaId, library)?.let { selectedId = it }
     }
 
     LaunchedEffect(controller) {
@@ -751,3 +751,8 @@ internal fun shouldLoadSelectedMedia(
 ): Boolean = currentMediaId != selectedMediaId ||
     playbackState == Player.STATE_IDLE ||
     playbackState == Player.STATE_ENDED
+
+
+/** Resolves a MediaSession media ID against the current persisted library snapshot. */
+internal fun selectedLibraryIdForMedia(mediaId: String?, library: List<MediaItem>): String? =
+    mediaId?.takeIf { id -> library.any { it.id == id } }
