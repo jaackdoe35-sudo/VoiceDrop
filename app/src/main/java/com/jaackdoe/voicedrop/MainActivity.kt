@@ -120,9 +120,9 @@ fun VoiceDropApp() {
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
-    val lifecycleOwner = LocalView.current.findViewTreeLifecycleOwner()
-    DisposableEffect(sessionToken, lifecycleOwner) {
-        val lifecycle = lifecycleOwner?.lifecycle
+    val composeView = LocalView.current
+    DisposableEffect(sessionToken, composeView) {
+        val lifecycle = composeView.findViewTreeLifecycleOwner()?.lifecycle
         if (lifecycle == null) {
             controllerError = "Playback lifecycle unavailable."
             onDispose { }
