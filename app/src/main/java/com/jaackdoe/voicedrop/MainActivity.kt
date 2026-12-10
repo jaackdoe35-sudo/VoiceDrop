@@ -59,7 +59,10 @@ import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 
 class MainActivity : ComponentActivity() {
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
 fun VoiceDropApp() {
     val context = LocalContext.current
     val repository = remember(context) { MediaLibraryRepository(context) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
 
@@ -112,13 +116,16 @@ fun VoiceDropApp() {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            runCatching { repository.import(uri) }
-                .onSuccess { item ->
-                    library = repository.items()
-                    selectedId = item.id
-                    message = "Imported ${item.fileName}"
-                }
-                .onFailure { message = it.message ?: "Could not import this file." }
+            scope.launch {
+                message = "Importing media…"
+                runCatching { withContext(Dispatchers.IO) { repository.import(uri) } }
+                    .onSuccess { item ->
+                        library = repository.items()
+                        selectedId = item.id
+                        message = "Imported ${item.fileName}"
+                    }
+                    .onFailure { message = it.message ?: "Could not import this file." }
+            }
         }
     }
 
@@ -420,10 +427,13 @@ fun VoiceDropApp() {
                                     Text(name, modifier = Modifier.weight(1f))
                                     TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
                                     TextButton(onClick = {
-                                        library.filter { it.category == name }.forEach { repository.update(it.copy(category = "Uncategorized")) }
-                                        library = repository.items()
-                                        if (categoryFilter == name) categoryFilter = "All"
-                                        message = "Category moved to Uncategorized."
+                                        runCatching { repository.deleteCategory(name) }
+                                            .onSuccess {
+                                                library = repository.items()
+                                                if (categoryFilter == name) categoryFilter = "All"
+                                                message = "Category moved to Uncategorized."
+                                            }
+                                            .onFailure { message = it.message ?: "Could not delete category." }
                                     }) { Text("Delete") }
                                 }
                             }
@@ -442,10 +452,13 @@ fun VoiceDropApp() {
                             val oldName = renameFrom
                             val newName = renameTo.trim()
                             if (oldName != null && newName.isNotBlank()) {
-                                library.filter { it.category == oldName }.forEach { repository.update(it.copy(category = newName)) }
-                                library = repository.items()
-                                if (categoryFilter == oldName) categoryFilter = newName
-                                message = "Category renamed."
+                                runCatching { repository.renameCategory(oldName, newName) }
+                                    .onSuccess {
+                                        library = repository.items()
+                                        if (categoryFilter == oldName) categoryFilter = newName
+                                        message = "Category renamed."
+                                    }
+                                    .onFailure { message = it.message ?: "Could not rename category." }
                             }
                             renameFrom = null
                             renameTo = ""
