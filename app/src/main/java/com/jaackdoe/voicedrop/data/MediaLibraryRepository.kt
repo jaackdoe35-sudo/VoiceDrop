@@ -149,10 +149,17 @@ class MediaLibraryRepository(context: Context) {
     }
 
     @Synchronized
-    fun categories(): List<String> = (storedCategories() + items().map { it.category })
-        .filter { it.isNotBlank() && it != "Uncategorized" }
-        .distinct()
-        .sorted()
+    fun snapshot(): Pair<List<MediaItem>, List<String>> {
+        val currentItems = items()
+        val categoryList = (storedCategories() + currentItems.map { it.category })
+            .filter { it.isNotBlank() && it != "Uncategorized" }
+            .distinct()
+            .sorted()
+        return currentItems to categoryList
+    }
+
+    @Synchronized
+    fun categories(): List<String> = snapshot().second
 
     @Synchronized
     fun createCategory(categoryName: String) {
