@@ -574,7 +574,7 @@ fun VoiceDropApp() {
                                     library.firstOrNull { it.id == targetId }?.let { item ->
                                         repository.assignCategory(item, category)
                                         library = repository.items()
-                                        categoryFilter = category.trim()
+                                        categoryFilter = library.firstOrNull { it.id == targetId }?.category ?: "All"
                                         message = "Category assigned."
                                     }
                                     categoryItemId = null
