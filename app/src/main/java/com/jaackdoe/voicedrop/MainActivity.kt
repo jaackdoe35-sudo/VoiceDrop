@@ -520,7 +520,7 @@ fun VoiceDropApp() {
                                 renameFrom = null
                                 createCategoryMode = true
                                 category = ""
-                            }) { Text("Create category") }
+                            }) { Text("New category") }
                             if (managedCategories.isEmpty()) Text("No categories created yet.")
                             managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
