@@ -55,7 +55,7 @@ Record duration, sample rate, channels, encoding/container and SHA-256 for each 
 | T-023 | 9 | Airplane-mode operation | Import/library/playback work offline | DEFERRED |
 | T-024 | 5 | Reboot/reopen | Library metadata and media persist | DEFERRED |
 | T-025 | 10 | Full regression matrix | No crash, data loss, stuck playback or service leak | DEFERRED |
-| T-026 | 7 | Speech-clarity DSP unit tests | Bypass bit-exact; low band attenuated; presence band lifted; limiter bounds peaks | SOURCE ADDED; NOT RUN |
+| T-026 | 7 | Speech-clarity DSP unit tests | PCM16/float bypass bit-exact; low band attenuated; presence band lifted; stereo channels isolated; limiter bounds peaks | SOURCE ADDED; NOT RUN |
 | T-027 | 7/9 | Speech EQ A/B comparison | Compare preset OFF/ON under same device, speaker level, room and mic position | DEFERRED |
 | T-028 | 10 | File integrity | Imported bytes match source; SHA-256 stable across reload | DEFERRED |
 | T-029 | 4/10 | Supported-format matrix | Claims match actual target-device decoder results | DEFERRED |
