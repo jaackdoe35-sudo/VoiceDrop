@@ -69,7 +69,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 
 - `SpeechClarityAudioProcessor.kt`: PCM16/float high-pass + presence EQ + soft limiter.
 - `SpeechClaritySettings.kt`: persisted, default-off toggle state shared with playback service.
-- `AudioOnlyPlayer.kt`: custom Media3 audio sink; PCM processor integrated and audio offload disabled so the processor remains active.
+- `AudioOnlyPlayer.kt`: custom Media3 audio sink; PCM processor integrated, float output disabled, and no audio-offload preference enabled.
 - `MainActivity.kt`: experimental speech-clarity control and user-facing limitation text.
 - `SpeechClarityAudioProcessorTest.kt`: test source for exact bypass, low-frequency attenuation, presence-band lift and peak limiting.
 - `AudioTrackSelectionPolicyTest.kt`: test source for requested track override, invalid index, and empty track list.
