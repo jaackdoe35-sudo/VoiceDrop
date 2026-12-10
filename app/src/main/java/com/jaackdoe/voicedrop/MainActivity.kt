@@ -59,6 +59,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jaackdoe.voicedrop.data.MediaItem
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun VoiceDropApp() {
     val context = LocalContext.current
@@ -685,6 +687,7 @@ fun VoiceDropApp() {
     }
 }
 
+@OptIn(UnstableApi::class)
 private fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
     tracks.groups.flatMap { group ->
         if (group.type != C.TRACK_TYPE_AUDIO) emptyList()
