@@ -2,14 +2,14 @@
 
 **Checkpoint:** 2026-12-10 01:45 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
-**Branch:** `main`  
+**Active implementation branch:** `implementation-completion` (branched from current `main`)  
 **Latest implementation commit:** `4e188c38afaa4f1991722bf816bc924ce3dc3a90`\n**Latest test-source commit:** `3165cf03fbd7709b8d33e933462e97f5c005e924`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
 ## Executive status
 
-VoiceDrop remains in active implementation. **It is not ready for device or WhatsApp acceptance testing.** Run #62 is the latest successful full CI run, but it predates all recent implementation commits listed below. No CI run has been triggered for the current implementation batch. The newly added tests are test code only and have not been executed.
+VoiceDrop remains in active implementation. **It is not ready for device or WhatsApp acceptance testing.** Run #62 is the latest successful full CI run, but it predates all recent implementation commits listed below. GitHub Actions push workflows were automatically created by commits to `main`, but the latest observed runs (#110 and #112) were cancelled before any jobs were created; no test steps ran. Further implementation is being isolated on `implementation-completion` so the main-branch CI workflow is not repeatedly started before the implementation phases are ready. The newly added tests are test code only and have not been executed.
 
 Do not move to physical-device testing until the remaining implementation phases and automated coverage are complete.
 
