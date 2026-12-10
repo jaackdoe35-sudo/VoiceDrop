@@ -239,4 +239,31 @@ class MediaLibraryRepositoryTest {
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun failedFileDeletionRestoresLibraryEntryAndPrivateFile() {
+        val repositoryWithFailingDelete = MediaLibraryRepository(context) { false }
+        val uri = createFixture(
+            "delete-rollback.mp3",
+            "audio/mpeg",
+            "rollback fixture".toByteArray()
+        )
+        val imported = MediaLibraryRepository(context).import(uri)
+        val storedFile = repositoryWithFailingDelete.fileFor(imported)
+
+        var rejected = false
+        try {
+            repositoryWithFailingDelete.delete(imported)
+        } catch (_: IOException) {
+            rejected = true
+        }
+
+        assertTrue("A failed file deletion must be reported", rejected)
+        assertTrue("The private file must remain after a failed deletion", storedFile.isFile)
+        assertTrue(
+            "The library entry must be restored after a failed deletion",
+            repositoryWithFailingDelete.items().any { it.id == imported.id }
+        )
+        MediaLibraryRepository(context).delete(imported)
+    }
 }
