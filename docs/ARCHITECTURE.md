@@ -36,7 +36,10 @@ VoiceDrop is an offline Android audio player. WhatsApp independently records mic
 - The UI lists supported audio tracks and offers track selection when multiple tracks are available.
 - Playback is owned by a MediaSessionService; Compose connects through MediaController.
 - Media item metadata includes the greeting title for system media controls.
+- The UI binds its MediaController only while the Activity is STARTED and releases it at STOP; a later START reconnects and restores the current playback state and track list.
+- Stop, delete, and no-audio error paths clear the player timeline; replay after completion reloads the selected item.
 - Audio focus is handled by ExoPlayer. Playback is configured to pause when a headset disconnects and audio would otherwise route to the speaker.
+- ExoPlayer local wake mode is enabled so the CPU can remain awake during screen-off playback while the MediaSessionService is foregrounded.
 - Local wake mode is enabled with WAKE_LOCK permission so playback can continue when the screen is off while the media foreground service is active.
 - Play/pause/resume/stop, seek, and volume controls are exposed.
 
