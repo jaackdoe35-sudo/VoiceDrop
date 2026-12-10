@@ -88,6 +88,26 @@ fun VoiceDropApp() {
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
 
+    var library by remember { mutableStateOf(repository.items()) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var volume by remember { mutableFloatStateOf(1f) }
+    var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
+    var trackMenuExpanded by remember { mutableStateOf(false) }
+    var category by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    var categoryFilter by remember { mutableStateOf("All") }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var categoryDialogOpen by remember { mutableStateOf(false) }
+    var renameFrom by remember { mutableStateOf<String?>(null) }
+    var renameTo by remember { mutableStateOf("") }
+    var categoryItemId by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
@@ -138,26 +158,6 @@ fun VoiceDropApp() {
             disconnectController()
         }
     }
-
-    var library by remember { mutableStateOf(repository.items()) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    var isPlaying by remember { mutableStateOf(false) }
-    var position by remember { mutableLongStateOf(0L) }
-    var duration by remember { mutableLongStateOf(0L) }
-    var volume by remember { mutableFloatStateOf(1f) }
-    var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
-    var trackMenuExpanded by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
-    var categoryFilter by remember { mutableStateOf("All") }
-    var favoritesOnly by remember { mutableStateOf(false) }
-    var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
-    var sortMenuExpanded by remember { mutableStateOf(false) }
-    var categoryDialogOpen by remember { mutableStateOf(false) }
-    var renameFrom by remember { mutableStateOf<String?>(null) }
-    var renameTo by remember { mutableStateOf("") }
-    var categoryItemId by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
