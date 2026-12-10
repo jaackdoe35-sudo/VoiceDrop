@@ -1,6 +1,6 @@
 # VoiceDrop — Device and Quality Test Plan
 
-**Status:** Planned; no VoiceDrop app exists yet  
+**Status:** Automated CI checks exist; device and WhatsApp acceptance tests remain NOT RUN  
 **Target:** Redmi Note 14 4G, Android 16, HyperOS 3  
 **Date:** 2026-12-08
 
@@ -110,4 +110,4 @@ Where practical, compare source and captured waveform/duration and listen to bot
 
 ## 8. Current status
 
-The Compose application shell now exists in source, but no VoiceDrop app has been built or installed. All tests above are **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop test.
+The application has source implementation and Run #62 passed its JVM and API 36 emulator checks at commit `d6f738b`. The later multi-track and library-filter commits are not yet CI-verified. Device-specific tests in this plan remain **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop app test.
