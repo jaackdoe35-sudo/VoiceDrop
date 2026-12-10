@@ -239,7 +239,7 @@ class MediaLibraryRepository(context: Context) {
         }.getOrElse { JSONArray() }
         return buildList {
             for (index in 0 until array.length()) {
-                array.optString(index).takeIf { it.isNotBlank() }?.let(::add)
+                array.optString(index).takeIf { it.isNotBlank() }?.let { add(it) }
             }
         }
     }
@@ -264,7 +264,7 @@ class MediaLibraryRepository(context: Context) {
         val editor = prefs.edit().putString("items", array.toString())
         if (categories != null) {
             val categoryArray = JSONArray()
-            categories.distinct().forEach(categoryArray::put)
+            categories.distinct().forEach { categoryArray.put(it) }
             editor.putString("categories", categoryArray.toString())
         }
         check(editor.commit()) { "Could not save the media library." }
