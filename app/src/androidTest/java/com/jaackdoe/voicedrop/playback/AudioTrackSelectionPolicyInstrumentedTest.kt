@@ -31,7 +31,7 @@ class AudioTrackSelectionPolicyInstrumentedTest {
         val selected = audioTrackSelectionParameters(
             TrackSelectionParameters.DEFAULT,
             group,
-            trackIndex = 1
+            trackIndices = listOf(1)
         )
         val override = selected.overrides[group]
 
@@ -45,7 +45,7 @@ class AudioTrackSelectionPolicyInstrumentedTest {
         val group = TrackGroup("single-audio-track", format)
 
         assertThrows(IllegalArgumentException::class.java) {
-            audioTrackSelectionParameters(TrackSelectionParameters.DEFAULT, group, 1)
+            audioTrackSelectionParameters(TrackSelectionParameters.DEFAULT, group, listOf(1))
         }
     }
 }
