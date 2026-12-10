@@ -79,6 +79,7 @@ internal fun audioOnlyTrackSelectionParameters(
     .build()
 
 /** Returns parameters selecting exactly one supported track from an audio group. */
+@OptIn(UnstableApi::class)
 internal fun audioTrackSelectionParameters(
     parameters: TrackSelectionParameters,
     group: TrackGroup,
@@ -91,6 +92,7 @@ internal fun audioTrackSelectionParameters(
 }
 
 /** True only when the current timeline exposes at least one supported audio track. */
+@OptIn(UnstableApi::class)
 internal fun hasPlayableAudioTrack(tracks: Tracks): Boolean = tracks.groups.any { group ->
     group.type == C.TRACK_TYPE_AUDIO && (0 until group.length).any { group.isTrackSupported(it) }
 }
