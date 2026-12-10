@@ -1,8 +1,10 @@
 package com.jaackdoe.voicedrop.playback
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -101,6 +103,21 @@ class VoiceDropPlaybackServiceTest {
             // Stop the service after releasing its last controller. Reconnecting
             // must create a clean session rather than expose stale session state.
             context.stopService(serviceIntent)
+            val activityManager = context.getSystemService(ActivityManager::class.java)
+            val stopDeadline = SystemClock.uptimeMillis() + 5_000L
+            while (
+                activityManager.getRunningServices(Int.MAX_VALUE).any {
+                    it.service.className == VoiceDropPlaybackService::class.java.name
+                } && SystemClock.uptimeMillis() < stopDeadline
+            ) {
+                SystemClock.sleep(50L)
+            }
+            assertTrue(
+                "Playback service did not stop after its controller was released",
+                activityManager.getRunningServices(Int.MAX_VALUE).none {
+                    it.service.className == VoiceDropPlaybackService::class.java.name
+                }
+            )
             val restartedFuture = MediaController.Builder(context, token).buildAsync()
             val restartedConnected = CountDownLatch(1)
             try {
