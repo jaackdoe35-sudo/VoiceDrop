@@ -20,11 +20,25 @@ class MediaLibraryRepository(context: Context) {
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
     fun items(): List<MediaItem> {
-        val json = runCatching { JSONArray(prefs.getString("items", "[]") ?: "[]") }
-            .getOrElse { JSONArray() }
+        val raw = prefs.getString("items", "[]") ?: "[]"
+        val json = try {
+            JSONArray(raw)
+        } catch (error: Exception) {
+            throw IOException(
+                "The saved library index is unreadable. Existing imported files were left untouched.",
+                error
+            )
+        }
         return buildList {
             for (i in 0 until json.length()) {
-                val item = runCatching { json.getJSONObject(i).toItem() }.getOrNull() ?: continue
+                val item = try {
+                    json.getJSONObject(i).toItem()
+                } catch (error: Exception) {
+                    throw IOException(
+                        "Saved library entry ${i + 1} is invalid. No library changes were written.",
+                        error
+                    )
+                }
                 if (fileFor(item).isFile) add(item)
             }
         }
@@ -198,7 +212,13 @@ class MediaLibraryRepository(context: Context) {
         save(items().filterNot { it.id == item.id })
     }
 
-    fun fileFor(item: MediaItem) = File(dir, item.storedName)
+    fun fileFor(item: MediaItem): File {
+        val validStoredName = item.storedName.matches(
+            Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.[a-z0-9]{1,10}")
+        ) && item.storedName.substringBeforeLast('.') == item.id
+        require(validStoredName) { "Saved media entry contains an invalid private filename." }
+        return File(dir, item.storedName)
+    }
 
     fun sha256(item: MediaItem): String {
         val digest = MessageDigest.getInstance("SHA-256")
