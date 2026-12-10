@@ -92,7 +92,9 @@ fun VoiceDropApp() {
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
 
-    var library by remember { mutableStateOf(repository.items()) }
+    var library by remember { mutableStateOf(emptyList<MediaItem>()) }
+    var categories by remember { mutableStateOf(emptyList<String>()) }
+    var libraryLoaded by remember { mutableStateOf(false) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -112,6 +114,23 @@ fun VoiceDropApp() {
     var renameTo by remember { mutableStateOf("") }
     var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    suspend fun refreshLibraryState() {
+        val snapshot = withContext(Dispatchers.IO) {
+            repository.items() to repository.categories()
+        }
+        library = snapshot.first
+        categories = snapshot.second
+        libraryLoaded = true
+    }
+
+    LaunchedEffect(repository) {
+        runCatching { refreshLibraryState() }
+            .onFailure {
+                libraryLoaded = true
+                message = it.message ?: "Could not load the saved library."
+            }
+    }
 
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
@@ -170,13 +189,14 @@ fun VoiceDropApp() {
         if (uri != null) {
             scope.launch {
                 message = "Importing media…"
-                runCatching { withContext(Dispatchers.IO) { repository.import(uri) } }
-                    .onSuccess { item ->
-                        library = repository.items()
-                        selectedId = item.id
-                        message = "Imported ${item.fileName}"
-                    }
-                    .onFailure { message = it.message ?: "Could not import this file." }
+                try {
+                    val item = withContext(Dispatchers.IO) { repository.import(uri) }
+                    refreshLibraryState()
+                    selectedId = item.id
+                    message = "Imported ${item.fileName}"
+                } catch (error: Exception) {
+                    message = error.message ?: "Could not import this file."
+                }
             }
         }
     }
@@ -239,7 +259,6 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
-    val categories = repository.categories()
     val managedCategories = categories
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
@@ -272,7 +291,9 @@ fun VoiceDropApp() {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Import audio or video") }
 
-            if (library.isEmpty()) {
+            if (!libraryLoaded) {
+                Text("Loading library…")
+            } else if (library.isEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -373,8 +394,16 @@ fun VoiceDropApp() {
                                         }.onFailure { message = it.message ?: "Playback could not start." }
                                     }) { Text("Play") }
                                     Button(onClick = {
-                                        repository.update(item.copy(isFavorite = !item.isFavorite))
-                                        library = repository.items()
+                                        scope.launch {
+                                            try {
+                                                withContext(Dispatchers.IO) {
+                                                    repository.update(item.copy(isFavorite = !item.isFavorite))
+                                                }
+                                                refreshLibraryState()
+                                            } catch (error: Exception) {
+                                                message = error.message ?: "Could not update favourite."
+                                            }
+                                        }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
                                         if (category.isBlank()) {
@@ -383,15 +412,21 @@ fun VoiceDropApp() {
                                             renameFrom = null
                                             categoryDialogOpen = true
                                         } else {
-                                            runCatching { repository.assignCategory(item, category) }
-                                                .onSuccess {
-                                                    library = repository.items()
-                                                    categoryFilter = repository.categories().firstOrNull {
-                                                        it.equals(category.trim(), ignoreCase = true)
+                                            val categoryName = category
+                                            scope.launch {
+                                                try {
+                                                    withContext(Dispatchers.IO) {
+                                                        repository.assignCategory(item, categoryName)
+                                                    }
+                                                    refreshLibraryState()
+                                                    categoryFilter = categories.firstOrNull {
+                                                        it.equals(categoryName.trim(), ignoreCase = true)
                                                     } ?: "All"
                                                     message = "Category updated."
+                                                } catch (error: Exception) {
+                                                    message = error.message ?: "Could not assign category."
                                                 }
-                                                .onFailure { message = it.message ?: "Could not assign category." }
+                                            }
                                         }
                                     }) { Text("Set category") }
                                     Button(onClick = {
@@ -399,10 +434,20 @@ fun VoiceDropApp() {
                                             controller?.stop()
                                             controller?.clearMediaItems()
                                             selectedId = null
+                                            isPlaying = false
+                                            position = 0L
+                                            duration = 0L
+                                            audioTrackOptions = emptyList()
                                         }
-                                        repository.delete(item)
-                                        library = repository.items()
-                                        message = "Removed ${item.fileName}"
+                                        scope.launch {
+                                            try {
+                                                withContext(Dispatchers.IO) { repository.delete(item) }
+                                                refreshLibraryState()
+                                                message = "Removed ${item.fileName}"
+                                            } catch (error: Exception) {
+                                                message = error.message ?: "Could not remove this greeting."
+                                            }
+                                        }
                                     }) { Text("Delete") }
                                 }
                             }
@@ -530,13 +575,16 @@ fun VoiceDropApp() {
                                     Text(name, modifier = Modifier.weight(1f))
                                     TextButton(onClick = { createCategoryMode = false; renameFrom = name; renameTo = name }) { Text("Rename") }
                                     TextButton(onClick = {
-                                        runCatching { repository.deleteCategory(name) }
-                                            .onSuccess {
-                                                library = repository.items()
+                                        scope.launch {
+                                            try {
+                                                withContext(Dispatchers.IO) { repository.deleteCategory(name) }
+                                                refreshLibraryState()
                                                 if (categoryFilter == name) categoryFilter = "All"
                                                 message = "Category moved to Uncategorized."
+                                            } catch (error: Exception) {
+                                                message = error.message ?: "Could not delete category."
                                             }
-                                            .onFailure { message = it.message ?: "Could not delete category." }
+                                        }
                                     }) { Text("Delete") }
                                 }
                             }
@@ -557,44 +605,51 @@ fun VoiceDropApp() {
                                 (renameFrom != null && renameTo.isNotBlank()),
                             onClick = {
                                 val targetId = categoryItemId
-                                if (targetId != null && category.isNotBlank()) {
-                                    library.firstOrNull { it.id == targetId }?.let { item ->
-                                        runCatching { repository.assignCategory(item, category) }
-                                            .onSuccess {
-                                                library = repository.items()
-                                                categoryFilter = repository.categories().firstOrNull {
-                                                    it.equals(category.trim(), ignoreCase = true)
+                                val categoryName = category.trim()
+                                val oldName = renameFrom
+                                val newName = renameTo.trim()
+                                scope.launch {
+                                    try {
+                                        when {
+                                            targetId != null && categoryName.isNotBlank() -> {
+                                                val item = library.firstOrNull { it.id == targetId }
+                                                    ?: throw IllegalStateException("Greeting no longer exists.")
+                                                withContext(Dispatchers.IO) {
+                                                    repository.assignCategory(item, categoryName)
+                                                }
+                                                refreshLibraryState()
+                                                categoryFilter = categories.firstOrNull {
+                                                    it.equals(categoryName, ignoreCase = true)
                                                 } ?: "All"
+                                                categoryItemId = null
+                                                category = ""
+                                                categoryDialogOpen = false
                                                 message = "Category assigned."
                                             }
-                                            .onFailure { message = it.message ?: "Could not assign category." }
-                                    }
-                                    categoryItemId = null
-                                    category = ""
-                                    categoryDialogOpen = false
-                                } else if (createCategoryMode && category.isNotBlank()) {
-                                    runCatching { repository.createCategory(category) }
-                                        .onSuccess {
-                                            category = ""
-                                            createCategoryMode = false
-                                            categoryDialogOpen = false
-                                            message = "Category created."
-                                        }
-                                        .onFailure { message = it.message ?: "Could not create category." }
-                                } else {
-                                    val oldName = renameFrom
-                                    val newName = renameTo.trim()
-                                    if (oldName != null && newName.isNotBlank()) {
-                                        runCatching { repository.renameCategory(oldName, newName) }
-                                            .onSuccess {
-                                                library = repository.items()
+                                            createCategoryMode && categoryName.isNotBlank() -> {
+                                                withContext(Dispatchers.IO) {
+                                                    repository.createCategory(categoryName)
+                                                }
+                                                refreshLibraryState()
+                                                category = ""
+                                                createCategoryMode = false
+                                                categoryDialogOpen = false
+                                                message = "Category created."
+                                            }
+                                            oldName != null && newName.isNotBlank() -> {
+                                                withContext(Dispatchers.IO) {
+                                                    repository.renameCategory(oldName, newName)
+                                                }
+                                                refreshLibraryState()
                                                 if (categoryFilter == oldName) categoryFilter = newName
+                                                renameFrom = null
+                                                renameTo = ""
                                                 message = "Category renamed."
                                             }
-                                            .onFailure { message = it.message ?: "Could not rename category." }
+                                        }
+                                    } catch (error: Exception) {
+                                        message = error.message ?: "Could not update categories."
                                     }
-                                    renameFrom = null
-                                    renameTo = ""
                                 }
                             }
                         ) {
