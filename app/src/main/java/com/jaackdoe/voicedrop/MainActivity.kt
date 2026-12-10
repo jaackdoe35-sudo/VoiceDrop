@@ -95,6 +95,7 @@ fun VoiceDropApp() {
     var library by remember { mutableStateOf(emptyList<MediaItem>()) }
     var categories by remember { mutableStateOf(emptyList<String>()) }
     var libraryLoaded by remember { mutableStateOf(false) }
+    var refreshVersion by remember { mutableStateOf(0) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -116,12 +117,16 @@ fun VoiceDropApp() {
     var message by remember { mutableStateOf<String?>(null) }
 
     suspend fun refreshLibraryState() {
+        val requestVersion = ++refreshVersion
         val snapshot = withContext(Dispatchers.IO) {
             repository.items() to repository.categories()
         }
-        library = snapshot.first
-        categories = snapshot.second
-        libraryLoaded = true
+        // A slow earlier read must not overwrite a newer import or mutation refresh.
+        if (requestVersion == refreshVersion) {
+            library = snapshot.first
+            categories = snapshot.second
+            libraryLoaded = true
+        }
     }
 
     LaunchedEffect(repository) {
