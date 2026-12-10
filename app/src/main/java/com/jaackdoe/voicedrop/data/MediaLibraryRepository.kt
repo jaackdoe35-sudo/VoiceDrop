@@ -122,6 +122,22 @@ class MediaLibraryRepository(context: Context) {
         .sorted()
 
     @Synchronized
+    fun assignCategory(item: MediaItem, categoryName: String) {
+        val normalized = categoryName.trim()
+        require(normalized.isNotBlank()) { "Enter a category name." }
+        val current = items()
+        require(current.any { it.id == item.id }) { "Greeting no longer exists." }
+        val canonical = if (normalized.equals("Uncategorized", ignoreCase = true)) {
+            "Uncategorized"
+        } else {
+            current.map { it.category }.firstOrNull {
+                it.equals(normalized, ignoreCase = true)
+            } ?: normalized
+        }
+        save(current.map { if (it.id == item.id) it.copy(category = canonical) else it })
+    }
+
+    @Synchronized
     fun renameCategory(oldName: String, newName: String) {
         val normalized = newName.trim()
         require(oldName.isNotBlank() && oldName != "Uncategorized") {
