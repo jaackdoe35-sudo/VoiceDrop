@@ -42,7 +42,12 @@ public final class TestMediaProvider extends ContentProvider {
             Object[] row = new Object[columns.length];
             for (int i = 0; i < columns.length; i++) {
                 if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = displayName;
-                else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = bytes.length;
+                else if (OpenableColumns.SIZE.equals(columns[i])) {
+                    String sizeMode = uri.getQueryParameter("sizeMode");
+                    if ("unknown".equals(sizeMode)) row[i] = null;
+                    else if ("underreported".equals(sizeMode)) row[i] = Math.min(1, bytes.length);
+                    else row[i] = bytes.length;
+                }
             }
             cursor.addRow(row);
             return cursor;
