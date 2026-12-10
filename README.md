@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** Run #62 passed on an earlier commit. Subsequent changes add richer media metadata, large-file import handling, category management, sorting, audio focus, screen-off playback support, system media metadata, and compact split-screen layout. New automated test source has also been added. None of these latest changes has been compiled or tested yet. Continue implementation and automated coverage before device/WhatsApp acceptance.
+> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** The current source adds richer media metadata, large-file import handling, category management, sorting, audio focus, screen-off playback support, Activity lifecycle-aware MediaController binding, system media metadata, replay/stop-state fixes, and compact split-screen layout. Additional automated tests cover category behavior, player controls, service connection, compact layout, and media type classification. Run #62 passed on an older commit; the current implementation batch has not been compiled or tested. Continue implementation and automated coverage before device/WhatsApp acceptance.
 
 ## 1. Purpose
 
