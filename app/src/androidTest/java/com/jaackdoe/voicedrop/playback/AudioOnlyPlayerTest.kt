@@ -130,6 +130,45 @@ class AudioOnlyPlayerTest {
     }
 
     @Test
+    fun malformedMediaEmitsPlaybackErrorAndCanBeCleared() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = File(context.cacheDir, "voicedrop-corrupt-media.mp3").apply {
+            writeBytes(byteArrayOf(0x56, 0x44, 0x52, 0x50, 0x00, 0x01, 0x02, 0x03))
+        }
+        val wrapper = AtomicReference<AudioOnlyPlayer?>()
+        val failure = AtomicReference<PlaybackException?>()
+        val error = CountDownLatch(1)
+
+        try {
+            instrumentation.runOnMainSync {
+                val audioOnly = AudioOnlyPlayer(context)
+                wrapper.set(audioOnly)
+                audioOnly.player.addListener(object : Player.Listener {
+                    override fun onPlayerError(playbackError: PlaybackException) {
+                        failure.set(playbackError)
+                        error.countDown()
+                    }
+                })
+                audioOnly.play(file)
+            }
+
+            assertTrue("Malformed media did not produce a playback error", error.await(10, TimeUnit.SECONDS))
+            assertNotNull("Player error details should be retained", failure.get())
+            instrumentation.runOnMainSync {
+                val player = checkNotNull(wrapper.get()).player
+                checkNotNull(wrapper.get()).stop()
+                assertEquals(Player.STATE_IDLE, player.playbackState)
+                assertEquals(0, player.mediaItemCount)
+                assertFalse(player.playWhenReady)
+            }
+        } finally {
+            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
+            file.delete()
+        }
+    }
+
+    @Test
     fun multiAudioVideoContainerExposesLanguageChoicesAndKeepsVideoDisabled() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
