@@ -91,10 +91,25 @@ class MediaLibraryRepository(
             input.use { source ->
                 temporary.outputStream().buffered(64 * 1024).use { destination ->
                     val buffer = ByteArray(64 * 1024)
+                    var copiedBytes = 0L
                     while (true) {
                         val count = source.read(buffer)
                         if (count < 0) break
+
+                        // Provider size metadata can be missing or inaccurate. Recheck
+                        // usable space as bytes arrive so the reserve is protected.
+                        val remainingSafeBytes = (dir.usableSpace - reserveBytes)
+                            .coerceAtLeast(0L)
+                        if (count.toLong() > remainingSafeBytes) {
+                            throw IOException("Import stopped to preserve free device storage.")
+                        }
+
                         destination.write(buffer, 0, count)
+                        copiedBytes += count
+                    }
+                    if (declaredSize > 0L && copiedBytes != declaredSize) {
+                        // Some providers report estimates, so a mismatch is not itself
+                        // corruption; the actual copied length becomes authoritative.
                     }
                     destination.flush()
                 }
