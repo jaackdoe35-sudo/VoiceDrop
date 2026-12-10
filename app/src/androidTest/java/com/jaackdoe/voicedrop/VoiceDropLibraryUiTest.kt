@@ -82,6 +82,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Announcements").fetchSemanticsNodes().isEmpty()
             }
+            composeRule.onNodeWithText("Close").performClick()
             composeRule.onNodeWithText("Audio • Uncategorized").assertIsDisplayed()
         } finally {
             repository.delete(imported)
