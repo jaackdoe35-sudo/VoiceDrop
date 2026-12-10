@@ -71,6 +71,7 @@ import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.SpeechClaritySettings
 import com.jaackdoe.voicedrop.playback.audioTrackSelectionParameters
 import com.jaackdoe.voicedrop.playback.hasPlayableAudioTrack
+import com.jaackdoe.voicedrop.playback.shouldRejectMediaWithoutPlayableAudio
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
@@ -257,7 +258,7 @@ fun VoiceDropApp() {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
                         duration = activeController.duration.coerceAtLeast(0L)
-                        if (!hasPlayableAudioTrack(activeController.currentTracks)) {
+                        if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
                             message = "This file has no playable audio track."
                             activeController.stop()
                             activeController.clearMediaItems()
@@ -269,8 +270,7 @@ fun VoiceDropApp() {
                 }
                 override fun onTracksChanged(tracks: Tracks) {
                     audioTrackOptions = audioTrackOptionsFrom(tracks)
-                    if (activeController.playbackState == Player.STATE_READY &&
-                        !hasPlayableAudioTrack(tracks)) {
+                    if (shouldRejectMediaWithoutPlayableAudio(activeController.playbackState, tracks)) {
                         message = "This file has no playable audio track."
                         activeController.stop()
                         activeController.clearMediaItems()
