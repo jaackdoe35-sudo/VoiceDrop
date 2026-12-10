@@ -267,9 +267,9 @@ fun VoiceDropApp() {
                 horizontal = if (compactLayout) 12.dp else 20.dp,
                 vertical = if (compactHeight) 8.dp else 20.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
         ) {
-            Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
+            Text("VoiceDrop", style = if (compactHeight) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium)
             if (!compactHeight) {
                 Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
             }
@@ -351,7 +351,7 @@ fun VoiceDropApp() {
                                 else MaterialTheme.colorScheme.surface
                             )
                         ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(Modifier.padding(if (compactHeight) 8.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(item.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     "${if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio"} • ${item.category}",
@@ -413,7 +413,7 @@ fun VoiceDropApp() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(if (compactHeight) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 6.dp)) {
                     Text(selected?.title ?: "No greeting selected", style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (selected?.kind == MediaKind.VIDEO) "Video source · audio only" else "Audio playback",
