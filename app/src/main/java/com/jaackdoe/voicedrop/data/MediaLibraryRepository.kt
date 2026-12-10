@@ -205,11 +205,21 @@ class MediaLibraryRepository(context: Context) {
 
     @Synchronized
     fun delete(item: MediaItem) {
+        val current = items()
         val file = fileFor(item)
+        save(current.filterNot { it.id == item.id })
+
         if (file.exists() && !file.delete()) {
-            throw IOException("Could not remove the imported media file.")
+            try {
+                save(current)
+            } catch (rollbackError: Exception) {
+                throw IOException(
+                    "The library entry was removed, but file cleanup failed and the entry could not be restored.",
+                    rollbackError
+                )
+            }
+            throw IOException("Could not remove the imported media file. The library entry was restored.")
         }
-        save(items().filterNot { it.id == item.id })
     }
 
     fun fileFor(item: MediaItem): File {
