@@ -3,6 +3,7 @@ package com.jaackdoe.voicedrop.playback
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -122,6 +123,128 @@ class AudioOnlyPlayerTest {
             file.delete()
         }
     }
+
+    @Test
+    fun multiAudioVideoContainerExposesBothAudioTracksAndNoSelectedVideo() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = copyTestAsset(instrumentation.context, "media/multi_audio_tracks.mp4")
+        val wrapper = AtomicReference<AudioOnlyPlayer?>()
+        val observed = AtomicReference<Tracks?>()
+        val options = AtomicReference<List<AudioTrackOption>>(emptyList())
+        val ready = CountDownLatch(1)
+        val failure = AtomicReference<PlaybackException?>()
+
+        try {
+            instrumentation.runOnMainSync {
+                val audioOnly = AudioOnlyPlayer(context)
+                wrapper.set(audioOnly)
+                audioOnly.player.addListener(object : Player.Listener {
+                    override fun onTracksChanged(tracks: Tracks) {
+                        observed.set(tracks)
+                        val choices = audioTrackOptionsFrom(tracks)
+                        options.set(choices)
+                        if (choices.size >= 2) {
+                            audioOnly.pause()
+                            ready.countDown()
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        failure.set(error)
+                        ready.countDown()
+                    }
+                })
+                audioOnly.play(file)
+            }
+
+            assertTrue("Two supported audio tracks were not exposed", ready.await(15, TimeUnit.SECONDS))
+            assertTrue("Decoder failed: \${failure.get()?.errorCodeName}", failure.get() == null)
+            val tracks = checkNotNull(observed.get())
+            val choices = options.get()
+            assertEquals("Expected two separately selectable audio groups", 2, choices.size)
+            assertFalse(
+                "Video must remain disabled",
+                tracks.groups.any { group ->
+                    group.type == C.TRACK_TYPE_VIDEO &&
+                        (0 until group.length).any { group.isTrackSelected(it) }
+                }
+            )
+
+            instrumentation.runOnMainSync {
+                val player = checkNotNull(wrapper.get()).player
+                val selected = selectAudioTrackParameters(player.trackSelectionParameters, choices.last())
+                assertEquals(1, selected.overrides.size)
+                assertEquals(
+                    choices.last().group.mediaTrackGroup,
+                    selected.overrides.values.single().mediaTrackGroup
+                )
+            }
+        } finally {
+            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
+            file.delete()
+        }
+    }
+
+    @Test
+    fun videoOnlyContainerHasNoPlayableAudioTrack() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = copyTestAsset(instrumentation.context, "media/video_without_audio.mp4")
+        val wrapper = AtomicReference<AudioOnlyPlayer?>()
+        val observed = AtomicReference<Tracks?>()
+        val ready = CountDownLatch(1)
+        val failure = AtomicReference<PlaybackException?>()
+
+        try {
+            instrumentation.runOnMainSync {
+                val audioOnly = AudioOnlyPlayer(context)
+                wrapper.set(audioOnly)
+                audioOnly.player.addListener(object : Player.Listener {
+                    private fun inspectTracks() {
+                        val tracks = audioOnly.player.currentTracks
+                        observed.set(tracks)
+                        if (audioOnly.player.playbackState == Player.STATE_READY) {
+                            audioOnly.pause()
+                            ready.countDown()
+                        }
+                    }
+
+                    override fun onTracksChanged(tracks: Tracks) = inspectTracks()
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) inspectTracks()
+                    }
+                    override fun onPlayerError(error: PlaybackException) {
+                        failure.set(error)
+                        ready.countDown()
+                    }
+                })
+                audioOnly.play(file)
+            }
+
+            assertTrue("Video-only fixture did not reach a prepared/error state", ready.await(15, TimeUnit.SECONDS))
+            assertTrue("Video-only fixture unexpectedly failed to parse: \${failure.get()?.errorCodeName}", failure.get() == null)
+            val tracks = checkNotNull(observed.get())
+            assertTrue("Fixture should expose a video track group", tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO })
+            assertTrue("Fixture must not expose audio choices", audioTrackOptionsFrom(tracks).isEmpty())
+            assertTrue(
+                "A prepared video-only source must be rejected as lacking playable audio",
+                shouldRejectMediaWithoutPlayableAudio(Player.STATE_READY, tracks)
+            )
+        } finally {
+            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
+            file.delete()
+        }
+    }
+
+    private fun copyTestAsset(context: android.content.Context, assetPath: String): File {
+        val file = File(context.cacheDir, assetPath.substringAfterLast('/'))
+        context.assets.open(assetPath).use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        }
+        return file
+    }
+
     private fun writePcmWave(file: File, durationMs: Int) {
         val sampleRate = 16_000
         val channels = 1
