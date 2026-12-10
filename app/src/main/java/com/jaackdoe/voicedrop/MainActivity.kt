@@ -275,6 +275,12 @@ fun VoiceDropApp() {
             if (!compactHeight) {
                 Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
             }
+            if (!compactHeight) {
+                Text(
+                    "Use split-screen with WhatsApp: start a voice note, play a greeting here, then review and send it in WhatsApp.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Button(
                 onClick = { picker.launch(arrayOf("audio/*", "video/*")) },
                 modifier = Modifier.fillMaxWidth()
