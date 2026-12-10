@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for device acceptance.** Source now includes import/library management, duration and file metadata, buffered IO imports, audio-only playback, multi-track selection, MediaSessionService, audio focus, screen-off playback support, lifecycle-aware controller binding, and compact split-screen UI. New repository, player, service, format, and UI tests have been added but not executed. Run #62 passed on older source. Current branch has not been compiled or tested; no device/WhatsApp acceptance has been performed.
+> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for device acceptance.** Source now includes import/library management, persistent standalone categories, duration and file metadata, buffered IO imports, audio-only playback, multi-track selection, MediaSessionService, audio focus, screen-off playback support, lifecycle-aware controller binding, and compact split-screen UI. New repository, player, service, format, and UI tests have been added but not executed. Run #62 passed on older source. Current branch has not been compiled or tested; no device/WhatsApp acceptance has been performed.
 
 ## 1. Purpose
 
