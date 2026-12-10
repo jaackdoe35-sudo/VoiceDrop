@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
-**Latest implementation commit:** `a0947a7d1df25e75f4b2c61f4d0fd336a394c1a3`  
+**Latest implementation commit:** `4f44ef6b92757b7c4875dd28ed6a86112ad46ef1`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -31,7 +31,8 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - MediaSessionService + MediaController; session title metadata.
 - Audio focus, noisy-route pause, local wake mode and foreground media playback service.
 - Play, pause, resume, stop, seek, volume and progress state.
-- Controller connection tied to Activity STARTED/STOPPED lifecycle.
+- Controller connection tied to Activity STARTED/STOPPED lifecycle, using the Compose view-tree lifecycle owner; missing lifecycle ownership is surfaced as an error.
+- Reconnection restores selected greeting, playback state, position, duration, volume and available audio-track options.
 - Stop/delete/no-audio/replay state handling.
 
 ### User interface
