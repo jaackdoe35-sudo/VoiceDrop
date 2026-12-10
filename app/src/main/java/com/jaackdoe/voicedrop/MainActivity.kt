@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
+import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
@@ -100,6 +103,11 @@ fun VoiceDropApp() {
     var searchQuery by remember { mutableStateOf("") }
     var categoryFilter by remember { mutableStateOf("All") }
     var favoritesOnly by remember { mutableStateOf(false) }
+    var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    var categoryDialogOpen by remember { mutableStateOf(false) }
+    var renameFrom by remember { mutableStateOf<String?>(null) }
+    var renameTo by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -182,6 +190,12 @@ fun VoiceDropApp() {
         val matchesCategory = categoryFilter == "All" || item.category == categoryFilter
         val matchesFavorite = !favoritesOnly || item.isFavorite
         matchesSearch && matchesCategory && matchesFavorite
+    }.let { filtered ->
+        when (sortOrder) {
+            LibrarySort.RECENT -> filtered.sortedByDescending { it.dateAddedMs }
+            LibrarySort.TITLE -> filtered.sortedBy { it.title.lowercase() }
+            LibrarySort.DURATION -> filtered.sortedByDescending { it.durationMs }
+        }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -227,6 +241,21 @@ fun VoiceDropApp() {
                         Button(onClick = { categoryFilter = name; favoritesOnly = false }) { Text(name) }
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = { sortMenuExpanded = true }) { Text("Sort: ${sortOrder.name.lowercase()}") }
+                    DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
+                        LibrarySort.values().forEach { option ->
+                            DropdownMenuItem(text = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) }, onClick = {
+                                sortOrder = option
+                                sortMenuExpanded = false
+                            })
+                        }
+                    }
+                    Button(onClick = { categoryDialogOpen = true }) { Text("Manage categories") }
+                }
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
@@ -257,6 +286,10 @@ fun VoiceDropApp() {
                                 Text(
                                     "${if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio"} • ${item.category}",
                                     style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    "${timeText(item.durationMs)} • ${fileSizeText(item.fileSizeBytes)}",
+                                    style = MaterialTheme.typography.labelSmall
                                 )
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -375,10 +408,65 @@ fun VoiceDropApp() {
                     }, valueRange = 0f..1f)
                 }
             }
+            if (categoryDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = "" },
+                    title = { Text("Manage categories") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (categories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
+                            categories.forEach { name ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(name, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
+                                    TextButton(onClick = {
+                                        library.filter { it.category == name }.forEach { repository.update(it.copy(category = "Uncategorized")) }
+                                        library = repository.items()
+                                        if (categoryFilter == name) categoryFilter = "All"
+                                        message = "Category moved to Uncategorized."
+                                    }) { Text("Delete") }
+                                }
+                            }
+                            if (renameFrom != null) {
+                                OutlinedTextField(
+                                    value = renameTo,
+                                    onValueChange = { renameTo = it },
+                                    label = { Text("New category name") },
+                                    singleLine = true
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(enabled = renameFrom != null && renameTo.isNotBlank(), onClick = {
+                            val oldName = renameFrom
+                            val newName = renameTo.trim()
+                            if (oldName != null && newName.isNotBlank()) {
+                                library.filter { it.category == oldName }.forEach { repository.update(it.copy(category = newName)) }
+                                library = repository.items()
+                                if (categoryFilter == oldName) categoryFilter = newName
+                                message = "Category renamed."
+                            }
+                            renameFrom = null
+                            renameTo = ""
+                        }) { Text("Apply rename") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = "" }) { Text("Close") }
+                    }
+                )
+            }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             controllerError?.let { Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall) }
         }
     }
+}
+
+private fun fileSizeText(bytes: Long): String = when {
+    bytes <= 0L -> "Size unknown"
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> "%.1f KB".format(bytes / 1024.0)
+    else -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
 }
 
 private fun timeText(ms: Long): String {
