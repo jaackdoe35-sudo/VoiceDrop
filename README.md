@@ -29,7 +29,7 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 - SHA-256 calculation for stored media.
 - Media3 ExoPlayer; video tracks disabled; multiple audio tracks can be selected.
 - Play, pause, resume, stop, seek, volume, playback progress and error states.
-- MediaSessionService and MediaController; audio focus, noisy-route pause, screen-off playback support, and lifecycle-aware controller binding.
+- MediaSessionService and MediaController; notification tap opens VoiceDrop; task removal stops playback; audio focus, noisy-route pause, screen-off playback support, and lifecycle-aware controller binding.
 - Compact-window layout changes and a category-management dialog for narrow split-screen windows.
 - Optional experimental speech-clarity EQ, OFF by default. It applies a gentle 90 Hz high-pass, a 1.5 dB presence lift around 2.6 kHz, and a soft peak limiter to PCM playback. It does not denoise, remove room echo, or control WhatsApp's microphone. Unit-test source has been added, but no result is claimed.
 
