@@ -41,15 +41,15 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 | 1 | Requirements and test traceability | COMPLETE |
 | 2 | Android project foundation | Prior CI baseline passed; target Redmi install/launch not done |
 | 3 | CI pipeline | Configured; latest source changes not yet covered by a successful run |
-| 4 | Media-source architecture and detection | Core implementation exists; target-device codec matrix and edge cases remain |
-| 5 | Import and local library | Core implementation exists; full coverage and edge cases remain |
-| 6 | Audio-only playback and controls | Core implementation exists; multi-track and service behavior need further coverage |
-| 7 | Playback clarity | Experimental preset implemented in source, off by default; A/B benefit not established |
-| 8 | Background playback lifecycle | Service and lifecycle source exist; notification/interruption/process-recreation coverage remains |
-| 9 | Split-screen workflow | Compact UI source exists; both WhatsApp variants' workflow is not verified |
-| 10 | Reliability and format regression | Not complete |
+| 4 | Media-source architecture and detection | Implemented in source; target-device codec matrix remains deferred |
+| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; test source added, not run |
+| 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
+| 7 | Playback clarity | Experimental preset implemented in source, off by default; DSP test source added, not run; A/B benefit not established |
+| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; lifecycle test source added, not run |
+| 9 | Split-screen workflow | Compact/resizable UI and category/library controls implemented; UI test source added, not run; WhatsApp acceptance deferred |
+| 10 | Reliability and format regression | Regression matrix and automated test source prepared; execution deferred until implementation is complete |
 | 11 | Optional floating playback control | Not started; not required for core split-screen workflow |
-| 12 | Final packaging and handover | Not started |
+| 12 | Final packaging and handover | CI artifact path exists; final package deferred until implementation and verification gates are complete |
 
 A phase is not complete merely because source code exists. The phase map is tracked in [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). Requirements are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and planned evidence is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
