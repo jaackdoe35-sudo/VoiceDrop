@@ -124,6 +124,7 @@ fun VoiceDropApp() {
     DisposableEffect(sessionToken, lifecycleOwner) {
         val lifecycle = lifecycleOwner?.lifecycle
         if (lifecycle == null) {
+            controllerError = "Playback lifecycle unavailable."
             onDispose { }
         } else {
             var releaseController: (() -> Unit)? = null
