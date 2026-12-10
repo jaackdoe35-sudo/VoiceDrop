@@ -3,6 +3,7 @@ package com.jaackdoe.voicedrop.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.media.MediaMetadataRetriever
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -74,13 +75,17 @@ class MediaLibraryRepository(context: Context) {
             throw error
         }
 
+        val durationMs = readDuration(target)
         val item = MediaItem(
             id = id,
             title = name.substringBeforeLast('.', name),
             fileName = name,
             storedName = stored,
             mimeType = mime ?: "application/octet-stream",
-            kind = kind
+            kind = kind,
+            durationMs = durationMs,
+            dateAddedMs = System.currentTimeMillis(),
+            fileSizeBytes = target.length()
         )
         try {
             save(items() + item)
@@ -122,6 +127,19 @@ class MediaLibraryRepository(context: Context) {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    private fun readDuration(file: File): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+        } catch (_: Exception) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
     private fun save(items: List<MediaItem>) {
         val array = JSONArray()
         items.forEach { item ->
@@ -135,6 +153,8 @@ class MediaLibraryRepository(context: Context) {
                 put("durationMs", item.durationMs)
                 put("category", item.category)
                 put("isFavorite", item.isFavorite)
+                put("dateAddedMs", item.dateAddedMs)
+                put("fileSizeBytes", item.fileSizeBytes)
             })
         }
         check(prefs.edit().putString("items", array.toString()).commit()) {
@@ -145,6 +165,7 @@ class MediaLibraryRepository(context: Context) {
     private fun JSONObject.toItem() = MediaItem(
         getString("id"), getString("title"), getString("fileName"), getString("storedName"),
         getString("mimeType"), MediaKind.valueOf(getString("kind")), optLong("durationMs"),
-        optString("category", "Uncategorized"), optBoolean("isFavorite")
+        optString("category", "Uncategorized"), optBoolean("isFavorite"),
+        optLong("dateAddedMs", 0L), optLong("fileSizeBytes", 0L)
     )
 }
