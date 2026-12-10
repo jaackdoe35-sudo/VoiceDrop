@@ -36,6 +36,12 @@ class MediaTypeDetectorTest {
         assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("video/mp4", "misleading.mp3"))
     }
 
+    @Test fun explicitNonMediaMimeOverridesMediaLikeExtension() {
+        assertNull(MediaTypeDetector.detect("text/plain", "voice.mp3"))
+        assertNull(MediaTypeDetector.detect("image/jpeg", "clip.mp4"))
+        assertNull(MediaTypeDetector.detect("application/pdf", "recording.wav"))
+    }
+
     @Test fun unknownTypesAreRejected() {
         assertNull(MediaTypeDetector.detect("application/pdf", "document.pdf"))
         assertNull(MediaTypeDetector.detect("application/octet-stream", "archive.zip"))
