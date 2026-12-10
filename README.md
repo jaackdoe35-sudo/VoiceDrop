@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** Run #62 passed at commit `d6f738b`, including JVM tests, API 36 emulator instrumentation, synthetic WAV decoding, audio-only track policy checks, and merged-manifest permission enforcement. Later commits added multi-audio-track selection and library search/category/favourite filters; those commits have not yet been CI-verified. Several planned phases remain incomplete. Do not install or perform WhatsApp acceptance testing yet.
+> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** Run #62 passed on an earlier commit. Subsequent changes add richer media metadata, large-file import handling, category management, sorting, audio focus, screen-off playback support, system media metadata, and compact split-screen layout. New automated test source has also been added. None of these latest changes has been compiled or tested yet. Continue implementation and automated coverage before device/WhatsApp acceptance.
 
 ## 1. Purpose
 
