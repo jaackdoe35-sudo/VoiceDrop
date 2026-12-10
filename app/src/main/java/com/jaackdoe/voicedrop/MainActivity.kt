@@ -241,14 +241,14 @@ fun VoiceDropApp() {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
                         duration = activeController.duration.coerceAtLeast(0L)
-                        if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
-                            message = "This file has no playable audio track."
-                            activeController.stop()
-                            activeController.clearMediaItems()
-                            position = 0L
-                            duration = 0L
-                            audioTrackOptions = emptyList()
-                        }
+                    }
+                    if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
+                        message = "This file has no playable audio track."
+                        activeController.stop()
+                        activeController.clearMediaItems()
+                        position = 0L
+                        duration = 0L
+                        audioTrackOptions = emptyList()
                     }
                 }
                 override fun onTracksChanged(tracks: Tracks) {
@@ -726,7 +726,8 @@ internal fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
     }
 
 internal fun shouldRejectMediaWithoutPlayableAudio(playbackState: Int, tracks: Tracks): Boolean =
-    playbackState == Player.STATE_READY && audioTrackOptionsFrom(tracks).isEmpty()
+    (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) &&
+        audioTrackOptionsFrom(tracks).isEmpty()
 
 internal fun selectAudioTrackParameters(
     parameters: TrackSelectionParameters,
