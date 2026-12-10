@@ -1,9 +1,10 @@
 # VoiceDrop — Project State
 
-**Checkpoint:** 2026-12-10 00:25 UTC  
+**Checkpoint:** 2026-12-10 00:28 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Branch:** `main`  
-**Latest source commit:** `6b1db2964cee576ab2d24ee2630357c67f17e842`  
+**Latest repository commit:** `2fac6b791f211cc119fcaf628fe841b4ca36cb41` (test-plan documentation refresh)
+**Latest feature commit:** `6b1db2964cee576ab2d24ee2630357c67f17e842`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -55,7 +56,7 @@ Do not treat a successful CI build as completion of the product phases. Continue
 - APK artifact ID: `16350278857`; expires 2026-12-17 00:17 UTC.
 - Verification artifact ID: `16350078664`; expires 2026-12-17 00:17 UTC.
 
-Run #62 predates commits `aace884` and `6b1db29`; it does not verify those later changes.
+Run #62 predates commits `aace884` and `6b1db29`; it does not verify those later changes. Documentation commits after `6b1db29` update status/architecture/test planning only and do not add runtime code.
 
 ## Phase gates
 
@@ -125,5 +126,5 @@ Only after implementation and automated verification are stable should the physi
 
 **Current phase:** implementation, Phases 4–9.  
 **Last successful full CI checkpoint:** Run #62 at `d6f738b`.  
-**Latest source:** `6b1db29` (not yet CI-verified).  
+**Latest feature source:** `6b1db29` (not yet CI-verified). Latest repository commit is `2fac6b7`, a documentation-only status update.  
 **Do not start physical-device testing yet.** First verify the latest commits, complete multi-track and service lifecycle coverage, and finish the remaining implementation phases.
