@@ -337,7 +337,7 @@ fun VoiceDropApp() {
                                             renameFrom = null
                                             categoryDialogOpen = true
                                         } else {
-                                            repository.update(item.copy(category = category.trim()))
+                                            repository.assignCategory(item, category)
                                             library = repository.items()
                                             message = "Category updated."
                                         }
@@ -482,7 +482,7 @@ fun VoiceDropApp() {
                                 val targetId = categoryItemId
                                 if (targetId != null && category.isNotBlank()) {
                                     library.firstOrNull { it.id == targetId }?.let { item ->
-                                        repository.update(item.copy(category = category.trim()))
+                                        repository.assignCategory(item, category)
                                         library = repository.items()
                                         categoryFilter = category.trim()
                                         message = "Category assigned."
