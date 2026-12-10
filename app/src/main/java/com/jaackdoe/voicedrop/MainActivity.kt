@@ -132,6 +132,9 @@ fun VoiceDropApp() {
                     runCatching { future.get() }
                         .onSuccess {
                             controller = it
+                            it.currentMediaItem?.mediaId?.let { mediaId ->
+                                selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+                            }
                             isPlaying = it.isPlaying
                             position = it.currentPosition.coerceAtLeast(0L)
                             duration = it.duration.coerceAtLeast(0L)
@@ -186,6 +189,14 @@ fun VoiceDropApp() {
             onDispose { }
         } else {
             val listener = object : Player.Listener {
+                override fun onMediaItemTransition(mediaItem: PlayerMediaItem?, reason: Int) {
+                    mediaItem?.mediaId?.let { mediaId ->
+                        selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+                    }
+                    position = 0L
+                    duration = activeController.duration.coerceAtLeast(0L)
+                    audioTrackOptions = audioTrackOptionsFrom(activeController.currentTracks)
+                }
                 override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) isPlaying = false
@@ -616,6 +627,7 @@ private fun buildPlayerMediaItem(
     item: MediaItem,
     repository: MediaLibraryRepository
 ): PlayerMediaItem = PlayerMediaItem.Builder()
+    .setMediaId(item.id)
     .setUri(Uri.fromFile(repository.fileFor(item)))
     .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).build())
     .build()
