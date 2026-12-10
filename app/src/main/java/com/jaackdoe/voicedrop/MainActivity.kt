@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VoiceDropApp() {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val compactLayout = configuration.screenWidthDp < 420
+    val compactHeight = configuration.screenHeightDp < 620
     val repository = remember(context) { MediaLibraryRepository(context) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -208,11 +212,16 @@ fun VoiceDropApp() {
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 20.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).padding(
+                horizontal = if (compactLayout) 12.dp else 20.dp,
+                vertical = if (compactHeight) 8.dp else 20.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
-            Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
+            if (!compactHeight) {
+                Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
+            }
             Button(
                 onClick = { picker.launch(arrayOf("audio/*", "video/*")) },
                 modifier = Modifier.fillMaxWidth()
