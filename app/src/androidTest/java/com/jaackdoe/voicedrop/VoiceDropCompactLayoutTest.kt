@@ -34,6 +34,8 @@ class VoiceDropCompactLayoutTest {
 
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
+        composeRule.onNodeWithText("Play / resume").assertIsDisplayed()
+        composeRule.onNodeWithText("Experimental speech EQ").assertIsDisplayed()
         composeRule.onAllNodesWithText("Your greeting library").assertCountEquals(0)
     }
 }
