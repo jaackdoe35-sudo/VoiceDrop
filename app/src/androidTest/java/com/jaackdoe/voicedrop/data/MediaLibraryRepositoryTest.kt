@@ -104,6 +104,28 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun unknownAndUnderreportedProviderSizesStillCopyAllBytes() {
+        val bytes = ByteArray(48 * 1024) { index -> (index % 251).toByte() }
+        val repository = MediaLibraryRepository(context)
+        val unknownUri = createFixture("unknown-size.mp3", "audio/mpeg", bytes, "unknown")
+        val underreportedUri = createFixture("underreported-size.mp3", "audio/mpeg", bytes, "underreported")
+
+        val unknown = repository.import(unknownUri)
+        val underreported = repository.import(underreportedUri)
+        try {
+            assertEquals(bytes.size.toLong(), unknown.fileSizeBytes)
+            assertEquals(bytes.size.toLong(), underreported.fileSizeBytes)
+            assertTrue(repository.fileFor(unknown).readBytes().contentEquals(bytes))
+            assertTrue(repository.fileFor(underreported).readBytes().contentEquals(bytes))
+            assertEquals(sha256(bytes), repository.sha256(unknown))
+            assertEquals(sha256(bytes), repository.sha256(underreported))
+        } finally {
+            repository.delete(unknown)
+            repository.delete(underreported)
+        }
+    }
+
+    @Test
     fun emptyFileIsRejectedAndDoesNotCreateLibraryEntry() {
         val uri = createFixture("empty.wav", "audio/wav", byteArrayOf())
         val repository = MediaLibraryRepository(context)
@@ -133,13 +155,14 @@ class MediaLibraryRepositoryTest {
         assertTrue("Non-media document must be rejected", rejected)
     }
 
-    private fun createFixture(name: String, mime: String, bytes: ByteArray): Uri =
+    private fun createFixture(name: String, mime: String, bytes: ByteArray, sizeMode: String? = null): Uri =
         Uri.Builder()
             .scheme("content")
             .authority(TestMediaProvider.AUTHORITY)
             .appendPath("fixture")
             .appendQueryParameter("name", name)
             .appendQueryParameter("mime", mime)
+            .apply { sizeMode?.let { appendQueryParameter("sizeMode", it) } }
             .appendQueryParameter("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
             .build()
 
