@@ -150,6 +150,9 @@ fun VoiceDropApp() {
                             message = "This file has no playable audio track."
                             activeController.stop()
                             activeController.clearMediaItems()
+                            position = 0L
+                            duration = 0L
+                            audioTrackOptions = emptyList()
                         }
                     }
                 }
@@ -175,6 +178,9 @@ fun VoiceDropApp() {
                         message = "This file has no playable audio track."
                         activeController.stop()
                         activeController.clearMediaItems()
+                        position = 0L
+                        duration = 0L
+                        audioTrackOptions = emptyList()
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
@@ -323,6 +329,7 @@ fun VoiceDropApp() {
                                         message = null
                                         position = 0L
                                         duration = 0L
+                                        audioTrackOptions = emptyList()
                                         runCatching {
                                             controller?.setMediaItem(buildPlayerMediaItem(item, repository))
                                             controller?.prepare()
@@ -396,6 +403,7 @@ fun VoiceDropApp() {
                             controller?.clearMediaItems()
                             isPlaying = false
                             position = 0L
+                            duration = 0L
                             audioTrackOptions = emptyList()
                         }) { Text("Stop") }
                     }
