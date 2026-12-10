@@ -23,7 +23,7 @@ class VoiceDropLibraryUiTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    @Test
+    @Test(timeout = 180_000)
     fun librarySearchAndCategoryAssignmentAreAvailable() {
         val context = composeRule.activity.applicationContext
         val repository = MediaLibraryRepository(context)
