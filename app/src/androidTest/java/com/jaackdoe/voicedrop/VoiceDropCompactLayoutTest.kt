@@ -86,8 +86,10 @@ class VoiceDropCompactLayoutTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("library-item-actions-${imported.id}")
-                .performTouchInput { swipeLeft() }
+            composeRule.onNodeWithTag(
+                "library-item-actions-${imported.id}",
+                useUnmergedTree = true
+            ).performTouchInput { swipeLeft() }
             val assignCategoryButton = composeRule.onNodeWithTag("set-category-${imported.id}")
             assignCategoryButton.performScrollTo()
             assignCategoryButton.assertIsDisplayed()
