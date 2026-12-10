@@ -26,6 +26,8 @@ class MediaLibraryRepositoryTest {
         assertEquals("greeting", imported.title)
         assertEquals("greeting.mp3", imported.fileName)
         assertEquals(MediaKind.AUDIO, imported.kind)
+        assertTrue(imported.dateAddedMs > 0L)
+        assertEquals(bytes.size.toLong(), imported.fileSizeBytes)
         assertTrue(repository.fileFor(imported).isFile)
         assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
         assertEquals(sha256(bytes), repository.sha256(imported))
@@ -38,8 +40,19 @@ class MediaLibraryRepositoryTest {
         val persistedUpdate = MediaLibraryRepository(context).items().single { it.id == imported.id }
         assertEquals("Sales", persistedUpdate.category)
         assertTrue(persistedUpdate.isFavorite)
+        assertEquals(listOf("Sales"), repository.categories())
 
-        repository.delete(persistedUpdate)
+        repository.renameCategory("Sales", "Support")
+        val renamed = repository.items().single { it.id == imported.id }
+        assertEquals("Support", renamed.category)
+        assertEquals(listOf("Support"), repository.categories())
+
+        repository.deleteCategory("Support")
+        val uncategorized = repository.items().single { it.id == imported.id }
+        assertEquals("Uncategorized", uncategorized.category)
+        assertTrue(repository.categories().isEmpty())
+
+        repository.delete(uncategorized)
         assertFalse(repository.fileFor(persistedUpdate).exists())
         assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
     }
