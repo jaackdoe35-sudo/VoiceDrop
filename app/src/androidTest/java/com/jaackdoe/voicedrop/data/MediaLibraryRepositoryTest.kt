@@ -70,6 +70,14 @@ class MediaLibraryRepositoryTest {
         assertEquals("Sales", repository.items().single { it.id == second.id }.category)
         assertEquals(listOf("Sales"), repository.categories())
 
+        var reservedNameRejected = false
+        try {
+            repository.renameCategory("Sales", "uncategorized")
+        } catch (_: IllegalArgumentException) {
+            reservedNameRejected = true
+        }
+        assertTrue("Uncategorized must remain a reserved category name", reservedNameRejected)
+
         repository.assignCategory(second, "Archive")
         var duplicateRejected = false
         try {
