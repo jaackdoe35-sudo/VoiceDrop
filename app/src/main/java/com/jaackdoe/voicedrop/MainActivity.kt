@@ -117,6 +117,28 @@ fun VoiceDropApp() {
     var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
+    fun performLibraryMutation(
+        successMessage: String?,
+        onUpdated: (List<MediaItem>) -> Unit = {},
+        operation: () -> Unit
+    ) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    operation()
+                    repository.items()
+                }
+            }
+            result.onSuccess { updated ->
+                library = updated
+                onUpdated(updated)
+                if (successMessage != null) message = successMessage
+            }.onFailure {
+                message = it.message ?: "Could not update the media library."
+            }
+        }
+    }
+
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
@@ -397,8 +419,9 @@ fun VoiceDropApp() {
                                         }.onFailure { message = it.message ?: "Playback could not start." }
                                     }) { Text("Play") }
                                     Button(onClick = {
-                                        repository.update(item.copy(isFavorite = !item.isFavorite))
-                                        library = repository.items()
+                                        performLibraryMutation(successMessage = null) {
+                                            repository.update(item.copy(isFavorite = !item.isFavorite))
+                                        }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
                                         if (category.isBlank()) {
@@ -406,9 +429,10 @@ fun VoiceDropApp() {
                                             renameFrom = null
                                             categoryDialogOpen = true
                                         } else {
-                                            repository.assignCategory(item, category)
-                                            library = repository.items()
-                                            message = "Category updated."
+                                            val categoryName = category
+                                            performLibraryMutation("Category updated.") {
+                                                repository.assignCategory(item, categoryName)
+                                            }
                                         }
                                     }) { Text("Set category") }
                                     Button(onClick = {
@@ -417,9 +441,9 @@ fun VoiceDropApp() {
                                             controller?.clearMediaItems()
                                         }
                                         if (selectedId == item.id) selectedId = null
-                                        repository.delete(item)
-                                        library = repository.items()
-                                        message = "Removed ${item.fileName}"
+                                        performLibraryMutation("Removed ${item.fileName}") {
+                                            repository.delete(item)
+                                        }
                                     }) { Text("Delete") }
                                 }
                             }
@@ -563,13 +587,12 @@ fun VoiceDropApp() {
                                     Text(name, modifier = Modifier.weight(1f))
                                     TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
                                     TextButton(onClick = {
-                                        runCatching { repository.deleteCategory(name) }
-                                            .onSuccess {
-                                                library = repository.items()
-                                                if (categoryFilter == name) categoryFilter = "All"
-                                                message = "Category moved to Uncategorized."
-                                            }
-                                            .onFailure { message = it.message ?: "Could not delete category." }
+                                        performLibraryMutation(
+                                            successMessage = "Category moved to Uncategorized.",
+                                            onUpdated = { if (categoryFilter == name) categoryFilter = "All" }
+                                        ) {
+                                            repository.deleteCategory(name)
+                                        }
                                     }) { Text("Delete") }
                                 }
                             }
@@ -591,10 +614,15 @@ fun VoiceDropApp() {
                                 val targetId = categoryItemId
                                 if (targetId != null && category.isNotBlank()) {
                                     library.firstOrNull { it.id == targetId }?.let { item ->
-                                        repository.assignCategory(item, category)
-                                        library = repository.items()
-                                        categoryFilter = library.firstOrNull { it.id == targetId }?.category ?: "All"
-                                        message = "Category assigned."
+                                        val categoryName = category
+                                        performLibraryMutation(
+                                            successMessage = "Category assigned.",
+                                            onUpdated = { updated ->
+                                                categoryFilter = updated.firstOrNull { it.id == targetId }?.category ?: "All"
+                                            }
+                                        ) {
+                                            repository.assignCategory(item, categoryName)
+                                        }
                                     }
                                     categoryItemId = null
                                     category = ""
@@ -603,13 +631,12 @@ fun VoiceDropApp() {
                                     val oldName = renameFrom
                                     val newName = renameTo.trim()
                                     if (oldName != null && newName.isNotBlank()) {
-                                        runCatching { repository.renameCategory(oldName, newName) }
-                                            .onSuccess {
-                                                library = repository.items()
-                                                if (categoryFilter == oldName) categoryFilter = newName
-                                                message = "Category renamed."
-                                            }
-                                            .onFailure { message = it.message ?: "Could not rename category." }
+                                        performLibraryMutation(
+                                            successMessage = "Category renamed.",
+                                            onUpdated = { if (categoryFilter == oldName) categoryFilter = newName }
+                                        ) {
+                                            repository.renameCategory(oldName, newName)
+                                        }
                                     }
                                     renameFrom = null
                                     renameTo = ""
