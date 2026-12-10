@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
-**Branch head:** `868017da1a6f1b65fce29536fd5b90cb13c64206`  
+**Branch head:** `7684154032fcd9d83a436ea38548665c174028c3`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -23,7 +23,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - Search, recent/title/duration sorting, favourites, category filtering, assignment, rename and delete.
 - Category deletion reassigns items to Uncategorized; case-insensitive duplicates rejected.
 - SHA-256 calculation for stored media.
-- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases.
+- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases. The repository enforces this budget incrementally, even when providers omit or under-report file size.
 
 ### Playback
 - Media3 ExoPlayer; video tracks disabled; no video surface.
@@ -67,6 +67,8 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - `MainActivity.kt`: experimental speech-clarity control and user-facing limitation text.
 - `SpeechClarityAudioProcessorTest.kt`: test source for exact bypass, low-frequency attenuation, presence-band lift and peak limiting.
 - `AudioTrackSelectionPolicyTest.kt`: test source for requested track override, invalid index, and empty track list.
+- `SpeechClaritySettingsTest.kt`: instrumentation-test source for default-off and persisted preset preference.
+- Library UI instrumentation source now covers search, sorting, favourites, category rename and category deletion.
 
 The preset is not claimed to improve WhatsApp recordings. It does not denoise, remove room echo, or control microphone capture. It remains optional until later A/B evidence exists.
 
