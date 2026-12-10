@@ -35,4 +35,30 @@ class VoiceDropPlaybackServiceTest {
             }
         }
     }
+    @Test
+    fun controllerCanReconnectAfterPreviousSessionIsReleased() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+
+        val firstFuture = MediaController.Builder(context, token).buildAsync()
+        val firstConnected = CountDownLatch(1)
+        try {
+            firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
+            assertTrue("First controller did not connect", firstConnected.await(10, TimeUnit.SECONDS))
+            assertTrue(firstFuture.get().isConnected)
+        } finally {
+            instrumentation.runOnMainSync { MediaController.releaseFuture(firstFuture) }
+        }
+
+        val secondFuture = MediaController.Builder(context, token).buildAsync()
+        val secondConnected = CountDownLatch(1)
+        try {
+            secondFuture.addListener({ secondConnected.countDown() }, Executor { it.run() })
+            assertTrue("Controller did not reconnect after release", secondConnected.await(10, TimeUnit.SECONDS))
+            assertTrue(secondFuture.get().isConnected)
+        } finally {
+            instrumentation.runOnMainSync { MediaController.releaseFuture(secondFuture) }
+        }
+    }
 }
