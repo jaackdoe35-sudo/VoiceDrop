@@ -82,14 +82,14 @@ class MediaLibraryRepository(context: Context) {
                         if (count == 0) {
                             val singleByte = source.read()
                             if (singleByte < 0) break
-                            if (copiedBytes >= availableForImport) {
+                            if (!isWithinImportBudget(copiedBytes, 1L, availableForImport)) {
                                 throw IOException("Not enough free storage to finish importing this file.")
                             }
                             destination.write(singleByte)
                             copiedBytes++
                             continue
                         }
-                        if (count.toLong() > availableForImport - copiedBytes) {
+                        if (!isWithinImportBudget(copiedBytes, count.toLong(), availableForImport)) {
                             throw IOException("Not enough free storage to finish importing this file.")
                         }
                         destination.write(buffer, 0, count)
