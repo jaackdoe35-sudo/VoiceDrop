@@ -11,7 +11,10 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
-class MediaLibraryRepository(context: Context) {
+class MediaLibraryRepository(
+    context: Context,
+    private val deleteStoredFile: (File) -> Boolean = { file -> file.delete() }
+) {
     private val app = context.applicationContext
     private val dir = File(app.filesDir, "library").apply {
         if (!exists() && !mkdirs()) throw IOException("Cannot create the media library.")
@@ -19,6 +22,7 @@ class MediaLibraryRepository(context: Context) {
     }
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
+    @Synchronized
     fun items(): List<MediaItem> {
         val raw = prefs.getString("items", "[]") ?: "[]"
         val json = try {
@@ -96,14 +100,24 @@ class MediaLibraryRepository(context: Context) {
                         if (count == 0) {
                             val singleByte = source.read()
                             if (singleByte < 0) break
-                            if (!isWithinImportBudget(copiedBytes, 1L, availableForImport)) {
+                            if (
+                                !isWithinImportBudget(copiedBytes, 1L, availableForImport) ||
+                                !canWriteChunkWhilePreservingReserve(dir.usableSpace, reserveBytes, 1L)
+                            ) {
                                 throw IOException("Not enough free storage to finish importing this file.")
                             }
                             destination.write(singleByte)
                             copiedBytes++
                             continue
                         }
-                        if (!isWithinImportBudget(copiedBytes, count.toLong(), availableForImport)) {
+                        if (
+                            !isWithinImportBudget(copiedBytes, count.toLong(), availableForImport) ||
+                            !canWriteChunkWhilePreservingReserve(
+                                dir.usableSpace,
+                                reserveBytes,
+                                count.toLong()
+                            )
+                        ) {
                             throw IOException("Not enough free storage to finish importing this file.")
                         }
                         destination.write(buffer, 0, count)
@@ -209,16 +223,22 @@ class MediaLibraryRepository(context: Context) {
         val file = fileFor(item)
         save(current.filterNot { it.id == item.id })
 
-        if (file.exists() && !file.delete()) {
-            try {
-                save(current)
-            } catch (rollbackError: Exception) {
+        if (file.exists()) {
+            val deletionError = runCatching { deleteStoredFile(file) }.exceptionOrNull()
+            if (file.exists()) {
+                try {
+                    save(current)
+                } catch (rollbackError: Exception) {
+                    throw IOException(
+                        "The library entry was removed, but file cleanup failed and the entry could not be restored.",
+                        rollbackError
+                    )
+                }
                 throw IOException(
-                    "The library entry was removed, but file cleanup failed and the entry could not be restored.",
-                    rollbackError
+                    "Could not remove the imported media file. The library entry was restored.",
+                    deletionError
                 )
             }
-            throw IOException("Could not remove the imported media file. The library entry was restored.")
         }
     }
 
