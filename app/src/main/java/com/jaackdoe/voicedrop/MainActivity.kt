@@ -87,20 +87,22 @@ fun VoiceDropApp() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
-    var controllerFuture by remember { mutableStateOf<com.google.common.util.concurrent.ListenableFuture<MediaController>?>(null) }
 
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
     DisposableEffect(sessionToken, context) {
         val lifecycle = (context as LifecycleOwner).lifecycle
+        var releaseController: (() -> Unit)? = null
+        var connectionGeneration = 0
         fun connectController() {
-            if (controllerFuture != null) return
+            if (releaseController != null) return
             controllerError = null
+            val generation = ++connectionGeneration
             val future = MediaController.Builder(context, sessionToken).buildAsync()
-            controllerFuture = future
+            releaseController = { MediaController.releaseFuture(future) }
             future.addListener({
-                if (controllerFuture === future) {
+                if (connectionGeneration == generation) {
                     runCatching { future.get() }
                         .onSuccess { controller = it }
                         .onFailure {
@@ -110,10 +112,11 @@ fun VoiceDropApp() {
             }, Executor { it.run() })
         }
         fun disconnectController() {
-            val future = controllerFuture
-            controllerFuture = null
+            connectionGeneration++
+            val release = releaseController
+            releaseController = null
             controller = null
-            if (future != null) MediaController.releaseFuture(future)
+            release?.invoke()
         }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
