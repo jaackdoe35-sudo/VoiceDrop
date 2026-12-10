@@ -40,6 +40,7 @@ class VoiceDropLibraryUiTest {
 
         try {
             composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.onAllNodesWithText("Playback connection: Playback lifecycle unavailable.").assertCountEquals(0)
             composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
