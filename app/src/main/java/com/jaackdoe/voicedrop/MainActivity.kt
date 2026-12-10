@@ -88,6 +88,9 @@ fun VoiceDropApp() {
     val compactLayout = configuration.screenWidthDp < 420
     val compactHeight = configuration.screenHeightDp < 620
     val repository = remember(context) { MediaLibraryRepository(context) }
+    val playbackPreferences = remember(context) {
+        context.getSharedPreferences("playback_state", android.content.Context.MODE_PRIVATE)
+    }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
@@ -96,11 +99,15 @@ fun VoiceDropApp() {
     var categories by remember { mutableStateOf(emptyList<String>()) }
     var libraryLoaded by remember { mutableStateOf(false) }
     var refreshVersion by remember { mutableStateOf(0) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedId by remember(playbackPreferences) {
+        mutableStateOf(playbackPreferences.getString("selected_media_id", null))
+    }
     var isPlaying by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
-    var volume by remember { mutableFloatStateOf(1f) }
+    var volume by remember(playbackPreferences) {
+        mutableFloatStateOf(playbackPreferences.getFloat("playback_volume", 1f).coerceIn(0f, 1f))
+    }
     var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
     var trackMenuExpanded by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
@@ -137,6 +144,20 @@ fun VoiceDropApp() {
             }
     }
 
+    LaunchedEffect(selectedId) {
+        playbackPreferences.edit().putString("selected_media_id", selectedId).apply()
+    }
+
+    LaunchedEffect(volume) {
+        playbackPreferences.edit().putFloat("playback_volume", volume).apply()
+    }
+
+    LaunchedEffect(libraryLoaded, library) {
+        if (libraryLoaded && selectedId != null && library.none { it.id == selectedId }) {
+            selectedId = null
+        }
+    }
+
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
@@ -159,7 +180,12 @@ fun VoiceDropApp() {
                             position = it.currentPosition.coerceAtLeast(0L)
                             duration = it.duration.coerceAtLeast(0L)
                             audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
-                            selectedId = it.currentMediaItem?.mediaId?.takeIf(String::isNotBlank)
+                            it.currentMediaItem?.mediaId?.takeIf(String::isNotBlank)?.let { mediaId ->
+                                selectedId = mediaId
+                            }
+                            if (it.currentMediaItem == null) {
+                                it.volume = volume
+                            }
                             volume = it.volume.coerceIn(0f, 1f)
                         }
                         .onFailure {
