@@ -145,6 +145,27 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun privateMediaPathRejectsTraversalAndNonUuidNames() {
+        val repository = MediaLibraryRepository(context)
+        val invalid = MediaItem(
+            id = "not-a-uuid",
+            title = "invalid",
+            fileName = "invalid.mp3",
+            storedName = "../../shared_prefs/media_library.xml",
+            mimeType = "audio/mpeg",
+            kind = MediaKind.AUDIO
+        )
+
+        var rejected = false
+        try {
+            repository.fileFor(invalid)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue("Private media path must reject traversal and non-generated names", rejected)
+    }
+
+    @Test
     fun corruptLibraryIndexIsNotSilentlyOverwrittenByImport() {
         val preferences = context.getSharedPreferences("media_library", 0)
         val original = preferences.getString("items", null)
