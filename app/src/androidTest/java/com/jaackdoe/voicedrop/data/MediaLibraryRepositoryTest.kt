@@ -99,6 +99,21 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun categoriesCanBeCreatedRenamedAndDeletedWithoutMediaItems() {
+        val repository = MediaLibraryRepository(context)
+        repository.createCategory("Follow-up")
+        assertEquals(listOf("Follow-up"), repository.categories())
+
+        val reloaded = MediaLibraryRepository(context)
+        assertEquals(listOf("Follow-up"), reloaded.categories())
+        reloaded.renameCategory("Follow-up", "Returning")
+        assertEquals(listOf("Returning"), MediaLibraryRepository(context).categories())
+
+        repository.deleteCategory("Returning")
+        assertTrue(MediaLibraryRepository(context).categories().isEmpty())
+    }
+
+    @Test
     fun videoMimeIsImportedAsVideoWithoutChangingSourceBytes() {
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
         val uri = createFixture("clip.mp4", "video/mp4", bytes)
