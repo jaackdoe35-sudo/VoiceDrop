@@ -2,6 +2,7 @@ package com.jaackdoe.voicedrop.playback
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.TrackSelectionParameters
@@ -15,6 +16,8 @@ import java.io.File
 class AudioOnlyPlayer(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build().apply {
         trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
+        setAudioAttributes(AudioAttributes.DEFAULT, true)
+        setHandleAudioBecomingNoisy(true)
     }
 
     fun play(file: File) {
