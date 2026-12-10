@@ -5,7 +5,7 @@
 **Target device:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0 — standard GitHub-hosted runners only
 
-> **Current status: implementation in progress. Not ready for device or WhatsApp acceptance.** Core media import, library, playback, media-session service, and responsive UI source exist. An optional speech-clarity preset has now been added to the playback pipeline. Several phases still need implementation completion and source-level coverage. The latest successful CI result is Run #62 at an older commit; it does not verify the current source.
+> **Current status: implementation in progress. Not ready for device or WhatsApp acceptance.** Core media import, library, audio-only playback, media-session service, responsive UI, and optional speech-clarity processing are implemented in source. Current branch CI Run #166 passed on `a764cbd756bca4830205fe7e85f489b71a76d0f6`: JVM unit tests, 30 API 36 emulator instrumentation tests, debug APK assembly, and the merged-manifest permission gate. Physical-device, codec-matrix, lifecycle-interruption, WhatsApp, and audio A/B acceptance remain outstanding.
 
 ## Purpose and operating model
 
@@ -31,7 +31,7 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 - Play, pause, resume, stop, seek, volume, playback progress and error states. The bottom player targets the selected greeting and identifies a different item that is still playing.
 - MediaSessionService and MediaController; notification tap opens VoiceDrop; task removal stops playback; audio focus, noisy-route pause, screen-off playback support, and lifecycle-aware controller binding.
 - Compact-window layout changes and a category-management dialog for narrow split-screen windows.
-- Optional experimental speech-clarity EQ, OFF by default. It applies a gentle 90 Hz high-pass, a 1.5 dB presence lift around 2.6 kHz, and a soft peak limiter to PCM playback. It does not denoise, remove room echo, or control WhatsApp's microphone. Unit-test source has been added, but no result is claimed.
+- Optional experimental speech-clarity EQ, OFF by default. It applies a gentle 90 Hz high-pass, a 1.5 dB presence lift around 2.6 kHz, and a soft peak limiter to PCM playback. It does not denoise, remove room echo, or control WhatsApp's microphone. Unit-DSP test source has been added; its unit tests are included in the current passing CI run. No audible benefit is claimed.
 
 ## Phase gates
 
@@ -39,17 +39,17 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 |---|---|---|
 | 0 | Repository, documentation, cost controls | Documentation established; account-specific billing/quota remains UNKNOWN |
 | 1 | Requirements and test traceability | COMPLETE |
-| 2 | Android project foundation | Prior CI baseline passed; target Redmi install/launch not done |
-| 3 | CI pipeline | Configured; latest source changes not yet covered by a successful run |
+| 2 | Android project foundation | Current debug APK assembles in Run #166; target Redmi install/launch deferred |
+| 3 | CI pipeline | PASS in Run #166 on `a764cbd`; standard Ubuntu runner and seven-day artifacts |
 | 4 | Media-source architecture and detection | Implemented in source; target-device codec matrix remains deferred |
-| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; test source added, not run |
+| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; automated repository/emulator coverage passes in Run #166; target-device cases deferred |
 | 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
-| 7 | Playback clarity | Experimental preset implemented in source, off by default; DSP test source added, not run; A/B benefit not established |
-| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; lifecycle test source added, not run |
-| 9 | Split-screen workflow | Compact/resizable UI and category/library controls implemented; UI test source added, not run; WhatsApp acceptance deferred |
-| 10 | Reliability and format regression | Regression matrix and automated test source prepared; execution deferred until implementation is complete |
+| 7 | Playback clarity | Experimental preset implemented in source, off by default; DSP unit tests pass in Run #166; A/B benefit not established |
+| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; service connection/reconnection and playback tests pass in Run #166; focus/notification/process lifecycle acceptance remains |
+| 9 | Split-screen workflow | Compact/resizable UI and category/library controls implemented; compact UI and library UI tests pass in Run #166; target split-screen and WhatsApp acceptance deferred |
+| 10 | Reliability and format regression | 30 API 36 instrumentation tests and JVM tests pass in Run #166; full device format/lifecycle/quality regression remains deferred |
 | 11 | Optional floating playback control | Not started; not required for core split-screen workflow |
-| 12 | Final packaging and handover | CI artifact path exists; final package deferred until implementation and verification gates are complete |
+| 12 | Final packaging and handover | debug APK artifact produced by Run #166; final handover waits for remaining implementation and device acceptance |
 
 A phase is not complete merely because source code exists. The phase map is tracked in [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). Requirements are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and planned evidence is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
@@ -73,6 +73,6 @@ CI uses standard GitHub-hosted Ubuntu runners. Artifacts target seven-day retent
 
 ## Verification boundary
 
-Run #62 passed JVM tests, API 36 emulator instrumentation, WAV decoding, audio-only track policy checks, and the merged-manifest permission gate at commit `d6f738ba1af8558131ed19ec34a8f47db03fd607`. It predates the later library, service, responsive UI, and speech-clarity changes.
+**Current verified run:** [Run #166](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48532544207), commit `a764cbd756bca4830205fe7e85f489b71a76d0f6`. JVM tests passed; 30 API 36 emulator instrumentation tests passed with 0 failures; debug APK assembled; merged-manifest permission allowlist passed. The debug APK and verification artifacts were uploaded with seven-day retention.
 
-No claim is made that the current source has passed a build, emulator test, Redmi installation, split-screen test, or WhatsApp recording test. Do not start physical-device or WhatsApp acceptance until implementation phases are complete.
+This is automated CI evidence, not target-device evidence. Redmi installation, device codec compatibility, focus/interruption behavior, split-screen, WhatsApp Messenger/Business recording, and the speech-clarity A/B comparison remain NOT RUN. Do not start physical-device or WhatsApp acceptance until implementation phases are complete.
