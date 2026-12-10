@@ -393,10 +393,20 @@ fun VoiceDropApp() {
                     ) {
                         Button(enabled = selected != null && controller != null, onClick = {
                             val activeController = controller ?: return@Button
-                            if (activeController.isPlaying) activeController.pause()
-                            else if (activeController.playbackState == Player.STATE_IDLE) {
-                                selected?.let { activeController.setMediaItem(buildPlayerMediaItem(it, repository)); activeController.prepare(); activeController.play() }
-                            } else activeController.play()
+                            if (activeController.isPlaying) {
+                                activeController.pause()
+                            } else if (
+                                activeController.playbackState == Player.STATE_IDLE ||
+                                activeController.playbackState == Player.STATE_ENDED
+                            ) {
+                                selected?.let {
+                                    activeController.setMediaItem(buildPlayerMediaItem(it, repository))
+                                    activeController.prepare()
+                                    activeController.play()
+                                }
+                            } else {
+                                activeController.play()
+                            }
                         }) { Text(if (isPlaying) "Pause" else "Play / resume") }
                         Button(enabled = selected != null && controller != null, onClick = {
                             controller?.stop()
