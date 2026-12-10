@@ -409,11 +409,11 @@ fun VoiceDropApp() {
                                         }
                                     }) { Text("Set category") }
                                     Button(onClick = {
-                                        if (selectedId == item.id) {
+                                        if (controller?.currentMediaItem?.mediaId == item.id) {
                                             controller?.stop()
                                             controller?.clearMediaItems()
-                                            selectedId = null
                                         }
+                                        if (selectedId == item.id) selectedId = null
                                         repository.delete(item)
                                         library = repository.items()
                                         message = "Removed ${item.fileName}"
