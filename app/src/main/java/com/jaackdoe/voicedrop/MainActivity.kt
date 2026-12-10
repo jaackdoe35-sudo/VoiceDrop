@@ -146,6 +146,7 @@ fun VoiceDropApp() {
                                 isPlaying = it.isPlaying
                                 position = it.currentPosition.coerceAtLeast(0L)
                                 duration = it.duration.coerceAtLeast(0L)
+                                volume = it.volume.coerceIn(0f, 1f)
                                 audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
                             }
                             .onFailure {
