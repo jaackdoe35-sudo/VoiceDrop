@@ -107,6 +107,7 @@ internal fun shouldRejectMediaWithoutPlayableAudio(
 
 /** Clears both the play request and queued item when stop is explicit. */
 internal fun stopAndClearPlayback(player: Player) {
+    player.pause()
     player.stop()
     player.clearMediaItems()
 }
