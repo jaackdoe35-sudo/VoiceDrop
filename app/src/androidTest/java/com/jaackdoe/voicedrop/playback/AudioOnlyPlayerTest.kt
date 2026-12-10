@@ -1,13 +1,8 @@
 package com.jaackdoe.voicedrop.playback
 
-import android.media.AudioFormat
-import android.media.AudioTrack
-import android.net.Uri
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertFalse
@@ -19,37 +14,66 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class AudioOnlyPlayerTest {
     @Test
     fun decodesPcmWaveAndExposesAudioWithoutVideoTracks() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
         val file = File(context.cacheDir, "voicedrop-audio-only-test.wav")
         writePcmWave(file, durationMs = 700)
 
-        val audioOnly = AudioOnlyPlayer(context)
+        val audioOnly = AtomicReference<AudioOnlyPlayer?>()
         val ready = CountDownLatch(1)
-        val failure = arrayOfNulls<PlaybackException>(1)
-        audioOnly.player.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) ready.countDown()
-            }
-            override fun onPlayerError(error: PlaybackException) {
-                failure[0] = error
-                ready.countDown()
-            }
-        })
+        val failure = AtomicReference<PlaybackException?>()
+        val trackSnapshot = AtomicReference<Triple<Boolean, Boolean, Boolean>?>()
 
         try {
-            audioOnly.play(file)
+            // ExoPlayer binds its application looper at construction and must only
+            // be accessed from that same thread. The app uses the main looper.
+            instrumentation.runOnMainSync {
+                val player = AudioOnlyPlayer(context)
+                audioOnly.set(player)
+                player.player.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
+                            ready.countDown()
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        failure.set(error)
+                        ready.countDown()
+                    }
+                })
+                player.play(file)
+            }
+
             assertTrue("Player did not become ready", ready.await(10, TimeUnit.SECONDS))
-            assertTrue("Decoder failed: ${failure[0]?.errorCodeName}", failure[0] == null)
-            assertTrue(audioOnly.player.currentTracks.groups.any { it.type == C.TRACK_TYPE_AUDIO })
-            assertFalse(audioOnly.player.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO })
-            assertNotNull(audioOnly.player.audioFormat)
+            assertTrue("Decoder failed: ${failure.get()?.errorCodeName}", failure.get() == null)
+
+            instrumentation.runOnMainSync {
+                val player = checkNotNull(audioOnly.get()).player
+                val tracks = player.currentTracks
+                trackSnapshot.set(
+                    Triple(
+                        tracks.groups.any { it.type == C.TRACK_TYPE_AUDIO },
+                        tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO },
+                        player.audioFormat != null
+                    )
+                )
+            }
+
+            val snapshot = checkNotNull(trackSnapshot.get())
+            assertTrue("No audio track was selected", snapshot.first)
+            assertFalse("A video track was selected", snapshot.second)
+            assertNotNull("No decoded audio format was exposed", snapshot.third.takeIf { it })
         } finally {
-            audioOnly.release()
+            instrumentation.runOnMainSync {
+                audioOnly.getAndSet(null)?.release()
+            }
             file.delete()
         }
     }
