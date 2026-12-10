@@ -4,11 +4,13 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.UnstableApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
+@OptIn(UnstableApi::class)
 class AudioTrackSelectionPolicyTest {
     @Test
     fun selectsOnlyRequestedAudioTrack() {
