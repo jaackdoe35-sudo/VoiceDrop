@@ -144,6 +144,23 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun explicitNonMediaMimeIsRejectedEvenWhenNameLooksLikeAudio() {
+        val uri = createFixture("disguised.mp3", "text/plain", "not audio".toByteArray())
+        val repository = MediaLibraryRepository(context)
+        val before = repository.items().map { it.id }.toSet()
+
+        var rejected = false
+        try {
+            repository.import(uri)
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+
+        assertTrue("Explicit text MIME must override a misleading audio extension", rejected)
+        assertEquals(before, repository.items().map { it.id }.toSet())
+    }
+
+    @Test
     fun unsupportedDocumentIsRejectedBeforeCopy() {
         val uri = createFixture("notes.pdf", "application/pdf", byteArrayOf(1, 2, 3))
         var rejected = false
