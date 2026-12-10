@@ -64,7 +64,8 @@ class MediaLibraryRepository(context: Context) {
         val target = File(dir, stored)
         val temporary = File(dir, ".$id.importing")
         val reserveBytes = 16L * 1024L * 1024L
-        if (declaredSize > 0L && declaredSize > (dir.usableSpace - reserveBytes).coerceAtLeast(0L)) {
+        val availableForImport = (dir.usableSpace - reserveBytes).coerceAtLeast(0L)
+        if (declaredSize > 0L && declaredSize > availableForImport) {
             throw IOException("Not enough free storage to import this file.")
         }
 
@@ -74,10 +75,16 @@ class MediaLibraryRepository(context: Context) {
             input.use { source ->
                 temporary.outputStream().buffered(64 * 1024).use { destination ->
                     val buffer = ByteArray(64 * 1024)
+                    var copiedBytes = 0L
                     while (true) {
                         val count = source.read(buffer)
                         if (count < 0) break
+                        if (count == 0) continue
+                        if (count.toLong() > availableForImport - copiedBytes) {
+                            throw IOException("Not enough free storage to finish importing this file.")
+                        }
                         destination.write(buffer, 0, count)
+                        copiedBytes += count
                     }
                     destination.flush()
                 }
@@ -140,11 +147,11 @@ class MediaLibraryRepository(context: Context) {
     @Synchronized
     fun renameCategory(oldName: String, newName: String) {
         val normalized = newName.trim()
-        require(oldName.isNotBlank() && oldName != "Uncategorized") {
+        require(oldName.isNotBlank() && !oldName.equals("Uncategorized", ignoreCase = true)) {
             "Select an existing category."
         }
         require(normalized.isNotBlank()) { "Enter a category name." }
-        require(normalized != "Uncategorized") { "That name is reserved." }
+        require(!normalized.equals("Uncategorized", ignoreCase = true)) { "That name is reserved." }
         val current = items()
         require(current.any { it.category == oldName }) { "Category no longer exists." }
         if (oldName.equals(normalized, ignoreCase = true)) return
@@ -156,7 +163,7 @@ class MediaLibraryRepository(context: Context) {
 
     @Synchronized
     fun deleteCategory(name: String) {
-        require(name.isNotBlank() && name != "Uncategorized") {
+        require(name.isNotBlank() && !name.equals("Uncategorized", ignoreCase = true)) {
             "Select a category that can be deleted."
         }
         val current = items()
