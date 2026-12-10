@@ -116,10 +116,24 @@ class MediaLibraryRepository(context: Context) {
     }
 
     @Synchronized
-    fun categories(): List<String> = items().map { it.category }
+    fun categories(): List<String> = (storedCategories() + items().map { it.category })
         .filter { it.isNotBlank() && it != "Uncategorized" }
         .distinct()
         .sorted()
+
+    @Synchronized
+    fun createCategory(categoryName: String) {
+        val normalized = categoryName.trim()
+        require(normalized.isNotBlank()) { "Enter a category name." }
+        require(!normalized.equals("Uncategorized", ignoreCase = true)) {
+            "That name is reserved."
+        }
+        val existing = categories()
+        require(existing.none { it.equals(normalized, ignoreCase = true) }) {
+            "A category with that name already exists."
+        }
+        save(items(), existing + normalized)
+    }
 
     @Synchronized
     fun assignCategory(item: MediaItem, categoryName: String) {
@@ -130,11 +144,11 @@ class MediaLibraryRepository(context: Context) {
         val canonical = if (normalized.equals("Uncategorized", ignoreCase = true)) {
             "Uncategorized"
         } else {
-            current.map { it.category }.firstOrNull {
-                it.equals(normalized, ignoreCase = true)
-            } ?: normalized
+            categories().firstOrNull { it.equals(normalized, ignoreCase = true) } ?: normalized
         }
-        save(current.map { if (it.id == item.id) it.copy(category = canonical) else it })
+        val updatedCategories = if (canonical == "Uncategorized") storedCategories()
+            else storedCategories() + canonical
+        save(current.map { if (it.id == item.id) it.copy(category = canonical) else it }, updatedCategories)
     }
 
     @Synchronized
@@ -144,14 +158,21 @@ class MediaLibraryRepository(context: Context) {
             "Select an existing category."
         }
         require(normalized.isNotBlank()) { "Enter a category name." }
-        require(normalized != "Uncategorized") { "That name is reserved." }
-        val current = items()
-        require(current.any { it.category == oldName }) { "Category no longer exists." }
+        require(!normalized.equals("Uncategorized", ignoreCase = true)) {
+            "That name is reserved."
+        }
+        val currentCategories = categories()
+        require(currentCategories.any { it == oldName }) { "Category no longer exists." }
         if (oldName.equals(normalized, ignoreCase = true)) return
-        require(current.none { it.category.equals(normalized, ignoreCase = true) }) {
+        require(currentCategories.none { it.equals(normalized, ignoreCase = true) }) {
             "A category with that name already exists."
         }
-        save(current.map { if (it.category == oldName) it.copy(category = normalized) else it })
+        val current = items()
+        val renamedCategories = (currentCategories.filterNot { it == oldName } + normalized).distinct()
+        save(
+            current.map { if (it.category == oldName) it.copy(category = normalized) else it },
+            renamedCategories
+        )
     }
 
     @Synchronized
@@ -159,11 +180,13 @@ class MediaLibraryRepository(context: Context) {
         require(name.isNotBlank() && name != "Uncategorized") {
             "Select a category that can be deleted."
         }
+        val currentCategories = categories()
+        require(currentCategories.any { it == name }) { "Category no longer exists." }
         val current = items()
-        require(current.any { it.category == name }) { "Category no longer exists." }
-        save(current.map {
-            if (it.category == name) it.copy(category = "Uncategorized") else it
-        })
+        save(
+            current.map { if (it.category == name) it.copy(category = "Uncategorized") else it },
+            currentCategories.filterNot { it == name }
+        )
     }
 
     @Synchronized
@@ -210,7 +233,18 @@ class MediaLibraryRepository(context: Context) {
         }
     }
 
-    private fun save(items: List<MediaItem>) {
+    private fun storedCategories(): List<String> {
+        val array = runCatching {
+            JSONArray(prefs.getString("categories", "[]") ?: "[]")
+        }.getOrElse { JSONArray() }
+        return buildList {
+            for (index in 0 until array.length()) {
+                array.optString(index).takeIf { it.isNotBlank() }?.let(::add)
+            }
+        }
+    }
+
+    private fun save(items: List<MediaItem>, categories: Collection<String>? = null) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
@@ -227,9 +261,13 @@ class MediaLibraryRepository(context: Context) {
                 put("fileSizeBytes", item.fileSizeBytes)
             })
         }
-        check(prefs.edit().putString("items", array.toString()).commit()) {
-            "Could not save the media library."
+        val editor = prefs.edit().putString("items", array.toString())
+        if (categories != null) {
+            val categoryArray = JSONArray()
+            categories.distinct().forEach(categoryArray::put)
+            editor.putString("categories", categoryArray.toString())
         }
+        check(editor.commit()) { "Could not save the media library." }
     }
 
     private fun JSONObject.toItem() = MediaItem(
