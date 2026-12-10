@@ -282,6 +282,11 @@ fun VoiceDropApp() {
                 override fun onPlayerError(error: PlaybackException) {
                     isPlaying = false
                     message = "Playback error: ${error.errorCodeName}"
+                    position = 0L
+                    duration = 0L
+                    audioTrackOptions = emptyList()
+                    activeController.stop()
+                    activeController.clearMediaItems()
                 }
             }
             activeController.addListener(listener)
@@ -571,7 +576,7 @@ fun VoiceDropApp() {
                                             activeController.trackSelectionParameters = audioTrackSelectionParameters(
                                                 activeController.trackSelectionParameters,
                                                 option.group.mediaTrackGroup,
-                                                option.trackIndex
+                                                option.trackIndices
                                             )
                                         }
                                         trackMenuExpanded = false
@@ -700,22 +705,21 @@ fun VoiceDropApp() {
 }
 
 @OptIn(UnstableApi::class)
-private fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
-    tracks.groups.flatMap { group ->
-        if (group.type != C.TRACK_TYPE_AUDIO) emptyList()
-        else (0 until group.length)
-            .filter { group.isTrackSupported(it) }
-            .map { index ->
-                val format = group.getTrackFormat(index)
-                AudioTrackOption(
-                    group = group,
-                    trackIndex = index,
-                    title = format.label?.takeIf { it.isNotBlank() }
-                        ?: format.language?.takeIf { it.isNotBlank() }
-                        ?: "Audio track ${index + 1}",
-                    selected = group.isTrackSelected(index)
-                )
-            }
+internal fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
+    tracks.groups.mapIndexedNotNull { groupIndex, group ->
+        if (group.type != C.TRACK_TYPE_AUDIO) return@mapIndexedNotNull null
+        val supportedIndices = (0 until group.length).filter { group.isTrackSupported(it) }
+        if (supportedIndices.isEmpty()) return@mapIndexedNotNull null
+
+        val format = group.getTrackFormat(supportedIndices.first())
+        AudioTrackOption(
+            group = group,
+            trackIndices = supportedIndices,
+            title = format.label?.takeIf { it.isNotBlank() }
+                ?: format.language?.takeIf { it.isNotBlank() }
+                ?: "Audio track ${groupIndex + 1}",
+            selected = supportedIndices.any { group.isTrackSelected(it) }
+        )
     }
 
 private fun buildPlayerMediaItem(
@@ -740,9 +744,9 @@ private fun timeText(ms: Long): String {
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
 
-private data class AudioTrackOption(
+internal data class AudioTrackOption(
     val group: Tracks.Group,
-    val trackIndex: Int,
+    val trackIndices: List<Int>,
     val title: String,
     val selected: Boolean
 )
