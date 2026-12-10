@@ -14,11 +14,14 @@ import java.io.File
  * are disabled before a media item is prepared.
  */
 class AudioOnlyPlayer(context: Context) {
-    val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext).build().apply {
-        trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
-        setAudioAttributes(AudioAttributes.DEFAULT, true)
-        setHandleAudioBecomingNoisy(true)
-    }
+    val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext)
+        .setWakeMode(C.WAKE_MODE_LOCAL)
+        .setAudioAttributes(AudioAttributes.DEFAULT, true)
+        .setHandleAudioBecomingNoisy(true)
+        .build()
+        .apply {
+            trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
+        }
 
     fun play(file: File) {
         player.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(file)))
