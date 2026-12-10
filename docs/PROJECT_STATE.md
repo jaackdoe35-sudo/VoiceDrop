@@ -1,10 +1,10 @@
 # VoiceDrop — Project State
 
-**Checkpoint:** 2026-12-10 02:00 UTC  
+**Checkpoint:** 2026-12-10 02:15 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Active implementation branch:** `implementation-completion` (branched from current `main`)  
-**Latest implementation commit:** `4e188c38afaa4f1991722bf816bc924ce3dc3a90`  
-**Latest test-source commit:** `1bafabb54e93840182cccddd8d3044cee1e687ff`  
+**Latest implementation commit:** `14c9d243cf72f7842c0ca4ab9226c6a3ad2a8c17`  
+**Latest test-source commit:** `c99ca97cf01b13c6247c9d0386ae718d990b6b46`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -26,7 +26,7 @@ Do not move to physical-device testing until the remaining implementation phases
 - Stores MIME type, media kind, duration where Android's metadata retriever can read it, file size, and import timestamp.
 - Local JSON metadata persistence; SHA-256 calculation.
 - Search, recent/title/duration sorting, favourites, category filtering, assignment, category rename and deletion.
-- Category assignment normalizes case against existing names; rename rejects duplicates; deleting a category moves its items to Uncategorized.
+- Categories are stored independently of media items; they can be created before importing a greeting. Assignment normalizes case against existing names; rename rejects duplicates; deleting a category moves its items to Uncategorized.
 
 ### Playback
 - Media3 ExoPlayer with video tracks disabled and no video surface.
@@ -66,7 +66,7 @@ Do not move to physical-device testing until the remaining implementation phases
 | `6530d8c` / `1d540ed` | Expanded media extension detection and unit coverage | Not run |
 | `946510f` / `3165cf0` | Library search and category management UI test | Not run |
 
-Latest implementation code commit: `4e188c3`. Latest test-source commit: `1bafabb`. No build or test has been run for these commits.
+Latest implementation code commit: `14c9d24`. Latest test-source commit: `c99ca97`. No build or test has been run for these commits.
 
 ## CI baseline — older code only
 
@@ -145,7 +145,7 @@ Only after implementation and automated checks are complete should device/WhatsA
 
 **Current work:** implementation, Phases 4–10.  
 **Active branch:** `implementation-completion`.  
-**Latest implementation commit:** `4e188c3` (not CI-verified).  
-**Latest test-source commit:** `1bafabb` (not run).  
+**Latest implementation commit:** `14c9d24` (not CI-verified).  
+**Latest test-source commit:** `c99ca97` (not run).  
 **Latest successful CI:** Run #62 at `d6f738b` (older source).  
 **Do not begin physical-device or WhatsApp acceptance testing.**
