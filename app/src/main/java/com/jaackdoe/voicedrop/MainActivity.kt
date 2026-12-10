@@ -64,6 +64,7 @@ import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
+import com.jaackdoe.voicedrop.playback.SpeechClaritySettings
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +97,9 @@ fun VoiceDropApp() {
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var volume by remember { mutableFloatStateOf(1f) }
+    var speechClarityEnabled by remember(context) {
+        mutableStateOf(SpeechClaritySettings.load(context))
+    }
     var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
     var trackMenuExpanded by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
@@ -479,6 +483,28 @@ fun VoiceDropApp() {
                         volume = it
                         controller?.volume = it
                     }, valueRange = 0f..1f)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            if (compactLayout) "Experimental speech EQ" else "Experimental speech clarity",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Button(onClick = {
+                            speechClarityEnabled = !speechClarityEnabled
+                            SpeechClaritySettings.setEnabled(context, speechClarityEnabled)
+                        }) {
+                            Text(if (speechClarityEnabled) "On" else "Off")
+                        }
+                    }
+                    if (!compactHeight) {
+                        Text(
+                            "Reduces low rumble and gently lifts speech presence. It does not remove room noise or echo.",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                 }
             }
             if (categoryDialogOpen) {
