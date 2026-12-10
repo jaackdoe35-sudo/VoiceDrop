@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -108,7 +109,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
+            composeRule.onNodeWithText("welcome-greeting").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
