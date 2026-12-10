@@ -296,9 +296,11 @@ fun VoiceDropApp() {
         selectedLibraryIdForMedia(mediaId, library)?.let { selectedId = it }
     }
 
-    LaunchedEffect(controller) {
-        while (controller != null) {
-            val activeController = controller ?: break
+    // Poll progress only during active playback. Polling while paused/idle keeps
+    // Compose perpetually busy and prevents UI automation from reaching an idle state.
+    LaunchedEffect(controller, isPlaying) {
+        val activeController = controller ?: return@LaunchedEffect
+        while (isPlaying && activeController.isPlaying) {
             position = activeController.currentPosition.coerceAtLeast(0L)
             val length = activeController.duration
             if (length > 0L) duration = length
