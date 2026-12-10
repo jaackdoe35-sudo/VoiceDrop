@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +94,7 @@ fun VoiceDropApp() {
     val compactLayout = configuration.screenWidthDp < 420
     val compactHeight = configuration.screenHeightDp < 620
     val repository = remember(context) { MediaLibraryRepository(context) }
+    val latestLibrary = rememberUpdatedState(library)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
@@ -244,7 +246,7 @@ fun VoiceDropApp() {
             val listener = object : Player.Listener {
                 override fun onMediaItemTransition(mediaItem: PlayerMediaItem?, reason: Int) {
                     mediaItem?.mediaId?.let { mediaId ->
-                        selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+                        selectedId = selectedLibraryIdForMedia(mediaId, latestLibrary.value)
                     }
                     position = 0L
                     duration = activeController.duration.coerceAtLeast(0L)
