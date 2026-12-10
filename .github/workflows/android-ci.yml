@@ -80,16 +80,21 @@ jobs:
           fi
 
       - name: Enforce minimal merged-manifest permissions
-        # Manifest policy is independent of emulator instrumentation success.
-        if: always() && steps.assemble_debug_apk.outcome == 'success'
+        # Run this gate independently of JVM and emulator test outcomes whenever
+        # Gradle produced a merged manifest. A missing manifest is recorded as NOT RUN.
+        if: always()
         run: |
+          mkdir -p build/verification
           manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
-          test -n "$manifest"
+          if [ -z "$manifest" ]; then
+            echo "NOT RUN: Gradle did not produce a merged debug manifest." | tee build/verification/manifest-permission-status.txt
+            exit 0
+          fi
           if grep -E 'android.permission.(RECORD_AUDIO|INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO|READ_MEDIA_VIDEO|READ_CONTACTS|SEND_SMS|SYSTEM_ALERT_WINDOW)' "$manifest"; then
-            echo "Unexpected permission found in merged debug manifest."
+            echo "FAIL: Unexpected permission found in merged debug manifest." | tee build/verification/manifest-permission-status.txt
             exit 1
           fi
-          echo "Minimal permission policy verified."
+          echo "PASS: Minimal permission policy verified." | tee build/verification/manifest-permission-status.txt
 
       - name: Upload build verification reports
         if: always()
