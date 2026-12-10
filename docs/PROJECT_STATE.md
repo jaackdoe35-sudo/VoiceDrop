@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
-**Latest implementation commit:** `150411a7550a9a166501c5dfbdd2ba0d6166f75e`  
+**Latest implementation commit:** `352b3825abca4f3207675ba621de6b1249a31e19`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -18,7 +18,8 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 ### Media import and library
 - System document picker for audio/video.
 - App-private media copy; IO-thread import; partial-copy cleanup.
-- Initial library loading and UI-triggered mutations/refreshes run on IO.
+- Initial library loading, import refresh, and UI-triggered mutations/refreshes run on IO.
+- Delete now removes the index entry first and restores it if private-file deletion fails.
 - Stored filenames are constrained to generated UUID-based names; corrupt saved metadata is surfaced and cannot be silently replaced by a later import.
 - Known file-size/free-space check with 16 MiB reserve.
 - Local metadata: MIME type, media kind, duration, size, import timestamp.
