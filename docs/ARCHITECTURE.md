@@ -1,7 +1,7 @@
 # VoiceDrop — Current Architecture
 
 **Checkpoint:** 2026-12-10  
-**Implementation status:** Active; not ready for device acceptance.
+**Implementation status:** Active; current source batch not yet CI-verified.
 
 ## Application boundaries
 
@@ -20,41 +20,51 @@ VoiceDrop is an offline Android audio player. WhatsApp independently records mic
 | Local data | App-private media files + SharedPreferences JSON metadata |
 | Runtime network | None requested |
 
-## Implemented source architecture
+## Media library
 
-- Android Storage Access Framework document picker accepts audio and video sources.
-- Selected bytes are copied into app-private `filesDir/library`; metadata remains local.
-- Repository supports import, listing, update, delete, and SHA-256 calculation.
-- Media type detection uses MIME type and extension as classification hints only. It does not guarantee codec support.
-- Media3 ExoPlayer is configured with video tracks disabled. No video surface is attached.
-- `VoiceDropPlaybackService` owns the player and a MediaSession; the Compose UI connects through a MediaController.
-- UI includes search, category assignment/filtering, favourites, import, deletion, play/pause/resume/stop, seeking, and volume.
-- Multi-audio-track selection UI has been added; this newest code still requires CI and dedicated selection tests.
-- Activity is marked resizable for split-screen use.
+- Android Storage Access Framework picker accepts audio and video sources.
+- Import copies into app-private `filesDir/library`; import/copy/metadata work is dispatched to IO.
+- A known provider-reported size is compared with usable storage while reserving 16 MiB. Unknown sizes are streamed with a fixed 64 KiB buffer; partial imports are removed on errors.
+- Metadata includes MIME type, media kind, duration when readable, file size, and import timestamp.
+- The repository supports list/import/update/delete, SHA-256, category listing, category rename, and category deletion.
+- Category deletion reassigns items to Uncategorized. Rename rejects case-insensitive duplicates.
+- UI supports search, sorting by recent/title/duration, favourite and category filters, category assignment and management.
 
-## Playback and service lifecycle
+## Audio playback
 
-The playback service is declared as a media-playback foreground service and requests the corresponding Android foreground-service permissions. This is an implementation baseline, not proof that lifecycle handling is complete.
+- Media3 ExoPlayer; video tracks are disabled and no video surface is attached.
+- The UI lists supported audio tracks and offers track selection when multiple tracks are available.
+- Playback is owned by a MediaSessionService; Compose connects through MediaController.
+- Media item metadata includes the greeting title for system media controls.
+- Audio focus is handled by ExoPlayer. Playback is configured to pause when a headset disconnects and audio would otherwise route to the speaker.
+- Local wake mode is enabled with WAKE_LOCK permission so playback can continue when the screen is off while the media foreground service is active.
+- Play/pause/resume/stop, seek, and volume controls are exposed.
 
-Outstanding implementation work:
-- Exercise MediaController binding and service teardown paths, including failure and recreation.
-- Define behavior for audio focus, interruptions, screen lock, notification controls, and process death.
-- Verify player ownership and release behavior under all service/activity lifecycle transitions.
-- Add automated tests for pause/resume/stop, service binding, and playback state synchronization.
+## Service lifecycle still requiring implementation coverage
+
+- MediaController connection and service binding test has been added but not executed.
+- Audio focus loss/gain, interruptions, headset route change, screen lock, foreground notification, task removal, process death and recreation need explicit tests.
+- Player ownership/release behavior must be validated for service/activity teardown and reconnect.
+- Android 16/HyperOS background execution restrictions remain unverified.
 
 ## Permission policy
 
-Current manifest includes foreground media playback service permissions only. It must not request:
+Manifest currently declares:
+- FOREGROUND_SERVICE;
+- FOREGROUND_SERVICE_MEDIA_PLAYBACK;
+- WAKE_LOCK.
+
+It must not request:
 - RECORD_AUDIO;
 - INTERNET;
 - broad storage/media access;
 - contacts, SMS, phone, accessibility, notification-listener, or WhatsApp-private-storage permissions.
 
-Re-check the merged manifest after every relevant change. Overlay permission is not implemented and is not required for the core workflow.
+WAKE_LOCK exists solely for ExoPlayer's local wake mode. Re-check the merged manifest after relevant changes. Overlay permission is not implemented and is not required for the core workflow.
 
 ## Quality and processing
 
-No EQ, denoising, loudness normalization, or other signal processing is currently claimed as implemented. Any such feature must be justified by repeatable synthetic speech A/B measurements of intelligibility, peak/clipping, distortion, artifacts, and latency. WhatsApp's microphone capture and processing remain outside VoiceDrop's control.
+No EQ, denoising, loudness normalization, or other speech-processing feature is implemented or claimed. Define repeatable A/B criteria and prepare synthetic speech fixtures before selecting or enabling processing. Assess intelligibility, peak/clipping, distortion, artifacts, and latency. WhatsApp's microphone capture and processing remain outside VoiceDrop's control.
 
 ## Build, privacy, and cost policy
 
@@ -68,6 +78,4 @@ No EQ, denoising, loudness normalization, or other signal processing is currentl
 
 Run #62 succeeded at commit `d6f738ba1af8558131ed19ec34a8f47db03fd607`, including JVM tests, API 36 emulator instrumentation, WAV playback decoding, track policy checks, and merged-manifest permission gate.
 
-Subsequent source commits `aace884` (multi-track UI) and `6b1db29` (library filtering) have not yet been CI-verified. Do not treat Run #62 as verification of these later commits.
-
-No physical Redmi installation, split-screen test, WhatsApp Messenger/Business recording test, or device codec matrix has been completed. These are acceptance stages after implementation is complete, not current next steps.
+The implementation changes after Run #62, including the current media library, audio focus, wake mode, responsive layout and new instrumentation tests, have not yet been CI-verified. No Redmi installation, split-screen, WhatsApp Messenger/Business recording, or target-device codec matrix has been completed.
