@@ -70,6 +70,7 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Delete").assertIsDisplayed()
         } finally {
             repository.delete(imported)
+            runCatching { repository.deleteCategory("Sales") }
         }
     }
 }
