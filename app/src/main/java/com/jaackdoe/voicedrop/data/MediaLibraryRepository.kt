@@ -131,7 +131,7 @@ class MediaLibraryRepository(context: Context) {
         require(normalized != "Uncategorized") { "That name is reserved." }
         if (oldName == normalized) return
         val current = items()
-        require(current.none { it.category == normalized }) {
+        require(current.none { it.category.equals(normalized, ignoreCase = true) }) {
             "A category with that name already exists."
         }
         save(current.map { if (it.category == oldName) it.copy(category = normalized) else it })
