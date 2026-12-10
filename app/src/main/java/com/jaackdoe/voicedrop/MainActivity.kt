@@ -375,9 +375,15 @@ fun VoiceDropApp() {
                                             renameFrom = null
                                             categoryDialogOpen = true
                                         } else {
-                                            repository.assignCategory(item, category)
-                                            library = repository.items()
-                                            message = "Category updated."
+                                            runCatching { repository.assignCategory(item, category) }
+                                                .onSuccess {
+                                                    library = repository.items()
+                                                    categoryFilter = repository.categories().firstOrNull {
+                                                        it.equals(category.trim(), ignoreCase = true)
+                                                    } ?: "All"
+                                                    message = "Category updated."
+                                                }
+                                                .onFailure { message = it.message ?: "Could not assign category." }
                                         }
                                     }) { Text("Set category") }
                                     Button(onClick = {
@@ -519,7 +525,7 @@ fun VoiceDropApp() {
                             managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(name, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
+                                    TextButton(onClick = { createCategoryMode = false; renameFrom = name; renameTo = name }) { Text("Rename") }
                                     TextButton(onClick = {
                                         runCatching { repository.deleteCategory(name) }
                                             .onSuccess {
