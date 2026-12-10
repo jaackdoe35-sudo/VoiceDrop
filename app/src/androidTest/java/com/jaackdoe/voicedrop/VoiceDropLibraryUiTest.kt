@@ -1,6 +1,7 @@
 package com.jaackdoe.voicedrop
 
 import android.net.Uri
+import androidx.activity.compose.setContent
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
@@ -42,7 +43,7 @@ class VoiceDropLibraryUiTest {
         try {
             // Run the real library screen without a live media-session binding.
             // Playback service lifecycle is covered by separate instrumentation tests.
-            composeRule.setContent {
+            composeRule.activity.setContent {
                 VoiceDropTheme {
                     VoiceDropApp(connectPlaybackController = false)
                 }
