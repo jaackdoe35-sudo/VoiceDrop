@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.TrackGroup
@@ -100,3 +101,9 @@ internal fun audioTrackSelectionParameters(
 internal fun hasPlayableAudioTrack(tracks: Tracks): Boolean = tracks.groups.any { group ->
     group.type == C.TRACK_TYPE_AUDIO && (0 until group.length).any { group.isTrackSupported(it) }
 }
+/** A prepared or ended source without a supported audio track must be rejected. */
+internal fun shouldRejectMediaWithoutPlayableAudio(
+    playbackState: Int,
+    tracks: Tracks
+): Boolean = (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) &&
+    !hasPlayableAudioTrack(tracks)
