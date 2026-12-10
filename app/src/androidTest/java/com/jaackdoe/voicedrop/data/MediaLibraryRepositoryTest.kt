@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 
 @RunWith(AndroidJUnit4::class)
@@ -141,6 +142,38 @@ class MediaLibraryRepositoryTest {
         assertTrue(File(context.filesDir, "library").listFiles().orEmpty().none {
             it.name.endsWith(".wav") && it.length() == 0L
         })
+    }
+
+    @Test
+    fun corruptLibraryIndexIsNotSilentlyOverwrittenByImport() {
+        val preferences = context.getSharedPreferences("media_library", 0)
+        val original = preferences.getString("items", null)
+        val corrupt = "{not-valid-json"
+        preferences.edit().putString("items", corrupt).commit()
+        val repository = MediaLibraryRepository(context)
+        try {
+            var readRejected = false
+            try {
+                repository.items()
+            } catch (_: IOException) {
+                readRejected = true
+            }
+            assertTrue("Corrupt index should be surfaced instead of treated as an empty library", readRejected)
+
+            val uri = createFixture("preserve-index.mp3", "audio/mpeg", byteArrayOf(1, 2, 3))
+            var importRejected = false
+            try {
+                repository.import(uri)
+            } catch (_: IOException) {
+                importRejected = true
+            }
+            assertTrue("Import must not overwrite an unreadable index", importRejected)
+            assertEquals(corrupt, preferences.getString("items", null))
+        } finally {
+            val editor = preferences.edit()
+            if (original == null) editor.remove("items") else editor.putString("items", original)
+            editor.commit()
+        }
     }
 
     @Test
