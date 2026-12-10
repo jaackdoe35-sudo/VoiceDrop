@@ -6,6 +6,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.Tracks
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -87,4 +88,9 @@ internal fun audioTrackSelectionParameters(
     return parameters.buildUpon()
         .setOverrideForType(TrackSelectionOverride(group, listOf(trackIndex)))
         .build()
+}
+
+/** True only when the current timeline exposes at least one supported audio track. */
+internal fun hasPlayableAudioTrack(tracks: Tracks): Boolean = tracks.groups.any { group ->
+    group.type == C.TRACK_TYPE_AUDIO && (0 until group.length).any { group.isTrackSupported(it) }
 }
