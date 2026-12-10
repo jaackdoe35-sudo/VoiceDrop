@@ -5,7 +5,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import android.content.Context
-import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.AudioTrackOption
 import com.jaackdoe.voicedrop.audioTrackOptionsFrom
@@ -298,11 +297,10 @@ class AudioOnlyPlayerTest {
         targetContext: Context,
         assetPath: String
     ): File {
-        val encoded = assetContext.assets.open("$assetPath.b64").bufferedReader().use { reader ->
-            reader.readText().filterNot(Char::isWhitespace)
-        }
         val file = File(targetContext.cacheDir, assetPath.substringAfterLast('/'))
-        file.writeBytes(Base64.decode(encoded, Base64.DEFAULT))
+        assetContext.assets.open(assetPath).use { source ->
+            file.outputStream().use { destination -> source.copyTo(destination) }
+        }
         return file
     }
 
