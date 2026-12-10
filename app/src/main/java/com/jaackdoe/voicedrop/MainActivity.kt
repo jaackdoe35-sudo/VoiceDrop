@@ -94,7 +94,8 @@ fun VoiceDropApp() {
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
 
-    var library by remember { mutableStateOf(repository.items()) }
+    var library by remember { mutableStateOf(emptyList<MediaItem>()) }
+    var isLibraryLoading by remember { mutableStateOf(true) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -116,6 +117,13 @@ fun VoiceDropApp() {
     var renameTo by remember { mutableStateOf("") }
     var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(repository) {
+        val result = withContext(Dispatchers.IO) { runCatching { repository.items() } }
+        result.onSuccess { library = it }
+            .onFailure { message = it.message ?: "Could not load the media library." }
+        isLibraryLoading = false
+    }
 
     fun performLibraryMutation(
         successMessage: String?,
@@ -325,7 +333,9 @@ fun VoiceDropApp() {
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Import audio or video") }
 
-            if (library.isEmpty()) {
+            if (isLibraryLoading) {
+                Text("Loading your library…", style = MaterialTheme.typography.bodyMedium)
+            } else if (library.isEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
