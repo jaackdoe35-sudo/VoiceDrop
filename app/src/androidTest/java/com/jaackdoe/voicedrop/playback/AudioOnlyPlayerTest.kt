@@ -120,6 +120,8 @@ class AudioOnlyPlayerTest {
                 wrapper.stop()
                 assertEquals(Player.STATE_IDLE, player.playbackState)
                 assertEquals(0, player.mediaItemCount)
+                assertFalse("Stop must clear the pending play request", player.playWhenReady)
+                assertEquals(null, player.currentMediaItem)
             }
         } finally {
             instrumentation.runOnMainSync { audioOnly.getAndSet(null)?.release() }
