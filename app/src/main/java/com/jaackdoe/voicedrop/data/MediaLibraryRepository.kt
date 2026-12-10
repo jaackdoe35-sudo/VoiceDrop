@@ -11,7 +11,10 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
-class MediaLibraryRepository(context: Context) {
+class MediaLibraryRepository(
+    context: Context,
+    private val deleteStoredFile: (File) -> Boolean = { it.delete() }
+) {
     private val app = context.applicationContext
     private val dir = File(app.filesDir, "library").apply {
         if (!exists() && !mkdirs()) throw IOException("Cannot create the media library.")
@@ -219,7 +222,7 @@ class MediaLibraryRepository(context: Context) {
         // Commit the index change first. If the file cannot be removed, restore
         // the previous index so a failed deletion does not silently lose the item.
         save(current.filterNot { it.id == existing.id })
-        if (file.exists() && !file.delete()) {
+        if (file.exists() && !deleteStoredFile(file)) {
             try {
                 save(current)
             } catch (restoreError: Exception) {
