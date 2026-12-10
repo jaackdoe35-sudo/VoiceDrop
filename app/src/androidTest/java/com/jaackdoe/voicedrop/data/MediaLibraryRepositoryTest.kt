@@ -212,30 +212,28 @@ class MediaLibraryRepositoryTest {
 
     @Test
     fun failedFileDeletionRestoresTheOriginalLibraryEntry() {
-        val preferences = context.getSharedPreferences("media_library", 0)
         val repository = MediaLibraryRepository(context)
         val imported = repository.import(
             createFixture("rollback.wav", "audio/wav", byteArrayOf(1, 2, 3, 4))
         )
-        val storedPath = repository.fileFor(imported)
-        assertTrue(storedPath.delete())
-        assertTrue(storedPath.mkdirs())
-        File(storedPath, "prevent-delete").writeText("keep directory non-empty")
+        val storedFile = repository.fileFor(imported)
+        val failingRepository = MediaLibraryRepository(context) { false }
 
         var failed = false
         try {
-            repository.delete(imported)
+            failingRepository.delete(imported)
         } catch (_: java.io.IOException) {
             failed = true
         }
 
-        assertTrue("A non-empty directory must make deletion fail", failed)
-        val savedIndex = preferences.getString("items", "[]").orEmpty()
-        assertTrue(
-            "The entry must be restored to the saved index after a failed file deletion",
-            savedIndex.contains(imported.id)
+        assertTrue("A failed file deletion must be reported", failed)
+        assertTrue("The stored file must still exist", storedFile.isFile)
+        assertEquals(
+            "The original library entry must be restored after the delete failure",
+            imported,
+            MediaLibraryRepository(context).items().single { it.id == imported.id }
         )
-        storedPath.deleteRecursively()
+        repository.delete(imported)
     }
 
     private fun createPcmWave(durationMs: Int): ByteArray {
