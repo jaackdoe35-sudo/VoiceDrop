@@ -11,10 +11,16 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
-class MediaLibraryRepository(
-    context: Context,
-    private val deleteStoredFile: (File) -> Boolean = { it.delete() }
-) {
+class MediaLibraryRepository(context: Context) {
+    private var deleteStoredFile: (File) -> Boolean = { it.delete() }
+
+    internal constructor(
+        context: Context,
+        deleteStoredFile: (File) -> Boolean
+    ) : this(context) {
+        this.deleteStoredFile = deleteStoredFile
+    }
+
     private val app = context.applicationContext
     private val dir = File(app.filesDir, "library").apply {
         if (!exists() && !mkdirs()) throw IOException("Cannot create the media library.")
