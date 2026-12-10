@@ -127,7 +127,7 @@ fun VoiceDropApp() {
     suspend fun refreshLibraryState() {
         val requestVersion = ++refreshVersion
         val snapshot = withContext(Dispatchers.IO) {
-            repository.items() to repository.categories()
+            repository.snapshot()
         }
         // A slow earlier read must not overwrite a newer import or mutation refresh.
         if (requestVersion == refreshVersion) {
