@@ -163,7 +163,7 @@ class AudioOnlyPlayerTest {
             }
 
             assertTrue("Two supported audio tracks were not exposed", ready.await(15, TimeUnit.SECONDS))
-            assertTrue("Decoder failed: \${failure.get()?.errorCodeName}", failure.get() == null)
+            assertTrue("Decoder failed: ${failure.get()?.errorCodeName}", failure.get() == null)
             val tracks = checkNotNull(observed.get())
             val choices = options.get()
             assertEquals("Expected two separately selectable audio groups", 2, choices.size)
@@ -227,7 +227,7 @@ class AudioOnlyPlayerTest {
             }
 
             assertTrue("Video-only fixture did not reach a prepared/error state", ready.await(15, TimeUnit.SECONDS))
-            assertTrue("Video-only fixture unexpectedly failed to parse: \${failure.get()?.errorCodeName}", failure.get() == null)
+            assertTrue("Video-only fixture unexpectedly failed to parse: ${failure.get()?.errorCodeName}", failure.get() == null)
             val tracks = checkNotNull(observed.get())
             assertTrue("Fixture should expose a video track group", tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO })
             assertTrue("Fixture must not expose audio choices", audioTrackOptionsFrom(tracks).isEmpty())
