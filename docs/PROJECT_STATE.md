@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
-**Latest implementation commit:** `4f44ef6b92757b7c4875dd28ed6a86112ad46ef1`  
+**Latest implementation commit:** `d6aef1dddec0b6c309bc8a72377bf70cddd39889`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -23,7 +23,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - Search, recent/title/duration sorting, favourites, category filtering, assignment, rename and delete.
 - Category deletion reassigns items to Uncategorized; case-insensitive duplicates rejected.
 - SHA-256 calculation for stored media.
-- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases. The repository enforces this budget incrementally, even when providers omit or under-report file size.
+- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases; instrumentation test source covers unknown and underreported provider sizes. The repository enforces this budget incrementally, even when providers omit or under-report file size.
 
 ### Playback
 - Media3 ExoPlayer; video tracks disabled; no video surface.
@@ -31,7 +31,9 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - MediaSessionService + MediaController; greeting ID/title metadata; notification tap opens VoiceDrop; task removal explicitly stops playback.
 - Audio focus, noisy-route pause, local wake mode and foreground media playback service.
 - Play, pause, resume, stop, seek, volume and progress state.
+- Library mutations and refreshes run on IO rather than blocking the Compose main thread.
 - Bottom player actions now load the selected greeting rather than accidentally resuming a different active item; deleting the active media item checks the session media ID.
+- Unit-test source covers selected-vs-current playback target decisions.
 - Controller connection tied to Activity STARTED/STOPPED lifecycle, using the Compose view-tree lifecycle owner; missing lifecycle ownership is surfaced as an error.
 - Reconnection restores selected greeting, playback state, position, duration, volume and available audio-track options.
 - Stop/delete/no-audio/replay state handling.
@@ -69,6 +71,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - `MainActivity.kt`: experimental speech-clarity control and user-facing limitation text.
 - `SpeechClarityAudioProcessorTest.kt`: test source for exact bypass, low-frequency attenuation, presence-band lift and peak limiting.
 - `AudioTrackSelectionPolicyTest.kt`: test source for requested track override, invalid index, and empty track list.
+- `SelectedPlaybackTargetTest.kt`: test source for loading a newly selected greeting and restarting idle/ended items.
 - `SpeechClaritySettingsTest.kt`: instrumentation-test source for default-off and persisted preset preference.
 - Library UI instrumentation source now covers search, sorting, favourites, category rename and category deletion.
 
