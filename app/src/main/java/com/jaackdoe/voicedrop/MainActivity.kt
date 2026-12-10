@@ -94,12 +94,12 @@ fun VoiceDropApp() {
     val compactLayout = configuration.screenWidthDp < 420
     val compactHeight = configuration.screenHeightDp < 620
     val repository = remember(context) { MediaLibraryRepository(context) }
-    val latestLibrary = rememberUpdatedState(library)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
 
     var library by remember { mutableStateOf(emptyList<MediaItem>()) }
+    val latestLibrary = rememberUpdatedState(library)
     var isLibraryLoading by remember { mutableStateOf(true) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
