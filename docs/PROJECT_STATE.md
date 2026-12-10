@@ -3,15 +3,13 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
-**Latest implementation commit:** `352b3825abca4f3207675ba621de6b1249a31e19`  
+**Latest verified implementation commit:** `a764cbd756bca4830205fe7e85f489b71a76d0f6`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
 ## Executive status
 
-VoiceDrop remains in implementation. **Do not begin physical-device or WhatsApp acceptance testing yet.** The current branch contains source changes for Phases 4–9 and now includes an optional Phase 7 speech-clarity preset. Test source has been added, but tests are intentionally not being executed until the implementation phases are complete.
-
-Run #62 at commit `d6f738b` is an older successful CI baseline. It does not verify the current implementation.
+VoiceDrop remains in implementation. **Do not begin physical-device or WhatsApp acceptance testing yet.** The current branch contains source changes for Phases 4–9 and now includes an optional Phase 7 speech-clarity preset. Automated verification is now available on the current implementation: Run #166 passed on commit `a764cbd756bca4830205fe7e85f489b71a76d0f6`. This is an API 36 emulator/CI result only. Physical-device and WhatsApp acceptance remain deferred until implementation phases are complete.
 
 ## Implemented source
 
@@ -54,17 +52,17 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 |---|---|---|
 | 0 | Repository, documentation, cost controls | Docs established; account billing/quota is owner-side UNKNOWN |
 | 1 | Requirements and traceability | COMPLETE |
-| 2 | Android foundation | Earlier CI baseline passed; Redmi install/launch not done |
-| 3 | CI pipeline | Configured; current implementation branch is not yet verified |
+| 2 | Android foundation | Debug APK assembles in Run #166; Redmi install/launch deferred |
+| 3 | CI pipeline | PASS in Run #166 on current verified commit `a764cbd` |
 | 4 | Media source/type detection | Implemented in source; target decoder matrix remains deferred |
-| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; test source added, not run |
+| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; automated coverage passes in Run #166; device-specific acceptance deferred |
 | 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
 | 7 | Speech clarity | Optional EQ source and unit-test source added; OFF by default; no measured A/B result |
-| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; test source added, not run |
-| 9 | Split-screen workflow | Compact/resizable UI and library controls implemented; UI test source added, not run; manual WhatsApp acceptance deferred |
-| 10 | Reliability and format regression | Regression matrix and automated test source prepared; execution deferred until implementation is complete |
+| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; service connection/reconnection tests pass in Run #166; focus/notification/process lifecycle acceptance remains |
+| 9 | Split-screen workflow | Compact/resizable UI and library controls implemented; compact UI and library UI tests pass in Run #166; manual WhatsApp acceptance deferred |
+| 10 | Reliability and format regression | 30 API 36 instrumentation tests and JVM tests pass in Run #166; device format/lifecycle/quality regression remains deferred |
 | 11 | Optional floating playback control | Not started; optional, not a core dependency |
-| 12 | Final packaging and handover | CI artifact path exists; final package deferred until implementation and verification gates are complete |
+| 12 | Final packaging and handover | debug APK artifact produced by Run #166; final handover waits for remaining implementation and device acceptance |
 
 ## Recent Phase 7 additions
 
@@ -82,25 +80,28 @@ The preset is not claimed to improve WhatsApp recordings. It does not denoise, r
 
 ## CI and test boundary
 
-- Run #62: https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48437991166
-- Commit: `d6f738ba1af8558131ed19ec34a8f47db03fd607`
-- Result: SUCCESS on that older commit only.
-- JVM tests, API 36 emulator instrumentation, WAV decoding, audio-only track policy and merged-manifest permission gate passed at that checkpoint.
-- Current implementation and newly added test source are NOT VERIFIED.
-- No device or WhatsApp acceptance tests have been run.
+- Current verified run: [Run #166](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48532544207).
+- Verified commit: `a764cbd756bca4830205fe7e85f489b71a76d0f6` on `phase7-speech-clarity`.
+- Result: SUCCESS.
+- JVM unit tests: SUCCESS.
+- API 36 emulator instrumentation: 30 tests, 0 failures, 0 errors, 0 skipped.
+- Debug APK assembly: SUCCESS; artifact `voicedrop-debug-apk`, ID `16399079230`, expires 2026-12-17.
+- Merged-manifest permission allowlist: PASS. Allowed set includes foreground media playback, wake lock, and Media3 connectivity-state permission; no INTERNET or RECORD_AUDIO.
+- Verification report artifact: ID `16399084397`, expires 2026-12-17.
+- No Redmi device or WhatsApp acceptance test has been run.
 
-The user has directed that implementation phases be completed before testing. Continue code and documentation work without treating the older CI result as current verification. When all implementation phases are ready, execute the planned automated and device acceptance stages in sequence.
+Automated CI may be used to verify source changes. The user's phone must remain out of the test loop until implementation phases are complete.
 
 ## Remaining implementation work
 
-1. Complete Phase 8 verification: focus loss/gain, interruptions, noisy routes, notification controls, task removal and process recreation.
-2. Complete Phase 9 responsive split-screen controls and UI state behavior, including compact window variants.
-3. Finish Phase 4/5 media error handling and metadata edge cases, including videos with multiple or no usable audio tracks.
-4. Finish Phase 6 track-selection state and player/service ownership edge cases.
-5. Complete Phase 7 settings UX and DSP test source; do not claim improvement without later A/B evidence.
-6. Prepare Phase 10 regression cases for supported formats, file sizes, service lifecycle, and data integrity.
-7. Decide whether Phase 11 optional overlay is worth implementing. Split-screen must remain the primary workflow.
-8. Complete final packaging and handover only after earlier implementation gates are complete.
+1. Complete source-level lifecycle coverage for audio-focus loss/gain, interruptions, noisy routes, notification actions, task removal, and process recreation where these can be tested deterministically without a physical device.
+2. Close remaining compact-layout and library state edge cases; current 360 × 540 dp compact UI and library controls pass emulator coverage.
+3. Expand source-level negative media coverage where feasible; corrupt media and valid video-only/no-audio sources are already covered in Run #166.
+4. Keep audio-track selection and playback-service ownership regression covered; current selection and service connection/reconnection tests pass.
+5. Keep speech EQ OFF by default. Do not claim benefit until controlled A/B recordings can be collected after implementation is complete.
+6. Preserve the device-specific format, focus/interruption, split-screen and WhatsApp regression matrix for later acceptance.
+7. Phase 11 overlay remains optional and is not a blocker; split-screen is the primary workflow.
+8. Final packaging/handover remains pending until source implementation and all automated gates are complete, followed by the user's later device acceptance.
 
 ## VERIFIED / UNVERIFIED / UNKNOWN
 
@@ -111,10 +112,9 @@ The user has directed that implementation phases be completed before testing. Co
 - Speech clarity defaults OFF in source; imported media is not rewritten by the playback processor.
 
 ### UNVERIFIED
-- Current branch compilation and all tests.
+- Behavior on the target Redmi device and all physical-device acceptance.
 - Actual device decoder/codec compatibility.
-- Large-file/provider edge cases and metadata extraction reliability.
-- Multi-audio-track selection correctness.
+- Large-file/provider edge cases beyond the current synthetic unknown/underreported-size coverage.
 - Audio focus, noisy-route, notification, screen-off and process-recreation behavior on Android 16/HyperOS.
 - Speech EQ's audible effect and WhatsApp capture benefit.
 - Narrow split-screen behavior on the target device.
@@ -135,7 +135,7 @@ The user has directed that implementation phases be completed before testing. Co
 
 ## Resume checkpoint
 
-**Current phase:** source implementation is in place for Phases 4–9; Phase 10 test coverage is being prepared. Device acceptance remains deferred.  
+**Current phase:** implementation completion for Phases 4–10; Run #166 verified the current code on API 36 emulator.  
 **Current branch:** `phase7-speech-clarity`.  
-**Current feature:** optional speech EQ source added, default OFF; test source added but not run.  
-**Do not begin device/WhatsApp acceptance until implementation phases are complete.**
+**Latest verified commit:** `a764cbd756bca4830205fe7e85f489b71a76d0f6`.  
+**Next:** close remaining source-level lifecycle gaps and keep device/WhatsApp/A-B acceptance deferred until implementation is complete. The PR must remain OPEN and DRAFT.
