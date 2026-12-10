@@ -110,4 +110,53 @@ class VoiceDropPlaybackServiceTest {
         }
     }
 
+
+    @Test
+    fun controllerReconnectRestoresCurrentSessionItem() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val firstFuture = MediaController.Builder(context, token).buildAsync()
+        val firstConnected = CountDownLatch(1)
+
+        try {
+            firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
+            assertTrue("First controller did not connect", firstConnected.await(10, TimeUnit.SECONDS))
+            val firstController = firstFuture.get()
+            instrumentation.runOnMainSync {
+                firstController.setMediaItem(
+                    PlayerMediaItem.Builder()
+                        .setMediaId("reconnect-greeting")
+                        .setUri(Uri.parse("file:///voice-drop-test/reconnect.wav"))
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle("Reconnect greeting").build())
+                        .build()
+                )
+                firstController.prepare()
+            }
+            instrumentation.waitForIdleSync()
+            instrumentation.runOnMainSync {
+                assertEquals("reconnect-greeting", firstController.currentMediaItem?.mediaId)
+            }
+        } finally {
+            instrumentation.runOnMainSync { MediaController.releaseFuture(firstFuture) }
+        }
+
+        val secondFuture = MediaController.Builder(context, token).buildAsync()
+        val secondConnected = CountDownLatch(1)
+        try {
+            secondFuture.addListener({ secondConnected.countDown() }, Executor { it.run() })
+            assertTrue("Second controller did not reconnect", secondConnected.await(10, TimeUnit.SECONDS))
+            val secondController = secondFuture.get()
+            instrumentation.runOnMainSync {
+                assertEquals("reconnect-greeting", secondController.currentMediaItem?.mediaId)
+                assertEquals(
+                    "Reconnect greeting",
+                    secondController.currentMediaItem?.mediaMetadata?.title.toString()
+                )
+            }
+        } finally {
+            instrumentation.runOnMainSync { MediaController.releaseFuture(secondFuture) }
+        }
+    }
+
 }
