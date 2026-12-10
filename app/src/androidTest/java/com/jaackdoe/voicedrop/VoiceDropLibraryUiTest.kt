@@ -3,6 +3,8 @@ package com.jaackdoe.voicedrop
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -42,12 +44,27 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
+            composeRule.onNodeWithText("☆").performClick()
+            composeRule.onNodeWithText("★").assertIsDisplayed()
+            composeRule.onNodeWithText("☆ Favorites").performClick()
+            composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
+            composeRule.onNodeWithText("★ Favorites on").performClick()
+            composeRule.onNodeWithText("Sort: recent").performClick()
+            composeRule.onNodeWithText("Title").performClick()
+            composeRule.onNodeWithText("Sort: title").assertIsDisplayed()
             composeRule.onNodeWithText("Category name").performTextInput("Sales")
             composeRule.onNodeWithText("Set category").performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText("Rename").assertIsDisplayed()
             composeRule.onNodeWithText("Delete").assertIsDisplayed()
+            composeRule.onNodeWithText("Rename").performClick()
+            composeRule.onNodeWithText("New category name").performTextClearance()
+            composeRule.onNodeWithText("New category name").performTextInput("Announcements")
+            composeRule.onNodeWithText("Apply rename").performClick()
+            composeRule.onNodeWithText("Announcements").assertIsDisplayed()
+            composeRule.onNodeWithText("Delete").performClick()
+            composeRule.onAllNodesWithText("Announcements").assertCountEquals(0)
         } finally {
             repository.delete(imported)
         }
