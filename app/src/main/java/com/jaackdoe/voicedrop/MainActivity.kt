@@ -196,6 +196,7 @@ fun VoiceDropApp() {
 
     val selected = library.firstOrNull { it.id == selectedId }
     val categories = library.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+    val managedCategories = categories.filter { it != "Uncategorized" }
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
             item.fileName.contains(searchQuery, ignoreCase = true)
@@ -431,8 +432,8 @@ fun VoiceDropApp() {
                     title = { Text("Manage categories") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (categories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
-                            categories.forEach { name ->
+                            if (managedCategories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
+                            managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(name, modifier = Modifier.weight(1f))
                                     TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
