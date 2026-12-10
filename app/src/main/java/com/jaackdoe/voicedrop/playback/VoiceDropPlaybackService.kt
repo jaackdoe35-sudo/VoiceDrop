@@ -21,8 +21,8 @@ class VoiceDropPlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
-        mediaSession.release()
         audioOnlyPlayer.release()
+        mediaSession.release()
         super.onDestroy()
     }
 }
