@@ -287,6 +287,13 @@ fun VoiceDropApp() {
         }
     }
 
+    // Reconcile the session's current media item after either side becomes ready.
+    // The controller can reconnect before the asynchronous library load completes.
+    LaunchedEffect(controller, library) {
+        val mediaId = controller?.currentMediaItem?.mediaId ?: return@LaunchedEffect
+        library.firstOrNull { it.id == mediaId }?.let { selectedId = it.id }
+    }
+
     LaunchedEffect(controller) {
         while (controller != null) {
             val activeController = controller ?: break
