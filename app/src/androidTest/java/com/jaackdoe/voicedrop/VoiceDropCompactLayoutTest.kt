@@ -35,7 +35,7 @@ class VoiceDropCompactLayoutTest {
         composeRule.onAllNodesWithText("Playback connection: Playback lifecycle unavailable.").assertCountEquals(0)
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
-        composeRule.onNodeWithText("Play / resume").assertIsDisplayed()
+        composeRule.onNodeWithText("Play selected").assertIsDisplayed()
         composeRule.onNodeWithText("Experimental speech EQ").assertIsDisplayed()
         composeRule.onAllNodesWithText("Your greeting library").assertCountEquals(0)
     }
