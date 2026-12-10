@@ -32,6 +32,9 @@ VoiceDrop is an offline Android audio player for prerecorded greetings. WhatsApp
 | FR-018 | App does not request microphone, contacts, SMS, accessibility, notification-listener, or broad storage permissions. | MUST | Merged manifest and runtime permission audit |
 | FR-019 | User can remove an imported greeting from the library and its app-private copy. | MUST | Delete and persistence test |
 | FR-020 | User can see the currently selected greeting and playback state clearly. | MUST | UI state test |
+| FR-021 | User can optionally enable a speech-oriented playback preset; it is OFF by default and does not alter imported files. | SHOULD | DSP unit coverage and later controlled A/B recording comparison |
+| FR-022 | Media with no supported audio track produces a clear message and does not remain silently playing. | MUST | No-audio/unsupported-track case |
+| FR-023 | User can search, sort, and filter the local greeting library. | SHOULD | UI state and persistence coverage |
 
 ## 3. Non-functional requirements
 
@@ -86,7 +89,8 @@ Recheck versions before final regression because they may change.
 - App-private storage for imported copies.
 - Evaluate AndroidX Media3 for playback.
 - No `RECORD_AUDIO` permission.
-- Add foreground playback service only if tests show it is required.
+- Use AndroidX Media3 MediaSessionService for background playback and platform media controls; validate lifecycle behavior before acceptance.
+- Speech-clarity processing is optional, disabled by default, and must not modify imported source files.
 - Overlay is optional and must not block split-screen fallback.
 - Use standard GitHub-hosted Ubuntu runners only; short artifact retention (target 7 days); no larger runners or paid services.
 
@@ -116,6 +120,9 @@ Every MUST requirement maps to at least one planned test or documented review. P
 | FR-018 | T-002 and merged-manifest review |
 | FR-019 | T-008 |
 | FR-020 | T-009, T-024 |
+| FR-021 | T-026, T-027 |
+| FR-022 | T-013 |
+| FR-023 | T-019 and library UI coverage |
 | NFR-001 | T-003 and workflow configuration review |
 | NFR-002 | T-021 |
 | NFR-003 | T-002, T-021 and permission/dependency review |
