@@ -88,7 +88,9 @@ class MediaLibraryRepository(context: Context) {
         val target = File(dir, stored)
         val temporary = File(dir, ".$id.importing")
         val reserveBytes = 16L * 1024L * 1024L
-        if (declaredSize > 0L && declaredSize > (dir.usableSpace - reserveBytes).coerceAtLeast(0L)) {
+        if (declaredSize > 0L &&
+            !canCopyBytesWithinReserve(dir.usableSpace, reserveBytes, declaredSize)
+        ) {
             throw IOException("Not enough free storage to import this file.")
         }
 
@@ -104,9 +106,7 @@ class MediaLibraryRepository(context: Context) {
 
                         // Provider size metadata can be missing or inaccurate. Recheck
                         // usable space as bytes arrive so the reserve is protected.
-                        val remainingSafeBytes = (dir.usableSpace - reserveBytes)
-                            .coerceAtLeast(0L)
-                        if (count.toLong() > remainingSafeBytes) {
+                        if (!canCopyBytesWithinReserve(dir.usableSpace, reserveBytes, count.toLong())) {
                             throw IOException("Import stopped to preserve free device storage.")
                         }
 
