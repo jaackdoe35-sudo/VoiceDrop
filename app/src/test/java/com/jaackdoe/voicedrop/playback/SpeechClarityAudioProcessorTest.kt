@@ -42,6 +42,25 @@ class SpeechClarityAudioProcessorTest {
     }
 
     @Test
+    fun enabledFloatPresetKeepsNonFiniteAndHotSamplesBounded() {
+        val source = floatArrayOf(Float.NaN, Float.POSITIVE_INFINITY, 0.99f, -0.99f, 0.25f)
+        val processor = SpeechClarityAudioProcessor { true }
+        processor.configure(AudioProcessor.AudioFormat(8_000, 1, C.ENCODING_PCM_FLOAT))
+        processor.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val input = ByteBuffer.allocateDirect(source.size * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        source.forEach { input.putFloat(it) }
+        input.flip()
+
+        processor.queueInput(input)
+        val output = processor.output.order(ByteOrder.nativeOrder())
+        val actual = FloatArray(output.remaining() / Float.SIZE_BYTES) { output.float }
+        processor.reset()
+
+        assertTrue("Enabled float output must be finite", actual.all { it.isFinite() })
+        assertTrue("Enabled float output must remain in normalized range", actual.all { it in -1f..1f })
+    }
+
+    @Test
     fun enabledPresetReducesLowRumbleAndLiftsSpeechPresence() {
         val lowTone = sineWave(frequencyHz = 100.0, amplitude = 0.08f)
         val presenceTone = sineWave(frequencyHz = 2600.0, amplitude = 0.08f)
