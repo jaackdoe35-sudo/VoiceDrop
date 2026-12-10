@@ -1,10 +1,12 @@
 package com.jaackdoe.voicedrop.playback
 
 import android.content.Intent
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +15,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.PI
 import kotlin.math.sin
@@ -24,84 +28,89 @@ import kotlin.math.sin
 @RunWith(AndroidJUnit4::class)
 class AudioInterruptionIntegrationTest {
     @Test
-    fun secondPlayerTakesFocusAndFirstPlayerResumesWhenFocusReturns() {
+    fun transientAudioFocusLossSuppressesPlaybackAndGainResumesIt() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val file = createWave(context.cacheDir, "audio-focus-transition.wav", durationMs = 8_000)
-        val first = AtomicReference<AudioOnlyPlayer?>()
-        val second = AtomicReference<AudioOnlyPlayer?>()
+        val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val firstStarted = CountDownLatch(1)
         val focusLost = CountDownLatch(1)
         val focusRegained = CountDownLatch(1)
-        val failure = AtomicReference<String?>()
+        val resumed = CountDownLatch(1)
+        val focusWasLost = AtomicBoolean(false)
+        val focusResult = AtomicInteger(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        val focusManager = context.getSystemService(AudioManager::class.java)
+        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setOnAudioFocusChangeListener { }
+            .build()
 
         try {
             instrumentation.runOnMainSync {
                 val player = AudioOnlyPlayer(context)
-                first.set(player)
+                wrapper.set(player)
                 player.player.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) firstStarted.countDown()
+                        if (isPlaying && !focusWasLost.get()) firstStarted.countDown()
+                        if (isPlaying && focusWasLost.get()) resumed.countDown()
                     }
 
                     override fun onPlaybackSuppressionReasonChanged(reason: Int) {
-                        when (reason) {
-                            Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS ->
-                                focusLost.countDown()
-                            Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
-                                if (focusLost.count == 0L) focusRegained.countDown()
-                            }
+                        if (reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                            focusWasLost.set(true)
+                            focusLost.countDown()
+                        } else if (
+                            reason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                            focusWasLost.get()
+                        ) {
+                            focusRegained.countDown()
                         }
                     }
-
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        failure.set(error.errorCodeName)
-                    }
                 })
                 player.play(file)
             }
 
-            assertTrue("First player did not begin playback", firstStarted.await(10, TimeUnit.SECONDS))
-            assertTrue("First player failed: ${failure.get()}", failure.get() == null)
+            assertTrue("Player did not begin playback", firstStarted.await(10, TimeUnit.SECONDS))
 
-            val secondStarted = CountDownLatch(1)
             instrumentation.runOnMainSync {
-                val player = AudioOnlyPlayer(context)
-                second.set(player)
-                player.player.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) secondStarted.countDown()
-                    }
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        failure.set(error.errorCodeName)
-                    }
-                })
-                player.play(file)
+                focusResult.set(focusManager.requestAudioFocus(focusRequest))
             }
-
-            assertTrue("Second player did not begin playback", secondStarted.await(10, TimeUnit.SECONDS))
-            assertTrue("Second player failed: ${failure.get()}", failure.get() == null)
+            assertEquals(
+                "Transient interruption did not obtain audio focus",
+                AudioManager.AUDIOFOCUS_REQUEST_GRANTED,
+                focusResult.get()
+            )
             assertTrue(
-                "Starting a second media player did not trigger transient audio-focus loss",
+                "Transient audio-focus loss did not suppress playback",
                 focusLost.await(5, TimeUnit.SECONDS)
             )
 
             instrumentation.runOnMainSync {
-                second.getAndSet(null)?.release()
+                focusManager.abandonAudioFocusRequest(focusRequest)
             }
-
             assertTrue(
-                "First player did not receive audio-focus gain after the second player released focus",
+                "Player did not leave transient suppression after focus gain",
                 focusRegained.await(5, TimeUnit.SECONDS)
             )
+            assertTrue(
+                "Player did not resume after transient focus was abandoned",
+                resumed.await(5, TimeUnit.SECONDS)
+            )
             instrumentation.runOnMainSync {
-                assertTrue("First player did not resume after audio-focus gain", first.get()?.player?.isPlaying == true)
+                assertTrue("Player should be playing after focus gain", wrapper.get()?.player?.isPlaying == true)
             }
         } finally {
-            instrumentation.runOnMainSync {
-                second.getAndSet(null)?.release()
-                first.getAndSet(null)?.release()
+            if (focusResult.get() == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                instrumentation.runOnMainSync {
+                    focusManager.abandonAudioFocusRequest(focusRequest)
+                }
             }
+            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
             file.delete()
         }
     }
@@ -113,8 +122,7 @@ class AudioInterruptionIntegrationTest {
         val file = createWave(context.cacheDir, "noisy-route-transition.wav", durationMs = 8_000)
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val started = CountDownLatch(1)
-        val paused = CountDownLatch(1)
-        val failure = AtomicReference<String?>()
+        val pausedForNoisyRoute = CountDownLatch(1)
 
         try {
             instrumentation.runOnMainSync {
@@ -122,23 +130,27 @@ class AudioInterruptionIntegrationTest {
                 wrapper.set(player)
                 player.player.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) started.countDown() else if (started.count == 0L) paused.countDown()
+                        if (isPlaying) started.countDown()
                     }
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                        failure.set(error.errorCodeName)
+
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        if (
+                            !playWhenReady &&
+                            reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+                        ) {
+                            pausedForNoisyRoute.countDown()
+                        }
                     }
                 })
                 player.play(file)
             }
 
             assertTrue("Player did not begin playback", started.await(10, TimeUnit.SECONDS))
-            assertTrue("Player failed: ${failure.get()}", failure.get() == null)
-
             context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
 
             assertTrue(
                 "Audio becoming noisy did not pause playback",
-                paused.await(5, TimeUnit.SECONDS)
+                pausedForNoisyRoute.await(5, TimeUnit.SECONDS)
             )
             instrumentation.runOnMainSync {
                 val player = checkNotNull(wrapper.get()).player
