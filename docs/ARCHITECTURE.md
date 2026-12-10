@@ -24,7 +24,7 @@ VoiceDrop is an offline Android audio player for prerecorded greetings. It impor
 
 - Android Storage Access Framework picker accepts audio and video sources.
 - Imported bytes are copied to app-private `filesDir/library`; file and metadata work runs on IO.
-- Known provider-reported size is checked against usable storage with a 16 MiB reserve. Copies use a bounded buffer; partial imports are deleted on failure.
+- Known provider-reported size is checked against usable storage with a 16 MiB reserve. Copying is bounded incrementally against the same budget, including providers that under-report or omit size; partial imports are deleted on failure.
 - Metadata includes MIME type, media kind, duration when readable, file size, and import timestamp.
 - Repository supports list/import/update/delete, SHA-256, category list/rename/delete, favourites, and category assignment.
 - Category deletion moves affected items to Uncategorized; case-insensitive duplicates are rejected.
