@@ -11,7 +11,10 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
-class MediaLibraryRepository(context: Context) {
+class MediaLibraryRepository(
+    context: Context,
+    private val deleteStoredFile: (File) -> Boolean = { file -> file.delete() }
+) {
     private val app = context.applicationContext
     private val dir = File(app.filesDir, "library").apply {
         if (!exists() && !mkdirs()) throw IOException("Cannot create the media library.")
@@ -19,12 +22,27 @@ class MediaLibraryRepository(context: Context) {
     }
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
+    @Synchronized
     fun items(): List<MediaItem> {
-        val json = runCatching { JSONArray(prefs.getString("items", "[]") ?: "[]") }
-            .getOrElse { JSONArray() }
+        val raw = prefs.getString("items", "[]") ?: "[]"
+        val json = try {
+            JSONArray(raw)
+        } catch (error: Exception) {
+            throw IOException(
+                "The saved library index is unreadable. Existing imported files were left untouched.",
+                error
+            )
+        }
         return buildList {
             for (i in 0 until json.length()) {
-                val item = runCatching { json.getJSONObject(i).toItem() }.getOrNull() ?: continue
+                val item = try {
+                    json.getJSONObject(i).toItem()
+                } catch (error: Exception) {
+                    throw IOException(
+                        "Saved library entry ${i + 1} is invalid. No library changes were written.",
+                        error
+                    )
+                }
                 if (fileFor(item).isFile) add(item)
             }
         }
@@ -64,7 +82,8 @@ class MediaLibraryRepository(context: Context) {
         val target = File(dir, stored)
         val temporary = File(dir, ".$id.importing")
         val reserveBytes = 16L * 1024L * 1024L
-        if (declaredSize > 0L && declaredSize > (dir.usableSpace - reserveBytes).coerceAtLeast(0L)) {
+        val availableForImport = (dir.usableSpace - reserveBytes).coerceAtLeast(0L)
+        if (declaredSize > 0L && declaredSize > availableForImport) {
             throw IOException("Not enough free storage to import this file.")
         }
 
@@ -72,12 +91,37 @@ class MediaLibraryRepository(context: Context) {
             val input = resolver.openInputStream(uri)
                 ?: throw IOException("Cannot open the selected file.")
             input.use { source ->
-                temporary.outputStream().buffered(64 * 1024).use { destination ->
+                temporary.outputStream().use { destination -> // Check live free space against bytes written to disk.
                     val buffer = ByteArray(64 * 1024)
+                    var copiedBytes = 0L
                     while (true) {
                         val count = source.read(buffer)
                         if (count < 0) break
+                        if (count == 0) {
+                            val singleByte = source.read()
+                            if (singleByte < 0) break
+                            if (
+                                !isWithinImportBudget(copiedBytes, 1L, availableForImport) ||
+                                !canWriteChunkWhilePreservingReserve(dir.usableSpace, reserveBytes, 1L)
+                            ) {
+                                throw IOException("Not enough free storage to finish importing this file.")
+                            }
+                            destination.write(singleByte)
+                            copiedBytes++
+                            continue
+                        }
+                        if (
+                            !isWithinImportBudget(copiedBytes, count.toLong(), availableForImport) ||
+                            !canWriteChunkWhilePreservingReserve(
+                                dir.usableSpace,
+                                reserveBytes,
+                                count.toLong()
+                            )
+                        ) {
+                            throw IOException("Not enough free storage to finish importing this file.")
+                        }
                         destination.write(buffer, 0, count)
+                        copiedBytes += count
                     }
                     destination.flush()
                 }
@@ -140,11 +184,11 @@ class MediaLibraryRepository(context: Context) {
     @Synchronized
     fun renameCategory(oldName: String, newName: String) {
         val normalized = newName.trim()
-        require(oldName.isNotBlank() && oldName != "Uncategorized") {
+        require(oldName.isNotBlank() && !oldName.equals("Uncategorized", ignoreCase = true)) {
             "Select an existing category."
         }
         require(normalized.isNotBlank()) { "Enter a category name." }
-        require(normalized != "Uncategorized") { "That name is reserved." }
+        require(!normalized.equals("Uncategorized", ignoreCase = true)) { "That name is reserved." }
         val current = items()
         require(current.any { it.category == oldName }) { "Category no longer exists." }
         if (oldName.equals(normalized, ignoreCase = true)) return
@@ -156,7 +200,7 @@ class MediaLibraryRepository(context: Context) {
 
     @Synchronized
     fun deleteCategory(name: String) {
-        require(name.isNotBlank() && name != "Uncategorized") {
+        require(name.isNotBlank() && !name.equals("Uncategorized", ignoreCase = true)) {
             "Select a category that can be deleted."
         }
         val current = items()
@@ -175,14 +219,36 @@ class MediaLibraryRepository(context: Context) {
 
     @Synchronized
     fun delete(item: MediaItem) {
+        val current = items()
         val file = fileFor(item)
-        if (file.exists() && !file.delete()) {
-            throw IOException("Could not remove the imported media file.")
+        save(current.filterNot { it.id == item.id })
+
+        if (file.exists()) {
+            val deletionError = runCatching { deleteStoredFile(file) }.exceptionOrNull()
+            if (file.exists()) {
+                try {
+                    save(current)
+                } catch (rollbackError: Exception) {
+                    throw IOException(
+                        "The library entry was removed, but file cleanup failed and the entry could not be restored.",
+                        rollbackError
+                    )
+                }
+                throw IOException(
+                    "Could not remove the imported media file. The library entry was restored.",
+                    deletionError
+                )
+            }
         }
-        save(items().filterNot { it.id == item.id })
     }
 
-    fun fileFor(item: MediaItem) = File(dir, item.storedName)
+    fun fileFor(item: MediaItem): File {
+        val validStoredName = item.storedName.matches(
+            Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.[a-z0-9]{1,10}")
+        ) && item.storedName.substringBeforeLast('.') == item.id
+        require(validStoredName) { "Saved media entry contains an invalid private filename." }
+        return File(dir, item.storedName)
+    }
 
     fun sha256(item: MediaItem): String {
         val digest = MessageDigest.getInstance("SHA-256")

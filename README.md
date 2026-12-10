@@ -1,297 +1,78 @@
 # VoiceDrop
 
-**Project:** Native Android application  
+**Android application:** offline audio player for prerecorded greetings  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Target device:** Redmi Note 14 4G · Android 16 · HyperOS 3  
-**Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
-**Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
-
-> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** The current source adds richer media metadata, large-file import handling, category management, sorting, audio focus, screen-off playback support, Activity lifecycle-aware MediaController binding, system media metadata, replay/stop-state fixes, and compact split-screen layout. Additional automated tests cover category behavior, player controls, service connection, compact layout, and media type classification. Run #62 passed on an older commit; the current implementation batch has not been compiled or tested. Continue implementation and automated coverage before device/WhatsApp acceptance.
+**Budget:** $0 — standard GitHub-hosted runners only
 
-## 1. Purpose
+> **Current status: implementation in progress. Not ready for device or WhatsApp acceptance.** Core media import, library, audio-only playback, media-session service, responsive UI, and optional speech-clarity processing are implemented in source. Current branch CI Run #166 passed on `a764cbd756bca4830205fe7e85f489b71a76d0f6`: JVM unit tests, 30 API 36 emulator instrumentation tests, debug APK assembly, and the merged-manifest permission gate. Physical-device, codec-matrix, lifecycle-interruption, WhatsApp, and audio A/B acceptance remain outstanding.
 
-VoiceDrop is an offline Android media player for prerecorded customer greetings. It imports audio files and video files from local device storage, but plays **audio only**: when a video is selected, VoiceDrop plays its audio track and never displays the video. The user manually starts and stops a WhatsApp voice-note recording; WhatsApp records the sound through the phone microphone. The user reviews and sends the voice note manually. Imported media remains on the device; there is no server upload.
+## Purpose and operating model
 
-Workflow:
-1. Open the customer chat in WhatsApp Messenger or WhatsApp Business.
-2. Start and lock WhatsApp's voice-note recording using WhatsApp's own controls.
-3. Put WhatsApp and VoiceDrop into Android split-screen (the primary workflow).
-4. Select and play the greeting in VoiceDrop.
-5. Return to WhatsApp, stop the recording, review it, and send it manually.
+VoiceDrop imports local audio and video. Audio files play normally; video files are used only as audio sources, with video tracks disabled and no video surface. WhatsApp independently records sound through its own microphone and controls.
 
-The user reported a manual same-phone playback test that produced a usable voice note, with a slight whoosh in some parts. This is user-reported evidence for the manual setup only. It does not verify VoiceDrop playback, app lifecycle behavior, audio quality, or compatibility after software updates.
+Intended workflow:
+1. Open a chat in WhatsApp Messenger or WhatsApp Business.
+2. Put WhatsApp and VoiceDrop into Android split-screen.
+3. Start and lock WhatsApp's voice-note recording manually.
+4. Play the selected greeting in VoiceDrop.
+5. Stop, review, and send the recording manually in WhatsApp.
 
-## 2. Confirmed requirements
+VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or access WhatsApp's private data. The user's earlier same-phone playback observation is a manual baseline only; it is not an app acceptance result.
 
-- Name: **VoiceDrop**; clean, minimal interface.
-- Multiple greetings organized into categories, with favourites.
-- Import local audio and video through Android's system file picker. Video is an audio source only: play its audio track without rendering video frames.
-- Support common audio formats and video containers/codecs where the device's Android decoders support them; detect files with no usable audio track and show clear errors for unsupported, corrupt, or silent media.
-- Provide playback volume controls and investigate safe speech-clarity improvements. Do not promise to clean up WhatsApp microphone capture or remove room noise; validate any playback processing with recorded tests before enabling it.
-- Play, pause, resume, stop, seek where supported, and volume controls.
-- Split-screen is the default workflow.
-- Provide a floating playback control if reliable on target HyperOS.
-- Support both WhatsApp Messenger and WhatsApp Business through the user's manual workflow.
-- Keep audio and metadata local; no account, backend, or runtime internet connection.
-- Build and APK delivery must be manageable from the user's Android phone using GitHub's website and Actions.
+## Implemented source
 
-### Explicit non-goals
+- System document picker for audio/video; media copied into app-private storage.
+- Local media metadata: MIME type, kind, duration where readable, file size, and import timestamp. Generated UUID-based private filenames are validated; corrupt saved metadata is surfaced without silently replacing the index.
+- Search, sorting, favourites, category assignment, filtering, rename and delete. Initial library loading and UI-triggered mutations/refreshes run off the main UI thread.
+- Large-file storage checks and partial-import cleanup.
+- SHA-256 calculation for stored media.
+- Media3 ExoPlayer; video tracks disabled; multiple audio tracks can be selected.
+- Play, pause, resume, stop, seek, volume, playback progress and error states. The bottom player targets the selected greeting and identifies a different item that is still playing.
+- MediaSessionService and MediaController; notification tap opens VoiceDrop; task removal stops playback; audio focus, noisy-route pause, screen-off playback support, and lifecycle-aware controller binding.
+- Compact-window layout changes and a category-management dialog for narrow split-screen windows.
+- Optional experimental speech-clarity EQ, OFF by default. It applies a gentle 90 Hz high-pass, a 1.5 dB presence lift around 2.6 kHz, and a soft peak limiter to PCM playback. It does not denoise, remove room echo, or control WhatsApp's microphone. Unit-DSP test source has been added; its unit tests are included in the current passing CI run. No audible benefit is claimed.
 
-- No WhatsApp API, unofficial WhatsApp client/library, or WhatsApp internal access.
-- No auto-replies, automated sending, recipient selection, or message automation.
-- VoiceDrop does not record microphone audio and must not request `RECORD_AUDIO`.
-- No backend, analytics, ads, telemetry, subscriptions, or paid app-builder.
-- No root, Shizuku, virtual microphone injection, or ADB requirement for normal use.
-- No guarantee that every codec/container works on every device.
+## Phase gates
 
-## 3. Device baseline
+| Phase | Scope | Current status |
+|---|---|---|
+| 0 | Repository, documentation, cost controls | Documentation established; account-specific billing/quota remains UNKNOWN |
+| 1 | Requirements and test traceability | COMPLETE |
+| 2 | Android project foundation | Current debug APK assembles in Run #166; target Redmi install/launch deferred |
+| 3 | CI pipeline | PASS in Run #166 on `a764cbd`; standard Ubuntu runner and seven-day artifacts |
+| 4 | Media-source architecture and detection | Implemented in source; target-device codec matrix remains deferred |
+| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; automated repository/emulator coverage passes in Run #166; target-device cases deferred |
+| 6 | Audio-only playback and controls | Implemented in source; audio decode, malformed media, video-only rejection, multi-track selection, and track policy tests pass in Run #166 |
+| 7 | Playback clarity | Experimental preset implemented in source, off by default; DSP unit tests pass in Run #166; A/B benefit not established |
+| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; service connection/reconnection and playback tests pass in Run #166; focus/notification/process lifecycle acceptance remains |
+| 9 | Split-screen workflow | Compact/resizable UI and category/library controls implemented; compact UI and library UI tests pass in Run #166; target split-screen and WhatsApp acceptance deferred |
+| 10 | Reliability and format regression | 30 API 36 instrumentation tests and JVM tests pass in Run #166; full device format/lifecycle/quality regression remains deferred |
+| 11 | Optional floating playback control | Not started; not required for core split-screen workflow |
+| 12 | Final packaging and handover | debug APK artifact produced by Run #166; final handover waits for remaining implementation and device acceptance |
 
-Details supplied from device screenshots during planning. Recheck if device or app versions change.
+A phase is not complete merely because source code exists. The phase map is tracked in [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md). Requirements are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and planned evidence is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
-| Item | Baseline |
-|---|---|
-| Device | Redmi Note 14 4G |
-| Model | 24117RN76G |
-| Android | 16 |
-| Software | HyperOS 3.0.302.0.WOGMIXM.C08 |
-| SoC | MediaTek Helio G99-Ultra |
-| RAM | 8 GB physical + 8 GB extended |
-| Storage | 256 GB; 51.4 GB free at screenshot time |
-| WhatsApp Messenger | 2.26.47.82 (2026-12-05) |
-| WhatsApp Business | 2.26.47.79 (2026-12-04) |
+## Speech-clarity preset
 
-These are dated baseline details, not claims that versions remain current.
+The experimental preset is deliberately optional and defaults to OFF. Its processing is in the PCM playback path; it does not modify imported files. The EQ is a heuristic starting point, not a verified improvement. Keep it off if it makes a recording harsher, quieter, distorted, or less intelligible. The device A/B comparison remains a later acceptance activity after implementation phases are complete.
 
-## 4. Technical direction
+## Privacy and permissions
 
-- Native Android app using Kotlin and Jetpack Compose.
-- Use Android Storage Access Framework for user-selected files; avoid broad storage access.
-- Copy imported files to app-private storage; persist categories, favourites, and metadata locally. Choose Room or a simpler store during architecture review.
-- Use AndroidX Media3 (or a justified equivalent) to inspect media tracks and play audio from both audio files and video containers. Do not attach a video surface or render video frames; verify audio-track selection and behavior for video files with multiple/no audio tracks.
-- Preserve the imported source by default; do not transcode or recompress media merely to play it. Check codec/container support against the actual Android decoder capabilities.
-- Treat playback clarity and WhatsApp voice-note capture quality as separate measurements. VoiceDrop can control the sound it plays, but WhatsApp records acoustically through the phone microphone; speaker output, room noise, microphone position, WhatsApp processing, and device behavior affect the resulting note.
-- Evaluate output level, clipping/distortion, speech intelligibility, and optional EQ/loudness processing using repeatable A/B recordings. Only ship processing that improves measured intelligibility without introducing clipping, artifacts, or disruptive latency. Keep effects optional or omit them if results are not consistently better.
-- Avoid unnecessary audio-focus requests if they interrupt WhatsApp recording. Verify actual behavior on device; Android/HyperOS audio routing and WhatsApp capture processing may affect results.
-- Add a media-playback foreground service only if lifecycle tests demonstrate it is needed.
-- Make the activity resizable and split-screen-friendly. Android/system controls windowing; the app cannot force every OEM behavior.
-- Floating overlay is optional. Request “display over other apps” permission only after the user explicitly enables it. If unstable or blocked on HyperOS, document the blocker and retain split-screen.
-- Runtime should remain offline.
+- Offline runtime; no backend, account, analytics, ads, telemetry, or INTERNET permission.
+- No RECORD_AUDIO, broad storage, contacts, SMS, accessibility, or WhatsApp-private-storage permission.
+- FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, and WAKE_LOCK are used for the media playback service and screen-off playback.
+- No virtual microphone, root, Shizuku, ADB requirement, or WhatsApp automation.
+- Never commit private/customer audio, credentials, tokens, or signing keys.
 
-## 5. $0 build and billing policy
+## Build
 
-- Use standard GitHub-hosted Ubuntu runners only.
-- GitHub documents included Actions minutes for private repositories and free standard runners for public repositories. Private usage beyond the included allowance may be billed. Confirm this account's current quota and billing controls before repeated builds.
-- The owner explicitly chose to make this repository public. Treat all source, commit history, workflow logs, and downloadable artifacts as public; never commit secrets, personal/customer data, or private audio.
-- Do not enable paid overages, larger runners, paid builders, or paid services. Stop if a workflow could incur a charge.
-- Minimize runs; use Gradle caching, concurrency cancellation, job timeouts, and short-lived APK artifacts (target retention: 7 days).
-- Never commit signing keys, passwords, tokens, customer data, or private audio. Debug APKs do not need release signing secrets.
+The project uses Kotlin, Jetpack Compose, AndroidX Media3, JDK 17, Gradle wrapper, compileSdk 37.1, targetSdk 36 and minSdk 26.
 
-Billing references to recheck before modifying workflow/account settings:
-- https://docs.github.com/en/actions/concepts/billing-and-usage
-- https://docs.github.com/en/billing/concepts/product-billing/github-actions
-- https://docs.github.com/en/billing/concepts/budgets-and-alerts
+CI uses standard GitHub-hosted Ubuntu runners. Artifacts target seven-day retention. Do not enable paid runners, paid overages, or paid services. Account-specific Actions quota and billing controls must be checked by the repository owner.
 
-## 6. Phased development plan
+## Verification boundary
 
-Phases are sequential. A phase is not complete merely because code exists. Record commit SHA, Actions run URL/ID and conclusion, test results, and device evidence as relevant. Mark each criterion **PASS**, **FAIL**, **BLOCKED**, or **NOT RUN**.
+**Current verified run:** [Run #166](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48532544207), commit `a764cbd756bca4830205fe7e85f489b71a76d0f6`. JVM tests passed; 30 API 36 emulator instrumentation tests passed with 0 failures; debug APK assembled; merged-manifest permission allowlist passed. The debug APK and verification artifacts were uploaded with seven-day retention.
 
-### Phase 0 — Repository, documentation, and cost controls
-**Tasks:** Create dedicated repository; confirm public visibility by owner approval; commit this README first; verify Actions permissions and current included minutes/billing controls; establish branch and commit conventions.
-
-**Acceptance:** Repository exists and is verified public by explicit owner approval; README committed; public-source exposure acknowledged; Actions permissions reviewed; no paid service or paid overage enabled; documentation validation workflow can run. No app code before this phase is complete.
-
-**Status:** IN PROGRESS — repository visibility verified public on 2026-12-08; documentation updated; account-specific billing controls and Actions policy remain pending.
-
-### Phase 1 — Requirements and baseline evidence
-**Tasks:** Convert product requirements into uniquely identified testable requirements; record the manual playback test as user-reported evidence; define audio samples and record Android/WhatsApp versions.
-
-**Acceptance:** Requirements trace to tests; both WhatsApp apps are included; manual baseline is distinguished from app test results; unknowns and risks are listed.
-
-**Documents:** `docs/REQUIREMENTS.md`; `docs/TEST_PLAN.md`.
-
-**Status:** COMPLETE — stable requirements IDs are mapped to planned tests; both WhatsApp variants are covered; manual baseline is separated from app verification.
-
-### Phase 2 — Android project foundation
-**Tasks:** Create Kotlin/Compose project; select application ID and versioning; configure Gradle wrapper, JDK, Android SDK and plugin versions; add theme/navigation and basic app shell.
-
-**Acceptance:** Clean Gradle build passes in Actions; debug APK assembles; app installs and launches on Redmi; no unnecessary permissions.
-
-**Status:** CI VERIFIED; DEVICE CHECK PENDING — Kotlin/Compose project builds, unit tests pass, API 36 emulator instrumentation passes (1 test, 0 failures), manifest audit passes, and APK artifacts are uploaded in [Run #10](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48143207156). Installation and launch on the target Redmi Note 14 remain pending.
-
-### Phase 3 — GitHub Actions APK pipeline
-**Tasks:** Add `.github/workflows/android-ci.yml`; use standard Ubuntu runner; set up JDK/Android SDK; validate wrapper; run checks and assemble debug APK; upload artifact with short retention. Support manual dispatch and controlled push/PR triggers.
-
-**Acceptance:** Workflow succeeds; APK artifact is downloadable; run URL, SHA, logs and expiry recorded; no paid runner/service used.
-
-**Status:** CI PIPELINE OPERATIONALLY VERIFIED in Run #10; phase acceptance tracking remains subordinate to completing Phase 2's target-device gate.
-
-### Phase 4 — Media-source architecture and compatibility
-**Tasks:** Confirm the supported import/playback design for audio files and video containers; document how Media3 identifies audio tracks; define handling for videos with multiple audio tracks, no audio track, unsupported codecs, corrupt files, and unusually large files. Build a device-oriented sample compatibility matrix before committing to broad format claims.
-
-**Acceptance:** Architecture explicitly guarantees audio-only playback from video; no video surface or frame rendering is used; supported formats are tied to tested device decoders; failure cases have defined user-facing behavior.
-
-**Status:** PLANNED — no import or playback implementation has started.
-
-### Phase 5 — Audio/video import and local library
-**Tasks:** Extend the system file picker to accept audio and video. Copy user-selected media into app-private storage; retain source bytes without lossy conversion; store metadata, categories, and favourites. Clearly distinguish audio and video items in the library. Reject or explain items that cannot provide a playable audio track.
-
-**Acceptance:** Audio and video import work through Android's picker without broad storage permission; items survive app restart; source integrity is preserved; library metadata persists; unsupported, corrupt, oversized, and no-audio-track files fail safely with actionable messages.
-
-**Status:** PLANNED.
-
-### Phase 6 — Audio-only playback engine and controls
-**Tasks:** Implement playback for audio files and audio tracks inside video containers. Ensure video is never rendered. Add play, pause, resume, stop, seek where supported, volume, playback progress, and clear player-error states. Handle track selection where the media contains more than one audio track.
-
-**Acceptance:** Tested audio files and video files play sound with no visible video; controls match actual playback state; seeking and duration are correct where supported; unsupported or silent video files do not crash the app; VoiceDrop never captures microphone audio.
-
-**Status:** PLANNED.
-
-### Phase 7 — Playback clarity and sound-quality improvements
-**Tasks:** Establish a baseline using representative speech samples and repeatable WhatsApp recordings. Measure source level, peak/clipping behavior, speech intelligibility, distortion/artifacts, and perceived loudness. Evaluate playback gain, optional equalization or loudness processing only where supported and beneficial. Preserve original source media and avoid unnecessary transcoding. Compare processed and unprocessed playback under the same device, speaker-volume, room, and microphone-position conditions.
-
-**Acceptance:** A documented A/B test shows whether each proposed enhancement helps. Any shipped enhancement has a safe default, can be disabled where appropriate, and does not create clipping, distortion, or disruptive latency. If processing does not reliably improve results, retain clean playback and document the limitation instead of adding harmful effects. Do not claim that VoiceDrop can directly improve WhatsApp's microphone, noise cancellation, or post-recording processing.
-
-**Status:** PLANNED — the existing user-reported manual test (usable note with slight whoosh) is only a baseline observation, not proof that an enhancement works.
-
-### Phase 8 — Background playback lifecycle
-**Tasks:** Determine whether audio continues reliably when VoiceDrop loses focus or moves behind WhatsApp; add a media-playback foreground service only if lifecycle tests demonstrate it is required. Handle interruptions and lifecycle transitions for both audio-file and video-audio playback.
-
-**Acceptance:** No unexplained playback stop, stuck playback, duplicate playback, or service leak; notification and foreground-service permissions are correct; background behavior is tested and documented on the target Redmi.
-
-**Status:** PLANNED.
-
-### Phase 9 — Split-screen WhatsApp workflow
-**Tasks:** Make the library and player usable in narrow split-screen layouts; document HyperOS split-screen launch; test WhatsApp Messenger and WhatsApp Business separately while their own voice-note recorder is active. Test both audio-file and video-audio sources.
-
-**Acceptance:** Both apps remain operable; audio from VoiceDrop is captured as a newly recorded voice note (not forwarded); speech is intelligible; video remains undisplayed; whoosh, echo, clipping, delay, volume variation, and interruptions are recorded across repeat trials.
-
-**Status:** PLANNED.
-
-### Phase 10 — Audio quality, format, and reliability regression
-**Tasks:** Run the full test matrix across representative audio/video formats, different speech samples, short and long files, videos with multiple/no audio tracks, repeated playback cycles, focus changes, notifications, screen lock/unlock where relevant, and both WhatsApp variants. Re-run controlled quality comparisons after any playback-processing change.
-
-**Acceptance:** Results are recorded per test; no unexplained crashes, playback leaks, stuck services, source corruption, or data loss; supported-format claims match actual results; output meets the user's agreed intelligibility threshold or limitations are clearly documented.
-
-**Status:** PLANNED.
-
-### Phase 11 — Floating playback control (optional)
-**Tasks:** Evaluate overlay or a supported equivalent; request overlay permission only when the user explicitly enables the feature; retain split-screen as the primary workflow. Ensure the control operates identically for audio files and video-audio playback.
-
-**Acceptance:** If built, controls work above WhatsApp on target HyperOS and dismiss cleanly; permission denial is handled. If unreliable or blocked, mark BLOCKED and document why rather than compromising core playback.
-
-**Status:** PLANNED — feasibility unverified.
-
-### Phase 12 — Packaging and final handover
-**Tasks:** Publish the final debug APK artifact; consider signed release only after agreeing safe key management; document installation, audio/video import, audio-only video playback, library management, playback-quality settings, split-screen, optional overlay, permissions, troubleshooting, and local-data deletion.
-
-**Acceptance:** APK artifact is verified; installation and audio-only workflows are tested on the Redmi; both WhatsApp variants have separate results; the successful Actions run and final commit are linked; known compatibility and quality limitations are explicit.
-
-**Status:** PLANNED.
-
-## 7. Test matrix
-
-| Test ID | Test | Expected result | Evidence | Status |
-|---|---|---|---|---|
-| IMP-01 | Import supported audio | Appears in local library | Screenshot/log | NOT RUN |
-| IMP-02 | Import supported video with audio | Appears in library and is identified as an audio-only playback source | Screenshot/log | NOT RUN |
-| IMP-03 | Import unsupported/corrupt media | Clear error; app remains stable | Screenshot/log | NOT RUN |
-| IMP-04 | Import video with no audio track | Clear explanation; no silent/blank playback | Screenshot/log | NOT RUN |
-| IMP-05 | Verify imported source integrity | Stored source matches imported bytes | SHA-256 comparison | NOT RUN |
-| LIB-01 | Create category and assign media | Persists after restart | Screenshot/log | NOT RUN |
-| LIB-02 | Favourite/unfavourite media | State persists | Screenshot/log | NOT RUN |
-| PLAY-01 | Play/pause/resume/stop/seek | Controls match playback | Screen recording/log | NOT RUN |
-| PLAY-02 | Play a video source | Audio plays; no video frame is rendered | Screen recording | NOT RUN |
-| PLAY-03 | Video with multiple audio tracks | Intended/default track is selected or selection is exposed clearly | Test media + logs | NOT RUN |
-| PLAY-04 | Unsupported codec/container | Actionable error; no crash | Screenshot/log | NOT RUN |
-| QUAL-01 | Compare unprocessed and processed playback | Any enabled processing measurably improves clarity without clipping/artifacts | Controlled A/B recordings | NOT RUN |
-| QUAL-02 | Compare resulting WhatsApp voice notes | Intelligibility, whoosh, echo, clipping, and level are documented | Original samples + recordings | NOT RUN |
-| LIFE-01 | Switch VoiceDrop/WhatsApp and background playback | Playback lifecycle behaves as designed | Screen recording/log | NOT RUN |
-| WA-01 | Messenger recording + audio-file playback | Greeting captured as a new voice note | Audio comparison | NOT RUN |
-| WA-02 | Business recording + audio-file playback | Greeting captured as a new voice note | Audio comparison | NOT RUN |
-| WA-03 | Messenger and Business + video-audio playback | Video's audio is captured as a new voice note; no video shown | Audio comparison/screen recording | NOT RUN |
-| WA-04 | Send and inspect voice note | Sent as a new voice note, not forwarded | Recipient screenshot | NOT RUN |
-| SPLIT-01 | Split-screen recording/playback | Both apps usable in narrow layout | Screen recording | NOT RUN |
-| FLOAT-01 | Optional floating control | Usable above WhatsApp after permission | Screen recording | NOT RUN |
-| REG-01 | Repeated audio/video playback and recording cycles | No crash, stuck playback, source mutation, or data loss | Logs/report | NOT RUN |
-
-## 8. Permissions and privacy review
-
-Review the final merged manifest; do not assume permissions based on design alone.
-
-- No `RECORD_AUDIO`: WhatsApp records the microphone.
-- Video import uses the system file picker; do not request camera or broad media-library permissions solely for import.
-- No contacts, SMS, phone, accessibility, notification-listener, or WhatsApp private-storage access.
-- Use system file picker instead of broad storage access.
-- Foreground media playback may require service and notification permissions depending on final design.
-- `SYSTEM_ALERT_WINDOW` is relevant only if optional overlay is implemented.
-- No network permission unless a future requirement is explicitly approved.
-
-## 9. Target repository structure
-
-```text
-VoiceDrop/
-├── README.md
-├── app/src/main/ (manifest, Kotlin source, resources)
-├── app/src/test/
-├── app/src/androidTest/
-├── gradle/
-├── .github/workflows/android-ci.yml
-├── docs/TEST_PLAN.md
-├── docs/TEST_RESULTS.md
-├── docs/ARCHITECTURE.md
-├── docs/PROJECT_STATE.md
-├── build.gradle.kts
-├── settings.gradle.kts
-└── gradlew
-```
-
-Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; last completed phase; branch; latest commit SHA; latest Actions run URL/ID and conclusion; APK artifact link/expiry; tests passed/failed/not run; blockers; exact next action.
-
-## 10. Execution and evidence rules
-
-1. Follow phase order; do not skip failed acceptance criteria.
-2. Inspect repository state before changes; never overwrite unrelated work.
-3. Use small descriptive commits; never force-push or delete branches without approval.
-4. Run relevant checks after meaningful changes; Actions is the APK build authority.
-5. Capture raw failure logs before fixing failures.
-6. Separate verified results, user-reported results, assumptions, and unknowns.
-7. Never claim an APK was installed, tested, or shared unless evidence supports it.
-8. Do not incur costs. Stop before any action that could trigger paid usage.
-9. Do not expand scope without approval.
-10. Update this README and `docs/PROJECT_STATE.md` after meaningful milestones.
-
-## 11. Current verified / unverified / unknown state
-
-### VERIFIED
-- User selected GitHub Actions as build route.
-- User selected VoiceDrop, categories/favourites, clean/minimal UI, common audio formats, split-screen default, and floating playback control if feasible.
-- User reported a manual same-phone playback-to-WhatsApp-recording test that produced a usable voice note with slight whoosh in some parts.
-- Dedicated repository `jaackdoe35-sudo/VoiceDrop` exists, is public (verified 2026-12-08 after owner authorization), and connected GitHub account has admin/push access.
-- Phase 1 requirements-to-test traceability review is complete.
-- Phase 2 Kotlin/Compose source compiled and assembled in Run #10; unit tests passed; API 36 emulator instrumentation passed (1 test, 0 failures); merged manifest was inspected; debug APK artifacts uploaded. Target-device install and launch remain unverified.
-- Repository has default branch `main` and an initial commit.
-
-### UNVERIFIED
-- Target Redmi Note 14 installation and launch.
-- Actual account Actions minutes, artifact storage quota, and billing/spending controls.
-- VoiceDrop app playback during WhatsApp recording.
-- Output quality from app rather than manual test method.
-- Split-screen behavior with both WhatsApp variants on HyperOS 3.
-- Floating overlay compatibility.
-- Support for every requested audio codec/container.
-
-### UNKNOWN / PENDING
-- Whether all common audio formats are supported by device.
-- Whether HyperOS permits a reliable always-on-top overlay.
-
-## 12. Resume instructions for a new chat
-
-1. Read this entire README first.
-2. Read `docs/PROJECT_STATE.md` if present; use it as latest checkpoint only after verifying its commit/run evidence.
-3. Verify live repository branch, latest commit, Actions runs, and artifacts. Do not rely only on written status.
-4. Report VERIFIED, UNVERIFIED, and BLOCKED items from live evidence.
-5. Continue from exact next action in `docs/PROJECT_STATE.md`; do not repeat completed phases or skip failed criteria.
-6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
-7. Update state documentation after each meaningful phase.
-
-**Immediate next action:** Continue implementation in sequence. Verify the latest feature commits in CI, complete multi-track and playback-service lifecycle coverage, finish remaining library and split-screen implementation, and define measurable audio-quality work. Do not begin physical-device or WhatsApp acceptance testing until the implementation phases are complete.
+This is automated CI evidence, not target-device evidence. Redmi installation, device codec compatibility, focus/interruption behavior, split-screen, WhatsApp Messenger/Business recording, and the speech-clarity A/B comparison remain NOT RUN. Do not start physical-device or WhatsApp acceptance until implementation phases are complete.

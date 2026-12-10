@@ -1,113 +1,121 @@
-# VoiceDrop — Device and Quality Test Plan
+# VoiceDrop — Implementation and Acceptance Test Plan
 
-**Status:** Existing CI baseline passed on an earlier commit; current implementation changes and new test cases are NOT RUN  
-**Target:** Redmi Note 14 4G, Android 16, HyperOS 3  
-**Date:** 2026-12-08
+**Status:** Test cases are being prepared as implementation work; execution is deferred until implementation phases are complete.  
+**Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
+**Date:** 2026-12-10
 
-## 1. Test rules
+## Rules
 
-- Do not mark a test PASS until it has actually been run and evidence recorded.
-- Record app version, Android/HyperOS version, WhatsApp variant/version, source audio ID, and test date.
-- Keep customer/private recordings out of GitHub. Use synthetic test greetings.
-- Compare the captured voice note against the source audio; do not rely only on subjective playback.
-- Test WhatsApp Messenger and WhatsApp Business independently.
-- The user manually starts, stops, reviews, and sends all voice notes.
-- Distinguish device/manual baseline results from VoiceDrop app results.
+- Do not mark tests PASS until executed with evidence.
+- The user has directed that implementation phases be completed before testing. Do not start physical-device or WhatsApp acceptance early.
+- Use synthetic, non-customer media. Never commit private recordings.
+- Test WhatsApp Messenger and WhatsApp Business separately at the later acceptance stage.
+- The user manually starts, stops, reviews and sends voice notes.
+- Separate source-level implementation, automated verification, and device acceptance evidence.
 
-## 2. Synthetic audio corpus
+## Test assets to prepare
 
-Create or obtain synthetic, non-customer test samples before Phase 4/5 testing. Record duration, sample rate, channels, encoding/container, and SHA-256 hash.
-
-| Sample ID | Purpose | Required characteristics | Status |
+| ID | Purpose | Characteristics | Status |
 |---|---|---|---|
-| AUD-01 | Basic playback | Clear spoken greeting, ~10 seconds | NOT CREATED |
-| AUD-02 | Longer playback | Spoken greeting, ~60 seconds | NOT CREATED |
+| AUD-01 | Basic speech | Clear synthetic greeting, ~10 seconds | NOT CREATED |
+| AUD-02 | Long speech | Greeting, ~60 seconds | NOT CREATED |
 | AUD-03 | Quiet speech | Lower-amplitude speech | NOT CREATED |
-| AUD-04 | Pauses/silence | Speech with deliberate pauses | NOT CREATED |
-| AUD-05 | Unsupported/corrupt negative case | Invalid or unsupported media file | NOT CREATED |
-| AUD-06 | Format compatibility | A small set of commonly used formats, selected after implementation decoder review | NOT CREATED |
+| AUD-04 | Pauses | Speech with deliberate pauses | NOT CREATED |
+| AUD-05 | Negative case | Corrupt/unsupported media | NOT CREATED |
+| AUD-06 | Format matrix | Common audio/video formats selected after decoder review | NOT CREATED |
 
-Do not claim a codec is supported until verified on the target device.
+Record duration, sample rate, channels, encoding/container and SHA-256 for each sample. Do not claim codec support until verified on the target device.
 
-## 3. Test cases
+## Test cases
 
-| Test ID | Phase | Procedure | Expected result | Evidence to retain | Status |
-|---|---|---|---|---|---|
-| T-001 | 2 | Install debug APK and launch | App opens without crash | APK SHA, install/launch recording | NOT RUN |
-| T-002 | 2 | Inspect merged manifest | No microphone or unrelated sensitive permissions | Manifest report | NOT RUN |
-| T-003 | 3 | Run standard Ubuntu GitHub Actions build | Build and tests complete; APK artifact retained 7 days or less | Run URL, commit SHA, logs, artifact metadata | NOT RUN |
-| T-004 | 4 | Import AUD-01 through system picker | File appears in library | Screen recording | NOT RUN |
-| T-005 | 4 | Import unsupported/corrupt sample | Clear error; app remains stable | Screenshot/logcat | NOT RUN |
-| T-006 | 4 | Create category and assign greeting | Assignment persists after restart | Screen recording | NOT RUN |
-| T-007 | 4 | Favourite/unfavourite greeting | State persists after restart | Screen recording | NOT RUN |
-| T-008 | 4 | Delete imported greeting | Entry and app-private copy are removed | UI evidence and storage check | NOT RUN |
-| T-009 | 5 | Play, pause, resume, stop AUD-01 | Controls match actual player state | Screen recording/logcat | NOT RUN |
-| T-010 | 5 | Seek through supported sample | Position updates accurately | Screen recording | NOT RUN |
-| T-011 | 5 | Adjust playback volume | Playback level changes predictably; no claim about WhatsApp mic gain | Screen recording and captured sample | NOT RUN |
-| T-012 | 5 | Play while WhatsApp recording is active | No unexpected interruption; recording captures audible greeting | Captured voice note | NOT RUN |
-| T-013 | 6 | Switch app focus during playback | Playback follows defined lifecycle policy | Screen recording/logcat | NOT RUN |
-| T-014 | 6 | Repeat play/stop and background/foreground cycles | No stuck playback/service/resource leak | Logs and test record | NOT RUN |
-| T-015 | 7 | Run split-screen workflow with Messenger | User can operate both apps; new voice note captures greeting | Screen recording and resulting voice note | NOT RUN |
-| T-016 | 7 | Run split-screen workflow with Business | Same acceptance as Messenger | Screen recording and resulting voice note | NOT RUN |
-| T-017 | 7 | Compare captured output with source | Speech intelligible; no unacceptable clipping, distortion, dropouts, or timing change | Source/capture comparison and user assessment | NOT RUN |
-| T-018 | 7 | Send test voice note manually to controlled test recipient | It arrives as a newly recorded voice note, not a forwarded audio attachment | Recipient-side screenshot | NOT RUN |
-| T-019 | 8 | Enable optional overlay and operate above WhatsApp | Overlay controls work without blocking essential workflow | Screen recording and permission state | NOT RUN / OPTIONAL |
-| T-020 | 8 | Deny overlay permission | App remains fully usable through split-screen | Screen recording | NOT RUN / OPTIONAL |
-| T-021 | 9 | Disable network and repeat import/library/playback | Core local features remain usable; no network dependency | Screen recording/network observation | NOT RUN |
-| T-022 | 9 | Reboot device and reopen app | Library and metadata persist; no orphaned playback | Screen recording/logs | NOT RUN |
-| T-023 | 9 | Repeat Messenger/Business tests after updates | No regression against recorded baseline | Versioned test report | NOT RUN |
-| T-024 | 2/9 | Verify selected greeting name and playback state in idle, playing, paused, and stopped states | Selected greeting and state are visible and correct | UI test/screen recording | NOT RUN |\n| T-025 | 5/6 | Import media and verify duration, file size, and import timestamp persist | Metadata survives repository reload | Instrumentation assertions | ADDED; NOT RUN |\n| T-026 | 4 | Rename and delete categories | All linked items update; deleted category items become Uncategorized; duplicate names rejected | Repository instrumentation test | ADDED; NOT RUN |\n| T-027 | 6/8 | Connect MediaController to MediaSessionService | Controller connects and releases cleanly | Service instrumentation test | ADDED; NOT RUN |\n| T-028 | 6 | Pause, resume, and stop player | playWhenReady and player state reflect each command | Playback instrumentation test | ADDED; NOT RUN |\n| T-029 | 8 | Verify audio focus loss/gain, headset disconnect, screen-off playback, and media notification | Playback follows defined policy and service remains correctly foregrounded | Instrumentation/device logs | NOT IMPLEMENTED |\n| T-030 | 9 | Check compact split-screen window dimensions and control reachability | Essential controls remain visible and usable | Compose UI test + screen recording | SOURCE CHANGE ADDED; NOT RUN |\n| T-031 | 4/5 | Classify additional common audio/video extensions | Detector returns the intended media kind without asserting decoder support | JVM unit test | ADDED; NOT RUN |\n| T-032 | 8 | Stop/restart Activity while media session is active | Controller unbinds on STOP, reconnects on START, and reflects current session state | Lifecycle instrumentation test | SOURCE CHANGE ADDED; NOT RUN |\n| T-033 | 6/8 | Release and reconnect MediaController to service | A fresh controller reconnects after prior controller release | Service instrumentation test | ADDED; NOT RUN |\n| T-034 | 5/9 | Search the library and assign a category in the UI | Search filters entries and category assignment updates the visible library | Compose UI test | ADDED; NOT RUN |
+| ID | Phase | Coverage | Expected result | Status |
+|---|---|---|---|---|
+| T-001 | 2 | Install and launch on Redmi | App opens without crash | DEFERRED |
+| T-002 | 2 | Merged manifest review | No microphone, internet or unrelated sensitive permissions | DEFERRED |
+| T-003 | 3 | Standard Ubuntu CI pipeline | Build, unit/instrumentation checks and APK artifact succeed | DEFERRED |
+| T-004 | 4/5 | Import audio through system picker | Private copy and library entry created | DEFERRED |
+| T-005 | 4/5 | Import corrupt/unsupported media | Clear error; no crash or partial file | DEFERRED |
+| T-006 | 5 | Category create/assign/rename/delete | Names and item assignments persist correctly | DEFERRED |
+| T-007 | 5 | Favourite/unfavourite | State persists | DEFERRED |
+| T-008 | 5 | Delete item | Metadata and private copy removed | DEFERRED |
+| T-009 | 6 | Play/pause/resume/stop | Controls reflect player state | DEFERRED |
+| T-010 | 6 | Seek | Position updates accurately where supported | DEFERRED |
+| T-011 | 6 | Volume | Output volume changes predictably | DEFERRED |
+| T-012 | 6/8 | Multiple audio tracks | User selection switches to the chosen supported track | DEFERRED |
+| T-013 | 4/6 | Video with no audio track | Clear message; no silent/blank playback | DEFERRED |
+| T-014 | 8 | Audio focus interruption | Playback pauses/resumes according to documented policy | DEFERRED |
+| T-015 | 8 | Headset disconnect/noisy route | Playback pauses rather than unexpectedly switching to speaker | DEFERRED |
+| T-016 | 8 | Screen lock and media notification | Foreground service and controls behave correctly | DEFERRED |
+| T-017 | 8 | Activity stop/start and controller reconnect | No duplicate player/session; state restored | DEFERRED |
+| T-018 | 8 | Task removal/process recreation | Defined recovery; no orphaned playback | DEFERRED |
+| T-019 | 9 | Compact split-screen dimensions | Essential controls remain visible and reachable | DEFERRED |
+| T-020 | 9 | WhatsApp Messenger manual recording | VoiceDrop audio is captured in a new voice note | DEFERRED |
+| T-021 | 9 | WhatsApp Business manual recording | Same acceptance as Messenger | DEFERRED |
+| T-022 | 9 | Captured-output quality | Intelligible; no unacceptable clipping, echo, whoosh, dropout or truncation | DEFERRED |
+| T-023 | 9 | Airplane-mode operation | Import/library/playback work offline | DEFERRED |
+| T-024 | 5 | Reboot/reopen | Library metadata and media persist | DEFERRED |
+| T-025 | 10 | Full regression matrix | No crash, data loss, stuck playback or service leak | DEFERRED |
+| T-026 | 7 | Speech-clarity DSP unit tests | PCM16/float bypass bit-exact; low band attenuated; presence band lifted; stereo channels isolated; limiter bounds peaks | SOURCE ADDED; NOT RUN |
+| T-027 | 7/9 | Speech EQ A/B comparison | Compare preset OFF/ON under same device, speaker level, room and mic position | DEFERRED |
+| T-028 | 10 | File integrity | Imported bytes match source; SHA-256 stable across reload | DEFERRED |
+| T-029 | 4/10 | Supported-format matrix | Claims match actual target-device decoder results | DEFERRED |
+| T-030 | 11 | Optional overlay feasibility | If implemented, works with explicit permission; otherwise documented as deferred | NOT STARTED |
+| T-031 | 5/10 | Incremental import budget boundary helper | Exact budget accepted; over-budget and invalid counts rejected | SOURCE ADDED; NOT RUN |
+| T-032 | 4/6 | Track selection and empty-track policy | Requested audio track override is applied; empty track list is not playable | SOURCE ADDED; NOT RUN |
+| T-033 | 8 | MediaSession metadata publication | Current greeting ID/title is exposed to connected media controllers | SOURCE ADDED; NOT RUN |
+| T-034 | 9 | Compact layout and library UI | Import, playback controls, search, sort, favourites, and category lifecycle remain reachable | SOURCE ADDED; NOT RUN |
+| T-035 | 7 | Speech clarity setting | Preset defaults OFF and user choice persists across reload | SOURCE ADDED; NOT RUN |
+| T-036 | 8 | Task removal policy | Removing the app task stops playback; moving VoiceDrop to background/split-screen does not | SOURCE IMPLEMENTED; DEVICE TEST DEFERRED |
+| T-037 | 5 | Provider size metadata | Unknown and underreported source sizes still import exact bytes within the incremental storage budget | SOURCE ADDED; NOT RUN |
+| T-038 | 4/5 | MIME/extension conflict | Explicit text/image/PDF MIME types are rejected even when the filename looks like audio/video | SOURCE ADDED; NOT RUN |
+| T-039 | 6 | Selected playback target | Selecting a different greeting loads it instead of resuming the previously active item | SOURCE ADDED; NOT RUN |
+| T-040 | 6 | Delete active playback item | Deleting the item identified by the media session stops playback even if another library card is selected | SOURCE IMPLEMENTED; UI/DEVICE TEST DEFERRED |
+| T-041 | 5 | Corrupt library metadata | Malformed saved index is surfaced and preserved; new import must not overwrite it | SOURCE ADDED; NOT RUN |
+| T-042 | 5 | Private filename validation | Saved media paths reject traversal and non-generated filenames | SOURCE ADDED; NOT RUN |
 
-## 4. WhatsApp recording procedure
+## Speech-clarity evaluation
+
+The optional preset currently uses a 90 Hz high-pass, +1.5 dB presence peak near 2.6 kHz, and a soft limiter. It is OFF by default. It is not denoising and cannot remove acoustic echo or WhatsApp microphone processing.
+
+At the later A/B stage:
+1. Use the same source speech sample and phone.
+2. Keep speaker volume, room, microphone position and WhatsApp variant fixed.
+3. Record one sample with preset OFF and one with preset ON.
+4. Compare intelligibility, loudness, clipping, distortion, hiss/whoosh, echo, truncation and latency.
+5. Repeat for both WhatsApp Messenger and Business.
+6. Keep the preset optional or remove it if it does not provide a repeatable benefit.
+
+## Manual WhatsApp procedure
 
 For each WhatsApp variant separately:
-1. Confirm the installed app/version and record it.
-2. Use a controlled test chat/recipient; do not use customer data.
-3. Open VoiceDrop and select a known synthetic greeting.
-4. Enter split-screen with WhatsApp and VoiceDrop.
-5. Manually start and lock WhatsApp voice-note recording using the WhatsApp UI.
-6. Start VoiceDrop playback manually.
-7. Wait for the full greeting to play.
-8. Manually stop the WhatsApp recording.
-9. Review the recording; do not send if quality is unacceptable.
-10. If approved, send manually to the controlled test recipient.
-11. Record whether it is a normal newly recorded voice note, not forwarded media.
-12. Repeat at least three times per app variant and record each attempt separately.
+1. Confirm app version and use a controlled test recipient.
+2. Open VoiceDrop and select a synthetic greeting.
+3. Enter Android split-screen with WhatsApp.
+4. Manually start and lock WhatsApp's voice-note recording.
+5. Start playback in VoiceDrop.
+6. Manually stop the recording, review it, and send only if acceptable.
+7. Confirm it arrived as a newly recorded voice note, not forwarded media.
+8. Repeat at least three times and record each attempt.
 
-Do not automate these UI actions.
+Do not automate WhatsApp actions.
 
-## 5. Audio quality observations
-
-For each captured sample, record:
-- audible beginning/end truncation;
-- intelligibility;
-- clipping/distortion;
-- whoosh, hiss, or other background noise;
-- pauses/silence behavior;
-- volume consistency;
-- timing drift or playback speed change;
-- interruption/dropout;
-- whether the captured voice note differs between Messenger and Business.
-
-Where practical, compare source and captured waveform/duration and listen to both. A successful single trial is not sufficient to establish reliability.
-
-## 6. Evidence record template
+## Evidence record
 
 | Field | Value |
 |---|---|
 | Test ID | |
 | Date/time | |
 | App version / commit | |
-| Android / HyperOS version | |
+| Android / HyperOS | |
 | WhatsApp variant/version | |
-| Audio sample ID + SHA-256 | |
+| Source sample + SHA-256 | |
 | Steps executed | |
 | Expected result | |
 | Actual result | |
 | Result (PASS/FAIL/BLOCKED/NOT RUN) | |
-| Evidence link (private evidence must not be committed) | |
-| Notes / defect ID | |
+| Evidence location | |
+| Defect / notes | |
 
-## 8. Current status
+## Current boundary
 
-Run #62 passed JVM and API 36 emulator checks at the older commit `d6f738b`. Subsequent implementation changes, including current media library, service, audio focus, wake mode, and responsive layout, have not been compiled or tested. T-025 through T-031 and T-033 through T-034 have been added as source-level tests but are **NOT RUN**. T-032 has lifecycle behavior implemented but still needs a dedicated executed test. All physical-device and WhatsApp tests remain **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop app test.
+The current source has not been tested after the latest implementation batch. Run #62 is an older CI result and is not evidence for current source. All device, codec, split-screen, WhatsApp and A/B acceptance cases remain deferred until implementation is complete.

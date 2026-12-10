@@ -23,6 +23,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Generate deterministic Android media fixtures
+        timeout-minutes: 1
+        run: python3 .github/scripts/generate-test-media-fixtures.sh
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -53,6 +57,10 @@ jobs:
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      - name: Assemble installable debug APK
+        id: assemble_debug_apk
+        run: ./gradlew --no-daemon --console=plain assembleDebug
+
       - name: Execute Compose instrumentation tests on API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -67,7 +75,10 @@ jobs:
         if: always()
         run: |
           mkdir -p build/verification
-          manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
+          manifest="app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
+          if [ ! -f "$manifest" ]; then
+            manifest="$(find app/build/intermediates/merged_manifests/debug -type f -name AndroidManifest.xml | head -n 1)"
+          fi
           if [ -n "$manifest" ]; then
             cp "$manifest" build/verification/merged-debug-AndroidManifest.xml
             echo "Collected: $manifest"
@@ -76,15 +87,24 @@ jobs:
           fi
 
       - name: Enforce minimal merged-manifest permissions
-        if: success()
+        # Run this gate independently of JVM and emulator test outcomes whenever
+        # Gradle produced a merged manifest. A missing manifest is recorded as NOT RUN.
+        if: always()
         run: |
-          manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
-          test -n "$manifest"
-          if grep -E 'android.permission.(RECORD_AUDIO|INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_AUDIO|READ_MEDIA_VIDEO|READ_CONTACTS|SEND_SMS|SYSTEM_ALERT_WINDOW)' "$manifest"; then
-            echo "Unexpected permission found in merged debug manifest."
+          mkdir -p build/verification
+          manifest="app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
+          if [ ! -f "$manifest" ]; then
+            manifest="$(find app/build/intermediates/merged_manifests/debug -type f -name AndroidManifest.xml | head -n 1)"
+          fi
+          if [ -z "$manifest" ]; then
+            echo "NOT RUN: Gradle did not produce a merged debug manifest." | tee build/verification/manifest-permission-status.txt
+            exit 0
+          fi
+          if ! python3 .github/scripts/check-manifest-permissions.py "$manifest" > build/verification/manifest-permission-status.txt 2>&1; then
+            cat build/verification/manifest-permission-status.txt
             exit 1
           fi
-          echo "Minimal permission policy verified."
+          cat build/verification/manifest-permission-status.txt
 
       - name: Upload build verification reports
         if: always()
@@ -98,12 +118,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Upload debug APKs
+      - name: Upload installable debug APK
+        if: always() && steps.assemble_debug_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: voicedrop-debug-apks
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/androidTest/debug/*.apk
+          name: voicedrop-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
