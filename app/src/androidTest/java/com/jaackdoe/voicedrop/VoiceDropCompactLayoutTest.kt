@@ -84,12 +84,12 @@ class VoiceDropCompactLayoutTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("set-category-${imported.id}")
-                .performScrollTo()
-                .performClick()
+            val assignCategoryButton = composeRule.onNodeWithTag("set-category-${imported.id}")
+            assignCategoryButton.assertIsDisplayed()
+            assignCategoryButton.performClick()
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithText(
-                    "Manage categories",
+                composeRule.onAllNodesWithTag(
+                    "assign-category-heading",
                     useUnmergedTree = true
                 ).fetchSemanticsNodes().isNotEmpty() &&
                     composeRule.onAllNodesWithTag(
