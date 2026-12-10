@@ -68,7 +68,7 @@ class VoiceDropPlaybackServiceTest {
     }
 
     @Test
-    fun mediaSessionExposesGreetingIdAndTitleToNotificationClients() {
+    fun mediaSessionPublishesGreetingIdAndTitle() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
