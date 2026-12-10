@@ -83,18 +83,18 @@ class VoiceDropCompactLayoutTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Set category").performScrollTo().performClick()
+            composeRule.onNodeWithTag("set-category-${imported.id}").performScrollTo().performClick()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("Assign a category to compact-greeting")
+                composeRule.onAllNodesWithTag("assign-category-heading")
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.waitUntil(5_000) {
                 runCatching {
-                    composeRule.onNodeWithText("Category name").assertIsDisplayed()
+                    composeRule.onNodeWithTag("assign-category-name").assertIsDisplayed()
                 }.isSuccess
             }
-            composeRule.onNodeWithText("Category name").performTextInput("Alerts")
-            composeRule.onNodeWithText("Assign category").performClick()
+            composeRule.onNodeWithTag("assign-category-name").performTextInput("Alerts")
+            composeRule.onNodeWithTag("assign-category-confirm").performClick()
 
             composeRule.waitUntil(5_000) {
                 repository.items().singleOrNull()?.category == "Alerts"
