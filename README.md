@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-08: CI build and API 36 emulator smoke test pass; target-device installation remains pending.** Run #10 completed successfully: unit tests and APK assembly passed, the Compose instrumentation test passed (1/1), the merged manifest was collected, and both debug APKs were uploaded. The target Redmi Note 14 install/launch check has not yet been performed.
+> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** Run #62 passed at commit `d6f738b`, including JVM tests, API 36 emulator instrumentation, synthetic WAV decoding, audio-only track policy checks, and merged-manifest permission enforcement. Later commits added multi-audio-track selection and library search/category/favourite filters; those commits have not yet been CI-verified. Several planned phases remain incomplete. Do not install or perform WhatsApp acceptance testing yet.
 
 ## 1. Purpose
 
@@ -294,4 +294,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Install the Run #10 debug APK on the target Redmi Note 14 and verify launch. Do not begin Phase 4 audio import until the Phase 2 target-device acceptance gate is satisfied.
+**Immediate next action:** Continue implementation in sequence. Verify the latest feature commits in CI, complete multi-track and playback-service lifecycle coverage, finish remaining library and split-screen implementation, and define measurable audio-quality work. Do not begin physical-device or WhatsApp acceptance testing until the implementation phases are complete.
