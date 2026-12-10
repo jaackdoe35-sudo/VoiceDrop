@@ -105,6 +105,7 @@ fun VoiceDropApp() {
     var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var categoryDialogOpen by remember { mutableStateOf(false) }
+    var createCategoryMode by remember { mutableStateOf(false) }
     var renameFrom by remember { mutableStateOf<String?>(null) }
     var renameTo by remember { mutableStateOf("") }
     var categoryItemId by remember { mutableStateOf<String?>(null) }
@@ -230,8 +231,8 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
-    val categories = library.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
-    val managedCategories = categories.filter { it != "Uncategorized" }
+    val categories = repository.categories()
+    val managedCategories = categories
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
             item.fileName.contains(searchQuery, ignoreCase = true)
@@ -272,6 +273,7 @@ fun VoiceDropApp() {
                         Text("Your library is empty", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
                         Text("Import audio or video. Video files are used as audio sources only; no video is displayed.")
+                        Button(onClick = { createCategoryMode = false; categoryDialogOpen = true }) { Text("Manage categories") }
                     }
                 }
             } else {
@@ -369,6 +371,7 @@ fun VoiceDropApp() {
                                     Button(onClick = {
                                         if (category.isBlank()) {
                                             categoryItemId = item.id
+                                            createCategoryMode = false
                                             renameFrom = null
                                             categoryDialogOpen = true
                                         } else {
@@ -483,7 +486,7 @@ fun VoiceDropApp() {
             }
             if (categoryDialogOpen) {
                 AlertDialog(
-                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null },
+                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null; createCategoryMode = false },
                     title = { Text("Manage categories") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -497,7 +500,22 @@ fun VoiceDropApp() {
                                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                                 )
                             }
-                            if (managedCategories.isEmpty()) Text("Categories will appear here after you assign one to a greeting.")
+                            if (createCategoryMode) {
+                                OutlinedTextField(
+                                    value = category,
+                                    onValueChange = { category = it },
+                                    label = { Text("New category name") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                                )
+                            }
+                            TextButton(onClick = {
+                                categoryItemId = null
+                                renameFrom = null
+                                createCategoryMode = true
+                                category = ""
+                            }) { Text("Create category") }
+                            if (managedCategories.isEmpty()) Text("No categories created yet.")
                             managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(name, modifier = Modifier.weight(1f))
@@ -526,19 +544,34 @@ fun VoiceDropApp() {
                     confirmButton = {
                         TextButton(
                             enabled = (categoryItemId != null && category.isNotBlank()) ||
+                                (createCategoryMode && category.isNotBlank()) ||
                                 (renameFrom != null && renameTo.isNotBlank()),
                             onClick = {
                                 val targetId = categoryItemId
                                 if (targetId != null && category.isNotBlank()) {
                                     library.firstOrNull { it.id == targetId }?.let { item ->
-                                        repository.assignCategory(item, category)
-                                        library = repository.items()
-                                        categoryFilter = category.trim()
-                                        message = "Category assigned."
+                                        runCatching { repository.assignCategory(item, category) }
+                                            .onSuccess {
+                                                library = repository.items()
+                                                categoryFilter = repository.categories().firstOrNull {
+                                                    it.equals(category.trim(), ignoreCase = true)
+                                                } ?: "All"
+                                                message = "Category assigned."
+                                            }
+                                            .onFailure { message = it.message ?: "Could not assign category." }
                                     }
                                     categoryItemId = null
                                     category = ""
                                     categoryDialogOpen = false
+                                } else if (createCategoryMode && category.isNotBlank()) {
+                                    runCatching { repository.createCategory(category) }
+                                        .onSuccess {
+                                            category = ""
+                                            createCategoryMode = false
+                                            categoryDialogOpen = false
+                                            message = "Category created."
+                                        }
+                                        .onFailure { message = it.message ?: "Could not create category." }
                                 } else {
                                     val oldName = renameFrom
                                     val newName = renameTo.trim()
@@ -555,10 +588,18 @@ fun VoiceDropApp() {
                                     renameTo = ""
                                 }
                             }
-                        ) { Text(if (categoryItemId != null) "Assign category" else "Apply rename") }
+                        ) {
+                            Text(
+                                when {
+                                    categoryItemId != null -> "Assign category"
+                                    createCategoryMode -> "Create category"
+                                    else -> "Apply rename"
+                                }
+                            )
+                        }
                     },
                     dismissButton = {
-                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null }) { Text("Close") }
+                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null; createCategoryMode = false }) { Text("Close") }
                     }
                 )
             }
