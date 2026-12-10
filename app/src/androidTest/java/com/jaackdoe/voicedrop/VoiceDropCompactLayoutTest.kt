@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import org.junit.Rule
@@ -28,7 +29,7 @@ class VoiceDropCompactLayoutTest {
 
         composeRule.setContent {
             CompositionLocalProvider(LocalConfiguration provides compactConfiguration) {
-                VoiceDropTheme { VoiceDropApp() }
+                VoiceDropTheme { VoiceDropApp(connectPlaybackController = false) }
             }
         }
 
@@ -37,6 +38,8 @@ class VoiceDropCompactLayoutTest {
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
         composeRule.onNodeWithText("Play selected").assertIsDisplayed()
         composeRule.onNodeWithText("Experimental speech EQ").assertIsDisplayed()
+        composeRule.onNodeWithTag("playback-seek-slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("playback-volume-slider").assertIsDisplayed()
         composeRule.onAllNodesWithText("Your greeting library").assertCountEquals(0)
     }
 }
