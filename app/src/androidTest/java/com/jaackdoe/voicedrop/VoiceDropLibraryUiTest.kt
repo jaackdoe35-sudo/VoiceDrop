@@ -32,9 +32,9 @@ class VoiceDropLibraryUiTest {
         try {
             composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.onNodeWithText("Manage categories").performClick()
-            composeRule.onNodeWithText("Create category").performClick()
+            composeRule.onNodeWithText("New category").performClick()
             composeRule.onNodeWithText("New category name").performTextInput(categoryName)
-            composeRule.onAllNodesWithText("Create category").get(1).performClick()
+            composeRule.onNodeWithText("Create category").performClick()
             assert(repository.categories().contains(categoryName))
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText(categoryName).assertIsDisplayed()
