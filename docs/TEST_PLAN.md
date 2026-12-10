@@ -71,6 +71,7 @@ Record duration, sample rate, channels, encoding/container and SHA-256 for each 
 | T-039 | 6 | Selected playback target | Selecting a different greeting loads it instead of resuming the previously active item | SOURCE ADDED; NOT RUN |
 | T-040 | 6 | Delete active playback item | Deleting the item identified by the media session stops playback even if another library card is selected | SOURCE IMPLEMENTED; UI/DEVICE TEST DEFERRED |
 | T-041 | 5 | Corrupt library metadata | Malformed saved index is surfaced and preserved; new import must not overwrite it | SOURCE ADDED; NOT RUN |
+| T-042 | 5 | Private filename validation | Saved media paths reject traversal and non-generated filenames | SOURCE ADDED; NOT RUN |
 
 ## Speech-clarity evaluation
 
