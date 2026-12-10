@@ -82,11 +82,16 @@ internal fun audioOnlyTrackSelectionParameters(
 internal fun audioTrackSelectionParameters(
     parameters: TrackSelectionParameters,
     group: TrackGroup,
-    trackIndex: Int
+    trackIndices: List<Int>
 ): TrackSelectionParameters {
-    require(trackIndex in 0 until group.length) { "Audio track index is outside the group." }
+    require(
+        trackIndices.isNotEmpty() &&
+            trackIndices.distinct().size == trackIndices.size &&
+            trackIndices.all { it in 0 until group.length }
+    ) { "Audio track selection must contain valid, unique indices." }
     return parameters.buildUpon()
-        .setOverrideForType(TrackSelectionOverride(group, listOf(trackIndex)))
+        .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+        .addOverride(TrackSelectionOverride(group, trackIndices))
         .build()
 }
 
