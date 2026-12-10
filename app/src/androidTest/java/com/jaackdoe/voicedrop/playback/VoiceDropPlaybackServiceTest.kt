@@ -100,7 +100,7 @@ class VoiceDropPlaybackServiceTest {
             assertTrue("Media session did not publish the selected greeting", itemTransition.await(5, TimeUnit.SECONDS))
             instrumentation.runOnMainSync {
                 assertEquals("greeting-fixture", controller.currentMediaItem?.mediaId)
-                assertEquals("Test greeting", controller.mediaMetadata.title.toString())
+                assertEquals("Test greeting", controller.currentMediaItem?.mediaMetadata?.title.toString())
             }
         } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(future) }
