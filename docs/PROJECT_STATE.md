@@ -18,12 +18,14 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 ### Media import and library
 - System document picker for audio/video.
 - App-private media copy; IO-thread import; partial-copy cleanup.
+- Initial library loading and UI-triggered mutations/refreshes run on IO.
+- Stored filenames are constrained to generated UUID-based names; corrupt saved metadata is surfaced and cannot be silently replaced by a later import.
 - Known file-size/free-space check with 16 MiB reserve.
 - Local metadata: MIME type, media kind, duration, size, import timestamp.
 - Search, recent/title/duration sorting, favourites, category filtering, assignment, rename and delete.
 - Category deletion reassigns items to Uncategorized; case-insensitive duplicates rejected.
 - SHA-256 calculation for stored media.
-- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases; instrumentation test source covers unknown and underreported provider sizes. The repository enforces this budget incrementally, even when providers omit or under-report file size.
+- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases; instrumentation test source covers unknown and underreported provider sizes and corrupt-index preservation. The repository enforces this budget incrementally, even when providers omit or under-report file size.
 
 ### Playback
 - Media3 ExoPlayer; video tracks disabled; no video surface.
