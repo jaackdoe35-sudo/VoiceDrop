@@ -87,11 +87,15 @@ class VoiceDropCompactLayoutTest {
             composeRule.onNodeWithTag("set-category-${imported.id}")
                 .performScrollTo()
                 .performClick()
-            composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithTag(
-                    "assign-category-heading",
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText(
+                    "Manage categories",
                     useUnmergedTree = true
-                ).fetchSemanticsNodes().isNotEmpty()
+                ).fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag(
+                        "assign-category-name",
+                        useUnmergedTree = true
+                    ).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("assign-category-name")
                 .performScrollTo()
