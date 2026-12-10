@@ -28,6 +28,7 @@ class MediaLibraryRepository(context: Context) {
     }
     private val prefs = app.getSharedPreferences("media_library", Context.MODE_PRIVATE)
 
+    @Synchronized
     fun items(): List<MediaItem> {
         val raw = prefs.getString("items", "[]") ?: "[]"
         val json = try {
