@@ -6,6 +6,8 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.TrackSelectionParameters
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -74,3 +76,15 @@ internal fun audioOnlyTrackSelectionParameters(
 ): TrackSelectionParameters = parameters.buildUpon()
     .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
     .build()
+
+/** Returns parameters selecting exactly one supported track from an audio group. */
+internal fun audioTrackSelectionParameters(
+    parameters: TrackSelectionParameters,
+    group: TrackGroup,
+    trackIndex: Int
+): TrackSelectionParameters {
+    require(trackIndex in 0 until group.length) { "Audio track index is outside the group." }
+    return parameters.buildUpon()
+        .setOverrideForType(TrackSelectionOverride(group, listOf(trackIndex)))
+        .build()
+}
