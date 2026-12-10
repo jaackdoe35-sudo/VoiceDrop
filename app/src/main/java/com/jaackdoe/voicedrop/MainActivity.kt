@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -640,8 +641,13 @@ fun VoiceDropApp() {
                             managedCategories.forEach { name ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(name, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { renameFrom = name; renameTo = name }) { Text("Rename") }
-                                    TextButton(onClick = {
+                                    TextButton(
+                                        modifier = Modifier.testTag("rename-category-$name"),
+                                        onClick = { renameFrom = name; renameTo = name }
+                                    ) { Text("Rename") }
+                                    TextButton(
+                                        modifier = Modifier.testTag("delete-category-$name"),
+                                        onClick = {
                                         performLibraryMutation(
                                             successMessage = "Category moved to Uncategorized.",
                                             onUpdated = { if (categoryFilter == name) categoryFilter = "All" }
