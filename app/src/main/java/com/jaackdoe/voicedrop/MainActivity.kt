@@ -48,6 +48,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
@@ -308,7 +309,7 @@ fun VoiceDropApp() {
                                         position = 0L
                                         duration = 0L
                                         runCatching {
-                                            controller?.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(repository.fileFor(item))))
+                                            controller?.setMediaItem(buildPlayerMediaItem(item, repository))
                                             controller?.prepare()
                                             controller?.play()
                                         }.onFailure { message = it.message ?: "Playback could not start." }
@@ -368,7 +369,7 @@ fun VoiceDropApp() {
                             val activeController = controller ?: return@Button
                             if (activeController.isPlaying) activeController.pause()
                             else if (activeController.playbackState == Player.STATE_IDLE) {
-                                selected?.let { activeController.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(repository.fileFor(it)))); activeController.prepare(); activeController.play() }
+                                selected?.let { activeController.setMediaItem(buildPlayerMediaItem(it, repository)); activeController.prepare(); activeController.play() }
                             } else activeController.play()
                         }) { Text(if (isPlaying) "Pause" else "Play / resume") }
                         Button(enabled = selected != null && controller != null, onClick = {
@@ -474,6 +475,14 @@ fun VoiceDropApp() {
         }
     }
 }
+
+private fun buildPlayerMediaItem(
+    item: MediaItem,
+    repository: MediaLibraryRepository
+): PlayerMediaItem = PlayerMediaItem.Builder()
+    .setUri(Uri.fromFile(repository.fileFor(item)))
+    .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).build())
+    .build()
 
 private fun fileSizeText(bytes: Long): String = when {
     bytes <= 0L -> "Size unknown"
