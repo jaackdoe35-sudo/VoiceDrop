@@ -23,9 +23,9 @@ import kotlin.math.tanh
  * room-dependent.
  */
 @UnstableApi
-internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
-    @Volatile
-    var enabled: Boolean = false
+internal class SpeechClarityAudioProcessor(
+    private val isEnabled: () -> Boolean = { SpeechClaritySettings.enabled }
+) : BaseAudioProcessor() {
 
     private var channelCount = 0
     private var highPass: Biquad? = null
@@ -60,7 +60,7 @@ internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
         var channel = 0
 
         while (input.hasRemaining()) {
-            if (!enabled) {
+            if (!isEnabled()) {
                 // Preserve the source bit-for-bit while the experimental preset is off.
                 if (encoding == C.ENCODING_PCM_FLOAT) output.putFloat(input.float)
                 else output.putShort(input.short)
