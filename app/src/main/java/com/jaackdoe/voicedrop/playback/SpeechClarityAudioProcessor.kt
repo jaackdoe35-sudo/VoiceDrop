@@ -58,30 +58,35 @@ internal class SpeechClarityAudioProcessor(
         val input = inputBuffer.order(ByteOrder.nativeOrder())
         val output = replaceOutputBuffer(byteCount).order(ByteOrder.nativeOrder())
         var channel = 0
+        val clarityEnabled = isEnabled()
 
         while (input.hasRemaining()) {
-            if (!isEnabled()) {
-                // Preserve the source bit-for-bit while the experimental preset is off.
-                if (encoding == C.ENCODING_PCM_FLOAT) output.putFloat(input.float)
-                else output.putShort(input.short)
+            if (encoding == C.ENCODING_PCM_FLOAT) {
+                val raw = input.float
+                val finiteSource = if (raw.isFinite()) raw else 0f
+                val filtered = presence?.process(
+                    highPass?.process(finiteSource, channel) ?: finiteSource,
+                    channel
+                ) ?: finiteSource
+                output.putFloat(
+                    if (clarityEnabled) softLimit(filtered).coerceIn(-1f, 1f) else raw
+                )
             } else {
-                val source = if (encoding == C.ENCODING_PCM_FLOAT) {
-                    input.float
-                } else {
-                    input.short / 32768f
-                }
-                val finiteSource = if (source.isFinite()) source else 0f
-                val filtered = presence?.process(highPass?.process(finiteSource, channel) ?: finiteSource, channel)
-                    ?: finiteSource
-                val limited = softLimit(filtered)
-
-                if (encoding == C.ENCODING_PCM_FLOAT) {
-                    output.putFloat(limited.coerceIn(-1f, 1f))
-                } else {
+                val raw = input.short
+                val source = raw / 32768f
+                val filtered = presence?.process(
+                    highPass?.process(source, channel) ?: source,
+                    channel
+                ) ?: source
+                if (clarityEnabled) {
+                    val limited = softLimit(filtered)
                     val pcm = (limited.coerceIn(-1f, 0.9999695f) * 32768f)
                         .roundToInt()
                         .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                     output.putShort(pcm.toShort())
+                } else {
+                    // Preserve PCM16 source samples bit-for-bit while updating filter state.
+                    output.putShort(raw)
                 }
             }
             channel = (channel + 1) % channelCount
