@@ -35,7 +35,7 @@ VoiceDrop is an offline Android audio player for prerecorded greetings. It impor
 - Media3 ExoPlayer is configured with video tracks disabled. No video surface is attached.
 - Supported audio tracks are enumerated; UI exposes selection when multiple tracks are available.
 - MediaSessionService owns the player; Compose uses MediaController.
-- Session metadata includes the greeting title.
+- Session metadata includes the greeting ID/title; notification tap opens VoiceDrop. Removing the app task stops playback, while backgrounding VoiceDrop for split-screen does not.
 - Controller binds while the Activity is STARTED and releases at STOP; a later START reconnects and restores session state.
 - Stop, delete, no-audio errors, and replay after completion have explicit state handling.
 - Audio focus is managed by ExoPlayer; playback pauses on a noisy-route transition such as headset removal.
@@ -61,7 +61,7 @@ This is a cautious, experimental EQ profile, not a verified improvement. It does
 - MediaSessionService, foreground media-playback permissions, WAKE_LOCK, audio focus and noisy-route handling are implemented in source.
 - MediaController connection follows Activity STARTED/STOPPED lifecycle.
 - The Activity is resizable; compact-window UI changes and a compact category-assignment dialog are implemented.
-- Remaining Phase 8 work: verify audio focus loss/gain, interruption handling, service notification, task removal, process death/recreation, and service/player ownership.
+- Remaining Phase 8 verification: focus loss/gain, interruption handling, notification controls, task-removal policy, process death/recreation, and service/player ownership on device.
 - Remaining Phase 9 work: finish responsive control reachability and state behavior for real narrow windows; manual WhatsApp Messenger and Business workflows remain acceptance activities, not yet performed.
 
 ## Permission policy
