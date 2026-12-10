@@ -7,6 +7,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -16,6 +18,18 @@ import java.security.MessageDigest
 @RunWith(AndroidJUnit4::class)
 class MediaLibraryRepositoryTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Before
+    fun clearLibraryBeforeTest() {
+        context.getSharedPreferences("media_library", 0).edit().clear().commit()
+        File(context.filesDir, "library").deleteRecursively()
+    }
+
+    @After
+    fun clearLibraryAfterTest() {
+        context.getSharedPreferences("media_library", 0).edit().clear().commit()
+        File(context.filesDir, "library").deleteRecursively()
+    }
 
     @Test
     fun importPersistsPrivateCopyMetadataAndExactBytes() {
