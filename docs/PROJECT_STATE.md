@@ -3,6 +3,7 @@
 **Checkpoint:** 2026-12-10  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `phase7-speech-clarity`  
+**Branch head:** `868017da1a6f1b65fce29536fd5b90cb13c64206`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -22,6 +23,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - Search, recent/title/duration sorting, favourites, category filtering, assignment, rename and delete.
 - Category deletion reassigns items to Uncategorized; case-insensitive duplicates rejected.
 - SHA-256 calculation for stored media.
+- Import budget helper has unit-test source for exact-boundary, over-budget, and invalid count cases.
 
 ### Playback
 - Media3 ExoPlayer; video tracks disabled; no video surface.
@@ -37,6 +39,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - Compact-window spacing and compact category-assignment dialog.
 - Activity remains resizable for Android split-screen.
 - Experimental speech-clarity toggle in the player UI; off by default and persisted locally.
+- Compact UI test source now asserts that play/resume and speech EQ controls remain visible at 360 × 540 dp.
 
 ## Phase gates
 
@@ -63,6 +66,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 - `AudioOnlyPlayer.kt`: custom Media3 audio sink; PCM processor integrated and audio offload disabled so the processor remains active.
 - `MainActivity.kt`: experimental speech-clarity control and user-facing limitation text.
 - `SpeechClarityAudioProcessorTest.kt`: test source for exact bypass, low-frequency attenuation, presence-band lift and peak limiting.
+- `AudioTrackSelectionPolicyTest.kt`: test source for requested track override, invalid index, and empty track list.
 
 The preset is not claimed to improve WhatsApp recordings. It does not denoise, remove room echo, or control microphone capture. It remains optional until later A/B evidence exists.
 
