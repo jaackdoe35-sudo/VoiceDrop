@@ -12,7 +12,7 @@ import com.jaackdoe.voicedrop.MainActivity
  */
 class VoiceDropPlaybackService : MediaSessionService() {
     private lateinit var audioOnlyPlayer: AudioOnlyPlayer
-    private lateinit var mediaSession: MediaSession
+    private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -30,7 +30,7 @@ class VoiceDropPlaybackService : MediaSessionService() {
             .build()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession =
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
     /**
@@ -39,13 +39,19 @@ class VoiceDropPlaybackService : MediaSessionService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         audioOnlyPlayer.stop()
+        // Releasing the session disconnects external media controllers before
+        // the service is asked to stop.
+        mediaSession?.release()
+        mediaSession = null
         stopSelf()
     }
 
     override fun onDestroy() {
-        // Release the owned player before detaching the session from it.
+        // Release the owned player before detaching the session from it. The
+        // task-removal path may already have released the session.
         audioOnlyPlayer.release()
-        mediaSession.release()
+        mediaSession?.release()
+        mediaSession = null
         super.onDestroy()
     }
 }
