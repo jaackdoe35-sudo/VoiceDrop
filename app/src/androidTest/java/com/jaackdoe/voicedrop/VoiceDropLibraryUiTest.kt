@@ -46,6 +46,49 @@ class VoiceDropLibraryUiTest {
         }
     }
 
+
+    @Test
+    fun selectedGreetingIsRestoredAfterTheComposableIsRecreated() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MediaLibraryRepository(context)
+        val preferences = context.getSharedPreferences("playback_state", 0)
+        val imported = repository.import(
+            Uri.Builder()
+                .scheme("content")
+                .authority(TestMediaProvider.AUTHORITY)
+                .appendPath("fixture")
+                .appendQueryParameter("name", "remember-me.mp3")
+                .appendQueryParameter("mime", "audio/mpeg")
+                .appendQueryParameter("data", Base64.encodeToString(byteArrayOf(7, 8, 9), Base64.NO_WRAP))
+                .build()
+        )
+
+        try {
+            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("remember-me").performClick()
+            composeRule.waitUntil(5_000) {
+                preferences.getString("selected_media_id", null) == imported.id
+            }
+
+            // Recomposition with a fresh VoiceDropApp instance simulates an Activity
+            // recreation in the same process; selection must be read from local prefs.
+            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size >= 2
+            }
+            assertTrue(
+                "The selected greeting should also be shown in the player panel after recreation",
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size >= 2
+            )
+        } finally {
+            repository.delete(imported)
+            preferences.edit().remove("selected_media_id").apply()
+        }
+    }
+
     @Test
     fun librarySearchAndCategoryAssignmentAreAvailable() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
