@@ -29,7 +29,7 @@ class AudioOnlyPlayer(context: Context) {
             enableFloatOutput: Boolean,
             enableAudioTrackPlaybackParams: Boolean,
             enableOffload: Boolean
-        ): AudioSink {
+        ): AudioSink? {
             // The processor chain requires PCM. Float output and offload are disabled
             // so the optional speech preset is always applied when the user enables it.
             return DefaultAudioSink.Builder(context)
