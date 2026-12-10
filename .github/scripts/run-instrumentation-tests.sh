@@ -3,7 +3,7 @@ set -uo pipefail
 
 mkdir -p build/verification
 
-./gradlew --no-daemon connectedDebugAndroidTest
+timeout --signal=TERM --kill-after=30s 12m ./gradlew --no-daemon --console=plain --stacktrace connectedDebugAndroidTest
 test_exit=$?
 
 if [ "$test_exit" -ne 0 ]; then
