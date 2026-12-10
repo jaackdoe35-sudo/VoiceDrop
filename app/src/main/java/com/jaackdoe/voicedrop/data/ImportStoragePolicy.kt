@@ -13,3 +13,17 @@ internal fun isWithinImportBudget(
     if (copiedBytes > budgetBytes) return false
     return nextChunkBytes <= budgetBytes - copiedBytes
 }
+
+/**
+ * Checks the next write against the device's current free space, not just the
+ * initial estimate captured before a potentially long provider copy.
+ */
+internal fun canWriteChunkWhilePreservingReserve(
+    usableSpaceBytes: Long,
+    reserveBytes: Long,
+    nextChunkBytes: Long
+): Boolean {
+    if (usableSpaceBytes < 0L || reserveBytes < 0L || nextChunkBytes < 0L) return false
+    if (usableSpaceBytes < reserveBytes) return false
+    return nextChunkBytes <= usableSpaceBytes - reserveBytes
+}
