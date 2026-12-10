@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,25 @@ import org.junit.runner.RunWith
 class VoiceDropLibraryUiTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun emptyLibraryCanCreateStandaloneCategory() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MediaLibraryRepository(context)
+        val categoryName = "Standalone-${System.currentTimeMillis()}"
+
+        try {
+            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.onNodeWithText("Manage categories").performClick()
+            composeRule.onNodeWithText("Create category").performClick()
+            composeRule.onNodeWithText("New category name").performTextInput(categoryName)
+            composeRule.onAllNodesWithText("Create category").get(1).performClick()
+            composeRule.onNodeWithText(categoryName).assertIsDisplayed()
+            assert(repository.categories().contains(categoryName))
+        } finally {
+            runCatching { repository.deleteCategory(categoryName) }
+        }
+    }
 
     @Test
     fun librarySearchAndCategoryAssignmentAreAvailable() {
