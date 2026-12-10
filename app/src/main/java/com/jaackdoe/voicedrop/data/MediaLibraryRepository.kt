@@ -91,7 +91,6 @@ class MediaLibraryRepository(
             input.use { source ->
                 temporary.outputStream().buffered(64 * 1024).use { destination ->
                     val buffer = ByteArray(64 * 1024)
-                    var copiedBytes = 0L
                     while (true) {
                         val count = source.read(buffer)
                         if (count < 0) break
@@ -105,11 +104,6 @@ class MediaLibraryRepository(
                         }
 
                         destination.write(buffer, 0, count)
-                        copiedBytes += count
-                    }
-                    if (declaredSize > 0L && copiedBytes != declaredSize) {
-                        // Some providers report estimates, so a mismatch is not itself
-                        // corruption; the actual copied length becomes authoritative.
                     }
                     destination.flush()
                 }
