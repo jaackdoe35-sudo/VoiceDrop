@@ -46,7 +46,8 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Set category").performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
             composeRule.onNodeWithText("Manage categories").performClick()
-            composeRule.onNodeWithText("Sales").assertIsDisplayed()
+            composeRule.onNodeWithText("Rename").assertIsDisplayed()
+            composeRule.onNodeWithText("Delete").assertIsDisplayed()
         } finally {
             repository.delete(imported)
         }
