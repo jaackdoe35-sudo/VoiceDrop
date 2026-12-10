@@ -1,113 +1,129 @@
 # VoiceDrop — Project State
 
-**Checkpoint date:** 2026-12-09 05:32 UTC  
+**Checkpoint:** 2026-12-10 00:25 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
-**Visibility:** Public  
-**Default branch:** main  
-**Latest commit:** `2d3fdfeba7cbb64478723548f7ff080730cdb16d`
+**Branch:** `main`  
+**Latest source commit:** `6b1db2964cee576ab2d24ee2630357c67f17e842`  
+**Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
+**Budget:** $0; standard GitHub-hosted runners only.
 
-## Current implementation state
+## Executive status
 
-The original Compose shell has been extended with:
-- Android system document picker for audio/video selection.
-- Copy of imported media into app-private `filesDir/library`.
-- Local metadata persistence using SharedPreferences JSON.
-- Categories, favourites, deletion, playback controls and progress UI.
-- Media3 ExoPlayer playback with `C.TRACK_TYPE_VIDEO` explicitly disabled; no video surface is attached.
-- Initial media MIME/extension detection and user-visible player error handling.
+VoiceDrop is in active implementation. It is **not ready for user/device acceptance testing**. The latest successful full CI run is Run #62 at commit `d6f738ba1af8558131ed19ec34a8f47db03fd607`. Two subsequent feature commits add multi-audio-track selection and library search/category/favourite filtering; those later commits have not yet been verified by CI.
 
-**Important:** This is source implementation, not proof of working import/playback on a physical device. No target-device test has been performed. Multiple audio-track selection is not implemented. Background playback service is not implemented. Audio clarity processing has not been tested or enabled.
+Do not treat a successful CI build as completion of the product phases. Continue implementing the planned phases and their automated coverage before requesting physical-device/WhatsApp acceptance testing.
 
-## Latest commits and CI
+## Verified implementation
 
-| Change | Commit | CI |
+- Native Kotlin/Jetpack Compose Android application shell.
+- System document picker accepts audio and video MIME types.
+- Imported files are copied to app-private `filesDir/library`; metadata is persisted locally in SharedPreferences JSON.
+- Repository supports list/import/update/delete and SHA-256 calculation.
+- Media type detector classifies common audio/video MIME types and extensions.
+- Library UI supports search, category assignment/filtering, favourites/filtering, selection, deletion, and playback controls.
+- Media3 ExoPlayer policy disables video tracks; no video surface is attached.
+- Playback runs through a Media3 `MediaSessionService` and `MediaController`, decoupling player lifetime from the Compose screen.
+- Audio-track selection UI has been added for multiple supported audio tracks.
+- Manifest declares foreground media-playback service permissions; no microphone, internet, broad storage, contacts, SMS, or WhatsApp automation permissions are requested.
+- CI workflow runs JVM unit tests, API 36 emulator instrumentation, merged-manifest permission gate, and uploads debug APKs/reports with seven-day retention.
+
+## Latest commits
+
+| Commit | Change | Verification |
 |---|---|---|
-| Initial media detector/repository | `5c6d5e10f7a2b82d0e0ffe2bdff00c355c07dac4` | Superseded/cancelled |
-| Media3 audio-only player | `e38d09672c87feed3c6a992c6f70e9e1c6f6bb72` | Superseded/cancelled |
-| Import/library/playback UI | `ed7cc6c5404ad0ceef29b4f83649c69f4f80b271` | Superseded/cancelled |
-| Duplicate enum correction | `e492243287d6933f59edcf4cdb70058e6297acf0` | Run #20 SUCCESS |
-| Expanded detector unit tests | `968ceb231e7e02b522ff01693772b0cecdcdfa9c` | Run #21 CANCELLED by newer push |
-| CI merged-manifest permission gate | `2d3fdfeba7cbb64478723548f7ff080730cdb16d` | Run #22 PENDING at checkpoint |
+| `c182a30` | Add standalone instrumentation diagnostics script | Followed by workflow fix |
+| `eed4098` | Replace inline emulator shell block with script call | Run #61 failed at actual instrumentation test |
+| `d6f738b` | Fix ExoPlayer test access on application/main thread | Run #62 SUCCESS |
+| `aace884` | Add multiple audio-track selection UI | CI not yet run for this commit |
+| `6b1db29` | Add library search, category filters, and favourites filter | Latest commit; CI not yet run for this commit |
 
-### Last successful workflow (source predates latest two changes)
+## CI evidence
 
-- **Run:** [#20](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48229312244)
-- **Run ID:** 48229312244
-- **Commit:** `e492243287d6933f59edcf4cdb70058e6297acf0`
-- **Conclusion:** SUCCESS
-- API 36 x86_64 emulator instrumentation workflow passed; existing Compose smoke test passed.
-- Debug APKs and verification reports uploaded.
-- APK artifact: [voicedrop-debug-apks](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48229312244/artifacts/16248652673)
-- Verification artifact: [voicedrop-build-verification](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48229312244/artifacts/16249291650)
-- Both artifacts expire 2026-12-16 04:35 UTC.
-- APK ZIP SHA-256: `f8261da63fa8ff6459d6e29686f0e83d153304bf1c6ac82293f5427246e6a6cc`.
-- Run #20 proves compilation, the existing emulator instrumentation test, APK packaging, and artifact upload only. It does not validate actual import, audio decoding, video audio-only output, playback lifecycle, sound quality, or WhatsApp compatibility.
+### Run #62 — latest successful CI evidence
 
-### Latest CI run at checkpoint
+- URL: https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48437991166
+- Run ID: `48437991166`
+- Commit: `d6f738ba1af8558131ed19ec34a8f47db03fd607`
+- Conclusion: SUCCESS.
+- JVM unit tests: PASS.
+- API 36 emulator instrumentation: PASS.
+- Audio-only PCM WAV decoding test: PASS.
+- Audio-only track policy tests: PASS.
+- Repository import/persistence/delete/integrity tests present in suite: PASS.
+- Merged-manifest permission gate: PASS.
+- Debug APK and verification artifacts uploaded.
+- APK artifact ID: `16350278857`; expires 2026-12-17 00:17 UTC.
+- Verification artifact ID: `16350078664`; expires 2026-12-17 00:17 UTC.
 
-- **Run:** [#22](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48236515541)
-- **Commit:** `2d3fdfeba7cbb64478723548f7ff080730cdb16d`
-- **State:** PENDING when checked at 2026-12-09 05:30 UTC.
-- It includes expanded media type detector tests and a CI assertion that rejects selected unexpected permissions in the merged manifest.
-- Run #21 for the detector-test commit was cancelled by the subsequent workflow commit; it is not a test failure and does not validate those tests.
-
-## Source review findings / outstanding defects
-
-1. Repository import copies source bytes to app-private storage and rejects zero-byte files. Automated repository import/persistence/hash tests have not yet been added.
-2. File type detection currently accepts broad `audio/*` and `video/*` MIME families. That is only classification, not decoder compatibility. Media3/device decoder errors must remain the actual playback authority.
-3. Video tracks are explicitly disabled and no video surface is attached. Automated playback-level proof and device-level proof are still outstanding.
-4. The UI checks for absence of audio track after player preparation, but no dedicated synthetic media fixture or automated no-audio-track test exists yet.
-5. Multiple audio tracks are not selectable. This is a feature gap against the full requirements.
-6. Player instance is owned by the Compose screen and released when that composable is disposed. Reliable background playback across app switching is not implemented; do not assume it works.
-7. Stop clears the player's media items while the selected library item remains selected. The UI can replay the selected item from idle, but lifecycle/state transitions need dedicated tests.
-8. No controlled playback-quality A/B testing has been performed. No EQ, gain normalization, or audio enhancement should be claimed.
-9. The merged manifest in Run #20 was collected, and the source manifest requests no permissions. The new automated permission gate is pending Run #22.
+Run #62 predates commits `aace884` and `6b1db29`; it does not verify those later changes.
 
 ## Phase gates
 
-- **Phase 0:** Repository and cost-control documentation established. Account-level Actions billing/quota settings remain owner-side verification.
-- **Phase 1:** COMPLETE — requirements and test traceability.
-- **Phase 2:** CI build/emulator foundation passed in earlier Run #10 and source continues to compile in Run #20; target Redmi install/launch remains PENDING. Do not require the user to install an unfinished app at this stage.
-- **Phase 3:** Operational CI pipeline demonstrated by Run #20; new permission gate pending Run #22.
-- **Phase 4:** PARTIALLY IMPLEMENTED — detector and architecture code exist; device decoder compatibility and media edge-case tests remain pending.
-- **Phase 5:** PARTIALLY IMPLEMENTED — picker, private copy, metadata, categories/favourites exist; automated repository persistence/import/integrity tests remain pending.
-- **Phase 6:** PARTIALLY IMPLEMENTED — Media3 player and controls exist; automated track/lifecycle tests, multiple-track selection and device playback validation remain pending.
-- **Phase 7:** NOT STARTED — no measured audio processing improvement.
-- **Phase 8:** NOT STARTED — background lifecycle/service not implemented.
-- **Phase 9:** NOT STARTED — split-screen and WhatsApp Messenger/Business tests not run.
-- **Phase 10:** NOT STARTED — regression matrix not run.
-- **Phase 11:** OPTIONAL / NOT STARTED — overlay feasibility not tested.
-- **Phase 12:** NOT STARTED — final package and device acceptance not complete.
+Phase labels below distinguish source implementation from completed acceptance. A phase is not accepted merely because source code exists.
 
-## Test status
+| Phase | Scope | Current status |
+|---|---|---|
+| 0 | Repository, docs, cost controls | Repository and $0 policy documented; account-specific Actions billing/quota settings remain owner-side UNKNOWN |
+| 1 | Requirements and test traceability | COMPLETE |
+| 2 | Android foundation | Source and API 36 build/emulator baseline verified; Redmi install/launch not run |
+| 3 | CI pipeline | Operational; Run #62 passed. Later feature commits await CI |
+| 4 | Media-source architecture/type detection | IMPLEMENTED IN SOURCE; actual device codec matrix and multiple/no-audio media edge cases pending |
+| 5 | Import and local library | IMPLEMENTED IN SOURCE; automated tests passed at Run #62; new library filter UI awaits CI |
+| 6 | Audio-only playback and controls | CORE IMPLEMENTED; WAV decoding and video-track policy passed Run #62; multi-track selector awaits CI and dedicated coverage |
+| 7 | Playback clarity/audio quality | NOT IMPLEMENTED beyond playback volume control; requires a repeatable measurement method before any EQ/processing is selected |
+| 8 | Background playback lifecycle | MediaSessionService/MediaController implementation present; lifecycle, interruption, notification, and process-death coverage pending |
+| 9 | Split-screen and WhatsApp workflow | NOT IMPLEMENTED/NOT ACCEPTED; app resizable, but narrow-layout polish and both WhatsApp variants' manual workflow remain pending |
+| 10 | Format, quality, and reliability regression | NOT STARTED |
+| 11 | Optional floating playback control | NOT STARTED; split-screen remains fallback |
+| 12 | Final packaging and handover | NOT STARTED; debug artifact exists from earlier CI, but final package must follow completion of phases |
 
-| Area | Status |
-|---|---|
-| Existing Compose emulator smoke test | PASS in Run #20 |
-| Kotlin compile / debug APK assembly | PASS in Run #20 |
-| Expanded MIME/extension detector tests | COMMITTED; CI pending |
-| CI merged-manifest permission gate | COMMITTED; CI pending |
-| Import repository persistence and integrity tests | NOT IMPLEMENTED |
-| No-audio-track media fixture test | NOT IMPLEMENTED |
-| Video track disabled in player configuration | VERIFIED by source inspection only |
-| Actual audio/video playback | NOT RUN |
-| Background playback lifecycle | NOT RUN |
-| WhatsApp Messenger / Business | NOT RUN |
-| Redmi Note 14 install / launch | NOT RUN |
+## Remaining implementation work (in sequence)
 
-## Cost and privacy constraints
+1. Run CI against latest `6b1db29`; correct compile/test failures before expanding further.
+2. Add dedicated instrumentation coverage for multi-audio-track discovery/selection, no-audio video, player stop/resume, service binding/release, and background lifecycle.
+3. Complete playback-service interruption handling, notification behavior, and service lifecycle policy; ensure there is no player ownership/release race between service and UI controller.
+4. Complete import/library behavior: metadata duration, category creation/management, sorting, robust error states, and large-file handling.
+5. Improve split-screen layout and complete accessible playback controls; verify responsive layout in automated UI tests.
+6. Implement Phase 7 only after defining measurable A/B criteria and synthetic speech fixtures. Do not add speculative audio processing or claim quality improvement without evidence.
+7. Evaluate optional overlay feasibility without making it a dependency of the core workflow.
+8. Add the complete regression matrix and update this file after each phase.
+
+Only after implementation and automated verification are stable should the physical Redmi/WhatsApp acceptance stage begin.
+
+## VERIFIED / UNVERIFIED / UNKNOWN
+
+### VERIFIED
+- Public repository `jaackdoe35-sudo/VoiceDrop`, default branch `main`.
+- Run #62 passed at commit `d6f738b`, including API 36 emulator instrumentation and manifest permission gate.
+- Run #62 produced debug APK artifacts.
+- Source currently contains import/library, audio-only playback, MediaSessionService, multi-track selector, search and category/favourite filters.
+- Latest two UI feature commits are `aace884` and `6b1db29`.
+
+### UNVERIFIED
+- Compilation and tests for commits `aace884` and `6b1db29`.
+- Multiple-audio-track selection actually switches playback correctly.
+- Background service reliability across focus loss, screen lock, process recreation, and Android 16/HyperOS restrictions.
+- Responsive split-screen behavior.
+- Actual playback/capture with WhatsApp Messenger and WhatsApp Business.
+- Target Redmi installation, codec compatibility, and recorded audio quality.
+- Optional overlay feasibility.
+
+### UNKNOWN
+- Account-specific GitHub Actions quota/billing state.
+- Which codecs the target device can decode reliably across actual user media.
+
+## Cost, privacy, and scope constraints
 
 - $0 budget; standard GitHub-hosted Ubuntu runners only.
-- Artifact retention target: 7 days.
-- Offline runtime; no backend, analytics, ads, or telemetry.
-- No microphone permission or WhatsApp automation.
-- Private/customer recordings must stay out of repository.
-- Do not use paid runners, paid services, or unexpected spending.
+- No paid services, larger runners, or paid overages.
+- Offline runtime; no backend, analytics, ads, telemetry, or internet permission.
+- No microphone permission, virtual microphone, WhatsApp API, private WhatsApp storage access, or automated sending.
+- Never commit private/customer audio, credentials, tokens, or signing keys.
+- CI artifacts target seven-day retention.
 
-## Next actions
+## Resume checkpoint
 
-1. Check Run #22 to completion and inspect raw failure logs if it fails.
-2. Add automated repository import, persistence, delete, and SHA-256 integrity coverage using a deterministic test content provider or equivalent fixture.
-3. Add playback configuration/lifecycle tests; create deterministic synthetic media fixtures for audio-track/no-audio cases rather than claiming coverage without fixtures.
-4. Fix any defects exposed by those tests, then rerun CI.
-5. Only after these automated checks are stable, proceed to target-device installation and physical audio playback tests.
+**Current phase:** implementation, Phases 4–9.  
+**Last successful full CI checkpoint:** Run #62 at `d6f738b`.  
+**Latest source:** `6b1db29` (not yet CI-verified).  
+**Do not start physical-device testing yet.** First verify the latest commits, complete multi-track and service lifecycle coverage, and finish the remaining implementation phases.
