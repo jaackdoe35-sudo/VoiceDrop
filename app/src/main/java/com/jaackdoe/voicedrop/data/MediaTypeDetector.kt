@@ -13,6 +13,11 @@ object MediaTypeDetector {
         val mime = mimeType?.substringBefore(';')?.trim()?.lowercase()
         if (mime?.startsWith("audio/") == true) return MediaKind.AUDIO
         if (mime?.startsWith("video/") == true) return MediaKind.VIDEO
+        if (
+            mime?.startsWith("text/") == true ||
+            mime?.startsWith("image/") == true ||
+            mime == "application/pdf"
+        ) return null
         return when (name.substringAfterLast('.', "").lowercase()) {
             in audio -> MediaKind.AUDIO
             in video -> MediaKind.VIDEO
