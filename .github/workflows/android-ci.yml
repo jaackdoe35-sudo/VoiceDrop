@@ -53,6 +53,10 @@ jobs:
       - name: Run JVM unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      - name: Assemble installable debug APK
+        id: assemble_debug_apk
+        run: ./gradlew --no-daemon --console=plain assembleDebug
+
       - name: Execute Compose instrumentation tests on API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -98,12 +102,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      - name: Upload debug APKs
+      - name: Upload installable debug APK
+        if: always() && steps.assemble_debug_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: voicedrop-debug-apks
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/androidTest/debug/*.apk
+          name: voicedrop-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
