@@ -1,5 +1,7 @@
 package com.jaackdoe.voicedrop.playback
 
+import android.content.Intent
+import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
@@ -20,9 +22,22 @@ class VoiceDropPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession =
         mediaSession
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        clearPlaybackForTaskRemoval(audioOnlyPlayer.player)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         audioOnlyPlayer.release()
         mediaSession.release()
         super.onDestroy()
     }
+}
+
+
+/** Ensures a dismissed app task cannot leave its media session playing indefinitely. */
+internal fun clearPlaybackForTaskRemoval(player: Player) {
+    player.stop()
+    player.clearMediaItems()
 }
