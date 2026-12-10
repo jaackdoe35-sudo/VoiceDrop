@@ -1,11 +1,14 @@
 package com.jaackdoe.voicedrop.playback
 
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.jaackdoe.voicedrop.MainActivity
 
 /**
- * Owns playback independently of the Compose screen. Media3 promotes this service
- * while playback is active and supplies the platform media notification.
+ * Owns playback independently of the Compose screen. Media3 publishes the
+ * platform media notification while playback is active.
  */
 class VoiceDropPlaybackService : MediaSessionService() {
     private lateinit var audioOnlyPlayer: AudioOnlyPlayer
@@ -14,15 +17,34 @@ class VoiceDropPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         audioOnlyPlayer = AudioOnlyPlayer(this)
-        mediaSession = MediaSession.Builder(this, audioOnlyPlayer.player).build()
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        mediaSession = MediaSession.Builder(this, audioOnlyPlayer.player)
+            .setSessionActivity(openAppIntent)
+            .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession =
         mediaSession
 
+    /**
+     * Removing the app task is an explicit stop action. Moving VoiceDrop to the
+     * background for split-screen is not task removal, so playback continues there.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        audioOnlyPlayer.stop()
+        stopSelf()
+    }
+
     override fun onDestroy() {
-        audioOnlyPlayer.release()
         mediaSession.release()
+        audioOnlyPlayer.release()
         super.onDestroy()
     }
 }
