@@ -84,7 +84,15 @@ class VoiceDropCompactLayoutTest {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Set category").performScrollTo().performClick()
-            composeRule.onNodeWithText("Category name").assertIsDisplayed()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Assign a category to compact-greeting")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitUntil(5_000) {
+                runCatching {
+                    composeRule.onNodeWithText("Category name").assertIsDisplayed()
+                }.isSuccess
+            }
             composeRule.onNodeWithText("Category name").performTextInput("Alerts")
             composeRule.onNodeWithText("Assign category").performClick()
 
