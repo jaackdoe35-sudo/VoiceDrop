@@ -255,6 +255,9 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
+    val currentMediaId = controller?.currentMediaItem?.mediaId
+    val currentPlaybackItem = library.firstOrNull { it.id == currentMediaId }
+    val selectedIsCurrent = selected?.id != null && selected.id == currentMediaId
     val categories = library.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
     val managedCategories = categories.filter { it != "Uncategorized" }
     val visibleLibrary = library.filter { item ->
@@ -431,6 +434,9 @@ fun VoiceDropApp() {
             ) {
                 Column(Modifier.padding(if (compactHeight) 10.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 6.dp)) {
                     Text(selected?.title ?: "No greeting selected", style = MaterialTheme.typography.titleMedium)
+                    if (currentPlaybackItem != null && currentPlaybackItem.id != selected?.id) {
+                        Text("Currently playing: ${currentPlaybackItem.title}", style = MaterialTheme.typography.labelSmall)
+                    }
                     Text(
                         if (selected?.kind == MediaKind.VIDEO) "Video source · audio only" else "Audio playback",
                         style = MaterialTheme.typography.bodySmall
@@ -450,21 +456,24 @@ fun VoiceDropApp() {
                     ) {
                         Button(enabled = selected != null && controller != null, onClick = {
                             val activeController = controller ?: return@Button
-                            if (activeController.isPlaying) {
+                            val target = selected ?: return@Button
+                            val targetIsCurrent = activeController.currentMediaItem?.mediaId == target.id
+                            if (targetIsCurrent && activeController.isPlaying) {
                                 activeController.pause()
                             } else if (
+                                !targetIsCurrent ||
                                 activeController.playbackState == Player.STATE_IDLE ||
                                 activeController.playbackState == Player.STATE_ENDED
                             ) {
-                                selected?.let {
-                                    activeController.setMediaItem(buildPlayerMediaItem(it, repository))
-                                    activeController.prepare()
-                                    activeController.play()
-                                }
+                                activeController.setMediaItem(buildPlayerMediaItem(target, repository))
+                                activeController.prepare()
+                                activeController.play()
                             } else {
                                 activeController.play()
                             }
-                        }) { Text(if (isPlaying) "Pause" else "Play / resume") }
+                        }) {
+                            Text(if (selectedIsCurrent && isPlaying) "Pause" else "Play selected")
+                        }
                         Button(enabled = selected != null && controller != null, onClick = {
                             controller?.stop()
                             controller?.clearMediaItems()
