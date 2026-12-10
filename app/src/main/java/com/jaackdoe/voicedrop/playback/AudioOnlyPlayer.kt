@@ -34,7 +34,7 @@ class AudioOnlyPlayer(context: Context) {
             // so the optional speech preset is always applied when the user enables it.
             return DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(false)
-                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
                 .setOffloadMode(DefaultAudioSink.OFFLOAD_MODE_DISABLED)
                 .setAudioProcessors(arrayOf(speechClarityProcessor))
                 .build()
