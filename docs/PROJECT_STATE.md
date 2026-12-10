@@ -28,7 +28,7 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 ### Playback
 - Media3 ExoPlayer; video tracks disabled; no video surface.
 - Audio-track enumeration and selection UI.
-- MediaSessionService + MediaController; session title metadata.
+- MediaSessionService + MediaController; greeting ID/title metadata; notification tap opens VoiceDrop; task removal explicitly stops playback.
 - Audio focus, noisy-route pause, local wake mode and foreground media playback service.
 - Play, pause, resume, stop, seek, volume and progress state.
 - Controller connection tied to Activity STARTED/STOPPED lifecycle, using the Compose view-tree lifecycle owner; missing lifecycle ownership is surfaced as an error.
@@ -86,7 +86,7 @@ The user has directed that implementation phases be completed before testing. Co
 
 ## Remaining implementation work
 
-1. Complete Phase 8 lifecycle policy and implementation: focus loss/gain, interruptions, noisy routes, notification controls, task removal and process recreation.
+1. Complete Phase 8 verification: focus loss/gain, interruptions, noisy routes, notification controls, task removal and process recreation.
 2. Complete Phase 9 responsive split-screen controls and UI state behavior, including compact window variants.
 3. Finish Phase 4/5 media error handling and metadata edge cases, including videos with multiple or no usable audio tracks.
 4. Finish Phase 6 track-selection state and player/service ownership edge cases.
