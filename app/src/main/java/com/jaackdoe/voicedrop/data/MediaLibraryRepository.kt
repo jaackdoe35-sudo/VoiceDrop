@@ -145,8 +145,9 @@ class MediaLibraryRepository(context: Context) {
         }
         require(normalized.isNotBlank()) { "Enter a category name." }
         require(normalized != "Uncategorized") { "That name is reserved." }
-        if (oldName == normalized) return
         val current = items()
+        require(current.any { it.category == oldName }) { "Category no longer exists." }
+        if (oldName.equals(normalized, ignoreCase = true)) return
         require(current.none { it.category.equals(normalized, ignoreCase = true) }) {
             "A category with that name already exists."
         }
@@ -158,7 +159,9 @@ class MediaLibraryRepository(context: Context) {
         require(name.isNotBlank() && name != "Uncategorized") {
             "Select a category that can be deleted."
         }
-        save(items().map {
+        val current = items()
+        require(current.any { it.category == name }) { "Category no longer exists." }
+        save(current.map {
             if (it.category == name) it.copy(category = "Uncategorized") else it
         })
     }
