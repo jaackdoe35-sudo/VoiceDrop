@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
@@ -61,14 +62,14 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Set category").performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
             composeRule.onNodeWithText("Manage categories").performClick()
-            composeRule.onNodeWithText("Rename").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete").assertIsDisplayed()
-            composeRule.onNodeWithText("Rename").performClick()
+            composeRule.onNodeWithTag("rename-category-Sales").assertIsDisplayed()
+            composeRule.onNodeWithTag("delete-category-Sales").assertIsDisplayed()
+            composeRule.onNodeWithTag("rename-category-Sales").performClick()
             composeRule.onNodeWithText("New category name").performTextClearance()
             composeRule.onNodeWithText("New category name").performTextInput("Announcements")
             composeRule.onNodeWithText("Apply rename").performClick()
             composeRule.onNodeWithText("Announcements").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete").performClick()
+            composeRule.onNodeWithTag("delete-category-Announcements").performClick()
             composeRule.onAllNodesWithText("Announcements").assertCountEquals(0)
         } finally {
             repository.delete(imported)
