@@ -5,6 +5,7 @@ import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
@@ -30,6 +31,9 @@ class VoiceDropLibraryUiTest {
 
         try {
             composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Manage categories").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText("New category").performClick()
             composeRule.onNodeWithText("New category name").performTextInput(categoryName)
@@ -58,6 +62,9 @@ class VoiceDropLibraryUiTest {
 
         try {
             composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
