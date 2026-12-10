@@ -22,7 +22,7 @@ import kotlin.math.tanh
  * by default and remains user-selectable because the acoustic result is device- and
  * room-dependent.
  */
-@UnstableApi
+@OptIn(UnstableApi::class)
 internal class SpeechClarityAudioProcessor(
     private val isEnabled: () -> Boolean = { SpeechClaritySettings.enabled }
 ) : BaseAudioProcessor() {
