@@ -1,6 +1,5 @@
 package com.jaackdoe.voicedrop.playback
 
-import android.content.Intent
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.media3.common.Player
@@ -146,7 +145,21 @@ class AudioInterruptionIntegrationTest {
             }
 
             assertTrue("Player did not begin playback", started.await(10, TimeUnit.SECONDS))
-            context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+            // AUDIO_BECOMING_NOISY is a protected system broadcast. The app UID
+            // cannot forge it with Context.sendBroadcast; use the emulator shell
+            // identity in this instrumentation-only test, as Android's am broadcast
+            // command sets FLAG_RECEIVER_FROM_SHELL.
+            val shellResult = instrumentation.uiAutomation.executeShellCommand(
+                "am broadcast --user current -a ${AudioManager.ACTION_AUDIO_BECOMING_NOISY}"
+            ).use { descriptor ->
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+                    .bufferedReader()
+                    .use { it.readText() }
+            }
+            assertTrue(
+                "The system shell did not deliver the protected noisy-route broadcast: $shellResult",
+                shellResult.contains("Broadcast completed")
+            )
 
             assertTrue(
                 "Audio becoming noisy did not pause playback",
