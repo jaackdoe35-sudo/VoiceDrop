@@ -125,6 +125,7 @@ class VoiceDropPlaybackServiceTest {
         val firstConnected = CountDownLatch(1)
         val playbackStarted = CountDownLatch(1)
         var secondFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+        var firstReleased = false
 
         try {
             firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
@@ -151,6 +152,7 @@ class VoiceDropPlaybackServiceTest {
                 assertEquals("reconnect-greeting", firstController.currentMediaItem?.mediaId)
             }
             instrumentation.runOnMainSync { MediaController.releaseFuture(firstFuture) }
+            firstReleased = true
 
             secondFuture = MediaController.Builder(context, token).buildAsync()
             val secondConnected = CountDownLatch(1)
@@ -168,10 +170,8 @@ class VoiceDropPlaybackServiceTest {
             }
         } finally {
             instrumentation.runOnMainSync {
-                secondFuture?.let(MediaController::releaseFuture)
-                if (!firstFuture.isDone || !firstFuture.isCancelled) {
-                    runCatching { MediaController.releaseFuture(firstFuture) }
-                }
+                secondFuture?.let { MediaController.releaseFuture(it) }
+                if (!firstReleased) runCatching { MediaController.releaseFuture(firstFuture) }
             }
             audioFile.delete()
         }
