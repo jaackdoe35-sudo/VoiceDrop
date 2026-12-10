@@ -1,6 +1,7 @@
 package com.jaackdoe.voicedrop.playback
 
 import android.content.ComponentName
+import android.content.Intent
 import android.net.Uri
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.MediaMetadata
@@ -69,6 +70,54 @@ class VoiceDropPlaybackServiceTest {
             assertTrue(secondFuture.get().isConnected)
         } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(secondFuture) }
+        }
+    }
+
+    @Test
+    fun stoppedServiceCanReconnectWithAFreshMediaSession() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val serviceIntent = Intent(context, VoiceDropPlaybackService::class.java)
+        val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val firstFuture = MediaController.Builder(context, token).buildAsync()
+        val firstConnected = CountDownLatch(1)
+
+        try {
+            firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
+            assertTrue("First controller did not connect", firstConnected.await(10, TimeUnit.SECONDS))
+            val firstController = firstFuture.get()
+            instrumentation.runOnMainSync {
+                firstController.setMediaItem(
+                    PlayerMediaItem.Builder()
+                        .setMediaId("before-service-stop")
+                        .setUri(Uri.parse("file:///voice-drop-test/before-stop.wav"))
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle("Before stop").build())
+                        .build()
+                )
+                assertEquals("before-service-stop", firstController.currentMediaItem?.mediaId)
+                MediaController.releaseFuture(firstFuture)
+            }
+
+            // Stop the service after releasing its last controller. Reconnecting
+            // must create a clean session rather than expose stale session state.
+            context.stopService(serviceIntent)
+            val restartedFuture = MediaController.Builder(context, token).buildAsync()
+            val restartedConnected = CountDownLatch(1)
+            try {
+                restartedFuture.addListener({ restartedConnected.countDown() }, Executor { it.run() })
+                assertTrue(
+                    "Controller did not reconnect after service stop",
+                    restartedConnected.await(10, TimeUnit.SECONDS)
+                )
+                instrumentation.runOnMainSync {
+                    assertTrue(restartedFuture.get().isConnected)
+                    assertEquals(null, restartedFuture.get().currentMediaItem)
+                }
+            } finally {
+                instrumentation.runOnMainSync { MediaController.releaseFuture(restartedFuture) }
+            }
+        } finally {
+            runCatching { context.stopService(serviceIntent) }
         }
     }
 
