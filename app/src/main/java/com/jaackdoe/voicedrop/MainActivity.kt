@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,20 +87,47 @@ fun VoiceDropApp() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
+    var controllerFuture by remember { mutableStateOf<com.google.common.util.concurrent.ListenableFuture<MediaController>?>(null) }
 
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
-    val controllerFuture = remember(sessionToken) {
-        MediaController.Builder(context, sessionToken).buildAsync()
-    }
-    DisposableEffect(controllerFuture) {
-        controllerFuture.addListener({
-            runCatching { controllerFuture.get() }
-                .onSuccess { controller = it }
-                .onFailure { controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable." }
-        }, Executor { it.run() })
-        onDispose { MediaController.releaseFuture(controllerFuture) }
+    DisposableEffect(sessionToken, context) {
+        val lifecycle = (context as LifecycleOwner).lifecycle
+        fun connectController() {
+            if (controllerFuture != null) return
+            controllerError = null
+            val future = MediaController.Builder(context, sessionToken).buildAsync()
+            controllerFuture = future
+            future.addListener({
+                if (controllerFuture === future) {
+                    runCatching { future.get() }
+                        .onSuccess { controller = it }
+                        .onFailure {
+                            controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
+                        }
+                }
+            }, Executor { it.run() })
+        }
+        fun disconnectController() {
+            val future = controllerFuture
+            controllerFuture = null
+            controller = null
+            if (future != null) MediaController.releaseFuture(future)
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> connectController()
+                Lifecycle.Event.ON_STOP -> disconnectController()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) connectController()
+        onDispose {
+            lifecycle.removeObserver(observer)
+            disconnectController()
+        }
     }
 
     var library by remember { mutableStateOf(repository.items()) }
