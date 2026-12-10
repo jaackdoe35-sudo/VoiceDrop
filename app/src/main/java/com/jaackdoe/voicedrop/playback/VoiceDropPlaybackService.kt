@@ -41,17 +41,19 @@ class VoiceDropPlaybackService : MediaSessionService() {
         audioOnlyPlayer.stop()
         // Releasing the session disconnects external media controllers before
         // the service is asked to stop.
-        mediaSession?.release()
+        val session = mediaSession
         mediaSession = null
+        session?.release()
         stopSelf()
     }
 
     override fun onDestroy() {
         // Release the owned player before detaching the session from it. The
         // task-removal path may already have released the session.
-        audioOnlyPlayer.release()
-        mediaSession?.release()
+        val session = mediaSession
         mediaSession = null
+        audioOnlyPlayer.release()
+        session?.release()
         super.onDestroy()
     }
 }
