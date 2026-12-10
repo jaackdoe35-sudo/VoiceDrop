@@ -58,6 +58,32 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun categoryAssignmentNormalizesCaseAndRejectsDuplicateRename() {
+        val firstUri = createFixture("first.mp3", "audio/mpeg", byteArrayOf(1, 2, 3))
+        val secondUri = createFixture("second.mp3", "audio/mpeg", byteArrayOf(4, 5, 6))
+        val repository = MediaLibraryRepository(context)
+        val first = repository.import(firstUri)
+        val second = repository.import(secondUri)
+
+        repository.assignCategory(first, "Sales")
+        repository.assignCategory(second, "sales")
+        assertEquals("Sales", repository.items().single { it.id == second.id }.category)
+        assertEquals(listOf("Sales"), repository.categories())
+
+        repository.assignCategory(second, "Archive")
+        var duplicateRejected = false
+        try {
+            repository.renameCategory("Archive", "sales")
+        } catch (_: IllegalArgumentException) {
+            duplicateRejected = true
+        }
+        assertTrue("Case-insensitive duplicate category should be rejected", duplicateRejected)
+
+        repository.delete(first)
+        repository.delete(second)
+    }
+
+    @Test
     fun videoMimeIsImportedAsVideoWithoutChangingSourceBytes() {
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
         val uri = createFixture("clip.mp4", "video/mp4", bytes)
