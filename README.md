@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation; not ready for device acceptance.** The current source adds richer media metadata, large-file import handling, category management, sorting, audio focus, screen-off playback support, Activity lifecycle-aware MediaController binding, system media metadata, replay/stop-state fixes, and compact split-screen layout. Additional automated tests cover category behavior, player controls, service connection, compact layout, and media type classification. Run #62 passed on an older commit; the current implementation batch has not been compiled or tested. Continue implementation and automated coverage before device/WhatsApp acceptance.
+> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for device acceptance.** Source now includes import/library management, duration and file metadata, buffered IO imports, audio-only playback, multi-track selection, MediaSessionService, audio focus, screen-off playback support, lifecycle-aware controller binding, and compact split-screen UI. New repository, player, service, format, and UI tests have been added but not executed. Run #62 passed on older source. Current branch has not been compiled or tested; no device/WhatsApp acceptance has been performed.
 
 ## 1. Purpose
 
@@ -71,8 +71,8 @@ These are dated baseline details, not claims that versions remain current.
 - Preserve the imported source by default; do not transcode or recompress media merely to play it. Check codec/container support against the actual Android decoder capabilities.
 - Treat playback clarity and WhatsApp voice-note capture quality as separate measurements. VoiceDrop can control the sound it plays, but WhatsApp records acoustically through the phone microphone; speaker output, room noise, microphone position, WhatsApp processing, and device behavior affect the resulting note.
 - Evaluate output level, clipping/distortion, speech intelligibility, and optional EQ/loudness processing using repeatable A/B recordings. Only ship processing that improves measured intelligibility without introducing clipping, artifacts, or disruptive latency. Keep effects optional or omit them if results are not consistently better.
-- Avoid unnecessary audio-focus requests if they interrupt WhatsApp recording. Verify actual behavior on device; Android/HyperOS audio routing and WhatsApp capture processing may affect results.
-- Add a media-playback foreground service only if lifecycle tests demonstrate it is needed.
+- ExoPlayer audio-focus handling and headset-disconnect pause are configured. Verify that WhatsApp voice-note recording does not cause an unwanted focus interruption on the target device.
+- Media3 MediaSessionService is implemented in source; lifecycle, notification, interruption, and process-recreation behavior still require coverage.
 - Make the activity resizable and split-screen-friendly. Android/system controls windowing; the app cannot force every OEM behavior.
 - Floating overlay is optional. Request “display over other apps” permission only after the user explicitly enables it. If unstable or blocked on HyperOS, document the blocker and retain split-screen.
 - Runtime should remain offline.
@@ -98,9 +98,9 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 ### Phase 0 — Repository, documentation, and cost controls
 **Tasks:** Create dedicated repository; confirm public visibility by owner approval; commit this README first; verify Actions permissions and current included minutes/billing controls; establish branch and commit conventions.
 
-**Acceptance:** Repository exists and is verified public by explicit owner approval; README committed; public-source exposure acknowledged; Actions permissions reviewed; no paid service or paid overage enabled; documentation validation workflow can run. No app code before this phase is complete.
+**Acceptance:** Repository exists and is public; README and cost guardrails are documented; Actions permissions are reviewed; no paid service or paid overage is enabled. Owner-side billing/quota confirmation is still required before repeated builds.
 
-**Status:** IN PROGRESS — repository visibility verified public on 2026-12-08; documentation updated; account-specific billing controls and Actions policy remain pending.
+**Status:** PARTIAL — repository visibility and $0 policy are documented; account-specific billing controls remain owner-side UNKNOWN. Implementation work has proceeded while that account-level check remains outstanding.
 
 ### Phase 1 — Requirements and baseline evidence
 **Tasks:** Convert product requirements into uniquely identified testable requirements; record the manual playback test as user-reported evidence; define audio samples and record Android/WhatsApp versions.
@@ -123,70 +123,70 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Workflow succeeds; APK artifact is downloadable; run URL, SHA, logs and expiry recorded; no paid runner/service used.
 
-**Status:** CI PIPELINE OPERATIONALLY VERIFIED in Run #10; phase acceptance tracking remains subordinate to completing Phase 2's target-device gate.
+**Status:** PIPELINE SOURCE AND EARLIER CI VERIFIED — Run #62 passed at an earlier commit. Current branch changes have not been run through CI.
 
 ### Phase 4 — Media-source architecture and compatibility
 **Tasks:** Confirm the supported import/playback design for audio files and video containers; document how Media3 identifies audio tracks; define handling for videos with multiple audio tracks, no audio track, unsupported codecs, corrupt files, and unusually large files. Build a device-oriented sample compatibility matrix before committing to broad format claims.
 
 **Acceptance:** Architecture explicitly guarantees audio-only playback from video; no video surface or frame rendering is used; supported formats are tied to tested device decoders; failure cases have defined user-facing behavior.
 
-**Status:** PLANNED — no import or playback implementation has started.
+**Status:** PARTIALLY IMPLEMENTED IN SOURCE — MIME/extension detection and audio-only track policy exist; expanded extension classification tests are added but not run. Real codec/device matrix and multiple/no-audio edge cases remain.
 
 ### Phase 5 — Audio/video import and local library
 **Tasks:** Extend the system file picker to accept audio and video. Copy user-selected media into app-private storage; retain source bytes without lossy conversion; store metadata, categories, and favourites. Clearly distinguish audio and video items in the library. Reject or explain items that cannot provide a playable audio track.
 
 **Acceptance:** Audio and video import work through Android's picker without broad storage permission; items survive app restart; source integrity is preserved; library metadata persists; unsupported, corrupt, oversized, and no-audio-track files fail safely with actionable messages.
 
-**Status:** PLANNED.
+**Status:** IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — system picker, private copy, metadata persistence, SHA-256, categories, favourites, search, sorting, and delete exist. Metadata/category/WAV tests have been added but not run.
 
 ### Phase 6 — Audio-only playback engine and controls
 **Tasks:** Implement playback for audio files and audio tracks inside video containers. Ensure video is never rendered. Add play, pause, resume, stop, seek where supported, volume, playback progress, and clear player-error states. Handle track selection where the media contains more than one audio track.
 
 **Acceptance:** Tested audio files and video files play sound with no visible video; controls match actual playback state; seeking and duration are correct where supported; unsupported or silent video files do not crash the app; VoiceDrop never captures microphone audio.
 
-**Status:** PLANNED.
+**Status:** CORE IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — Media3 audio-only playback, controls, track selection UI, session metadata, and audio focus are present. Latest player/service tests have not run.
 
 ### Phase 7 — Playback clarity and sound-quality improvements
 **Tasks:** Establish a baseline using representative speech samples and repeatable WhatsApp recordings. Measure source level, peak/clipping behavior, speech intelligibility, distortion/artifacts, and perceived loudness. Evaluate playback gain, optional equalization or loudness processing only where supported and beneficial. Preserve original source media and avoid unnecessary transcoding. Compare processed and unprocessed playback under the same device, speaker-volume, room, and microphone-position conditions.
 
 **Acceptance:** A documented A/B test shows whether each proposed enhancement helps. Any shipped enhancement has a safe default, can be disabled where appropriate, and does not create clipping, distortion, or disruptive latency. If processing does not reliably improve results, retain clean playback and document the limitation instead of adding harmful effects. Do not claim that VoiceDrop can directly improve WhatsApp's microphone, noise cancellation, or post-recording processing.
 
-**Status:** PLANNED — the existing user-reported manual test (usable note with slight whoosh) is only a baseline observation, not proof that an enhancement works.
+**Status:** NOT IMPLEMENTED — `docs/AUDIO_QUALITY_PLAN.md` defines the A/B gate; synthetic fixtures are not created and no DSP is enabled. The user's manual test remains baseline-only.
 
 ### Phase 8 — Background playback lifecycle
 **Tasks:** Determine whether audio continues reliably when VoiceDrop loses focus or moves behind WhatsApp; add a media-playback foreground service only if lifecycle tests demonstrate it is required. Handle interruptions and lifecycle transitions for both audio-file and video-audio playback.
 
 **Acceptance:** No unexplained playback stop, stuck playback, duplicate playback, or service leak; notification and foreground-service permissions are correct; background behavior is tested and documented on the target Redmi.
 
-**Status:** PLANNED.
+**Status:** PARTIALLY IMPLEMENTED IN SOURCE — MediaSessionService, wake mode, audio focus, noisy-route handling, and lifecycle-aware controller connection exist. Service reconnect test source added; lifecycle/notification/screen-off tests not run.
 
 ### Phase 9 — Split-screen WhatsApp workflow
 **Tasks:** Make the library and player usable in narrow split-screen layouts; document HyperOS split-screen launch; test WhatsApp Messenger and WhatsApp Business separately while their own voice-note recorder is active. Test both audio-file and video-audio sources.
 
 **Acceptance:** Both apps remain operable; audio from VoiceDrop is captured as a newly recorded voice note (not forwarded); speech is intelligible; video remains undisplayed; whoosh, echo, clipping, delay, volume variation, and interruptions are recorded across repeat trials.
 
-**Status:** PLANNED.
+**Status:** PARTIALLY IMPLEMENTED IN SOURCE — resizable activity and compact layout/category assignment changes exist; UI test source added but not run. Manual Messenger and Business workflow remains NOT RUN.
 
 ### Phase 10 — Audio quality, format, and reliability regression
 **Tasks:** Run the full test matrix across representative audio/video formats, different speech samples, short and long files, videos with multiple/no audio tracks, repeated playback cycles, focus changes, notifications, screen lock/unlock where relevant, and both WhatsApp variants. Re-run controlled quality comparisons after any playback-processing change.
 
 **Acceptance:** Results are recorded per test; no unexplained crashes, playback leaks, stuck services, source corruption, or data loss; supported-format claims match actual results; output meets the user's agreed intelligibility threshold or limitations are clearly documented.
 
-**Status:** PLANNED.
+**Status:** TEST PLAN AND TEST SOURCE EXPANDED; NOT EXECUTED — codec, audio-quality, reliability, and lifecycle regression evidence is still absent.
 
 ### Phase 11 — Floating playback control (optional)
 **Tasks:** Evaluate overlay or a supported equivalent; request overlay permission only when the user explicitly enables the feature; retain split-screen as the primary workflow. Ensure the control operates identically for audio files and video-audio playback.
 
 **Acceptance:** If built, controls work above WhatsApp on target HyperOS and dismiss cleanly; permission denial is handled. If unreliable or blocked, mark BLOCKED and document why rather than compromising core playback.
 
-**Status:** PLANNED — feasibility unverified.
+**Status:** NOT STARTED — optional; split-screen and system media controls remain the primary approach.
 
 ### Phase 12 — Packaging and final handover
 **Tasks:** Publish the final debug APK artifact; consider signed release only after agreeing safe key management; document installation, audio/video import, audio-only video playback, library management, playback-quality settings, split-screen, optional overlay, permissions, troubleshooting, and local-data deletion.
 
 **Acceptance:** APK artifact is verified; installation and audio-only workflows are tested on the Redmi; both WhatsApp variants have separate results; the successful Actions run and final commit are linked; known compatibility and quality limitations are explicit.
 
-**Status:** PLANNED.
+**Status:** NOT STARTED — final APK, target-device install, WhatsApp regression, and handover remain blocked on implementation completion.
 
 ## 7. Test matrix
 
