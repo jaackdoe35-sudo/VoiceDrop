@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 
@@ -84,6 +85,20 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun wavImportExtractsAndPersistsDurationMetadata() {
+        val bytes = createPcmWave(durationMs = 500)
+        val uri = createFixture("duration.wav", "audio/wav", bytes)
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(uri)
+
+        assertTrue("WAV duration should be extracted", imported.durationMs >= 400L)
+        assertEquals(bytes.size.toLong(), imported.fileSizeBytes)
+        val reloaded = MediaLibraryRepository(context).items().single { it.id == imported.id }
+        assertEquals(imported.durationMs, reloaded.durationMs)
+        repository.delete(imported)
+    }
+
+    @Test
     fun videoMimeIsImportedAsVideoWithoutChangingSourceBytes() {
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
         val uri = createFixture("clip.mp4", "video/mp4", bytes)
@@ -123,6 +138,39 @@ class MediaLibraryRepositoryTest {
             rejected = true
         }
         assertTrue("Non-media document must be rejected", rejected)
+    }
+
+    private fun createPcmWave(durationMs: Int): ByteArray {
+        val sampleRate = 16_000
+        val channels = 1
+        val bitsPerSample = 16
+        val dataSize = sampleRate * channels * (bitsPerSample / 8) * durationMs / 1000
+        val output = ByteArrayOutputStream()
+        fun writeInt(value: Int) {
+            output.write(value and 0xff)
+            output.write(value shr 8 and 0xff)
+            output.write(value shr 16 and 0xff)
+            output.write(value shr 24 and 0xff)
+        }
+        fun writeShort(value: Int) {
+            output.write(value and 0xff)
+            output.write(value shr 8 and 0xff)
+        }
+        output.write("RIFF".toByteArray())
+        writeInt(36 + dataSize)
+        output.write("WAVE".toByteArray())
+        output.write("fmt ".toByteArray())
+        writeInt(16)
+        writeShort(1)
+        writeShort(channels)
+        writeInt(sampleRate)
+        writeInt(sampleRate * channels * bitsPerSample / 8)
+        writeShort(channels * bitsPerSample / 8)
+        writeShort(bitsPerSample)
+        output.write("data".toByteArray())
+        writeInt(dataSize)
+        repeat(dataSize / 2) { writeShort(0) }
+        return output.toByteArray()
     }
 
     private fun createFixture(name: String, mime: String, bytes: ByteArray): Uri =
