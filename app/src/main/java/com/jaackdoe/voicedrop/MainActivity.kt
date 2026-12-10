@@ -98,6 +98,7 @@ fun VoiceDropApp() {
     var library by remember { mutableStateOf(emptyList<MediaItem>()) }
     var categories by remember { mutableStateOf(emptyList<String>()) }
     var libraryLoaded by remember { mutableStateOf(false) }
+    var libraryLoadSucceeded by remember { mutableStateOf(false) }
     var refreshVersion by remember { mutableStateOf(0) }
     var selectedId by remember(playbackPreferences) {
         mutableStateOf(playbackPreferences.getString("selected_media_id", null))
@@ -133,6 +134,7 @@ fun VoiceDropApp() {
             library = snapshot.first
             categories = snapshot.second
             libraryLoaded = true
+            libraryLoadSucceeded = true
         }
     }
 
@@ -148,12 +150,8 @@ fun VoiceDropApp() {
         playbackPreferences.edit().putString("selected_media_id", selectedId).apply()
     }
 
-    LaunchedEffect(volume) {
-        playbackPreferences.edit().putFloat("playback_volume", volume).apply()
-    }
-
-    LaunchedEffect(libraryLoaded, library) {
-        if (libraryLoaded && selectedId != null && library.none { it.id == selectedId }) {
+    LaunchedEffect(libraryLoadSucceeded, library) {
+        if (libraryLoadSucceeded && selectedId != null && library.none { it.id == selectedId }) {
             selectedId = null
         }
     }
@@ -563,10 +561,17 @@ fun VoiceDropApp() {
                         }
                     }
                     Text("Playback volume", style = MaterialTheme.typography.labelSmall)
-                    Slider(value = volume, onValueChange = {
-                        volume = it
-                        controller?.volume = it
-                    }, valueRange = 0f..1f)
+                    Slider(
+                        value = volume,
+                        onValueChange = {
+                            volume = it
+                            controller?.volume = it
+                        },
+                        onValueChangeFinished = {
+                            playbackPreferences.edit().putFloat("playback_volume", volume).apply()
+                        },
+                        valueRange = 0f..1f
+                    )
                 }
             }
             if (categoryDialogOpen) {
