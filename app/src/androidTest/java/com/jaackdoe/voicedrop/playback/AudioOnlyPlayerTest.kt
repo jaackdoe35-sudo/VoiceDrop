@@ -5,6 +5,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -78,6 +79,49 @@ class AudioOnlyPlayerTest {
         }
     }
 
+    @Test
+    fun pauseResumeAndStopUpdatePlayerState() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = File(context.cacheDir, "voicedrop-controls-test.wav")
+        writePcmWave(file, durationMs = 3_000)
+
+        val audioOnly = AtomicReference<AudioOnlyPlayer?>()
+        val ready = CountDownLatch(1)
+        val failure = AtomicReference<PlaybackException?>()
+        try {
+            instrumentation.runOnMainSync {
+                val player = AudioOnlyPlayer(context)
+                audioOnly.set(player)
+                player.player.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) ready.countDown()
+                    }
+                    override fun onPlayerError(error: PlaybackException) {
+                        failure.set(error)
+                        ready.countDown()
+                    }
+                })
+                player.play(file)
+            }
+            assertTrue("Player did not become ready", ready.await(10, TimeUnit.SECONDS))
+            assertTrue("Playback error: ${failure.get()?.errorCodeName}", failure.get() == null)
+            instrumentation.runOnMainSync {
+                val wrapper = checkNotNull(audioOnly.get())
+                val player = wrapper.player
+                wrapper.pause()
+                assertFalse("Pause should clear playWhenReady", player.playWhenReady)
+                wrapper.resume()
+                assertTrue("Resume should set playWhenReady", player.playWhenReady)
+                wrapper.stop()
+                assertEquals(Player.STATE_IDLE, player.playbackState)
+                assertEquals(0, player.mediaItemCount)
+            }
+        } finally {
+            instrumentation.runOnMainSync { audioOnly.getAndSet(null)?.release() }
+            file.delete()
+        }
+    }
     private fun writePcmWave(file: File, durationMs: Int) {
         val sampleRate = 16_000
         val channels = 1
