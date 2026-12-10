@@ -44,8 +44,8 @@ internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
 
         channelCount = inputAudioFormat.channelCount
         val sampleRate = inputAudioFormat.sampleRate.toDouble()
-        highPass = Biquad.highPass(sampleRate, minOf(90.0, sampleRate * 0.12), 0.707)
-        presence = Biquad.peaking(sampleRate, minOf(2600.0, sampleRate * 0.32), 0.85, 1.5)
+        highPass = Biquad.highPass(sampleRate, minOf(90.0, sampleRate * 0.12), 0.707, channelCount)
+        presence = Biquad.peaking(sampleRate, minOf(2600.0, sampleRate * 0.32), 0.85, 1.5, channelCount)
         return inputAudioFormat
     }
 
@@ -133,7 +133,7 @@ internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
         }
 
         companion object {
-            fun highPass(sampleRate: Double, frequency: Double, q: Double): Biquad {
+            fun highPass(sampleRate: Double, frequency: Double, q: Double, channels: Int): Biquad {
                 val omega = 2.0 * PI * frequency / sampleRate
                 val cosine = cos(omega)
                 val alpha = sin(omega) / (2.0 * q)
@@ -144,11 +144,11 @@ internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
                     b2 = (((1.0 + cosine) / 2.0) / a0).toFloat(),
                     a1 = ((-2.0 * cosine) / a0).toFloat(),
                     a2 = ((1.0 - alpha) / a0).toFloat(),
-                    channels = activeChannelCount
+                    channels = channels
                 )
             }
 
-            fun peaking(sampleRate: Double, frequency: Double, q: Double, gainDb: Double): Biquad {
+            fun peaking(sampleRate: Double, frequency: Double, q: Double, gainDb: Double, channels: Int): Biquad {
                 val amplitude = 10.0.pow(gainDb / 40.0)
                 val omega = 2.0 * PI * frequency / sampleRate
                 val cosine = cos(omega)
@@ -164,8 +164,6 @@ internal class SpeechClarityAudioProcessor : BaseAudioProcessor() {
                 )
             }
 
-            // Set immediately before coefficient creation to keep channel state isolated.
-            var activeChannelCount: Int = 1
         }
     }
 
