@@ -1,6 +1,6 @@
 # VoiceDrop — Device and Quality Test Plan
 
-**Status:** Automated CI checks exist; device and WhatsApp acceptance tests remain NOT RUN  
+**Status:** Existing CI baseline passed on an earlier commit; current implementation changes and new test cases are NOT RUN  
 **Target:** Redmi Note 14 4G, Android 16, HyperOS 3  
 **Date:** 2026-12-08
 
@@ -56,7 +56,7 @@ Do not claim a codec is supported until verified on the target device.
 | T-021 | 9 | Disable network and repeat import/library/playback | Core local features remain usable; no network dependency | Screen recording/network observation | NOT RUN |
 | T-022 | 9 | Reboot device and reopen app | Library and metadata persist; no orphaned playback | Screen recording/logs | NOT RUN |
 | T-023 | 9 | Repeat Messenger/Business tests after updates | No regression against recorded baseline | Versioned test report | NOT RUN |
-| T-024 | 2/9 | Verify selected greeting name and playback state in idle, playing, paused, and stopped states | Selected greeting and state are visible and correct | UI test/screen recording | NOT RUN |
+| T-024 | 2/9 | Verify selected greeting name and playback state in idle, playing, paused, and stopped states | Selected greeting and state are visible and correct | UI test/screen recording | NOT RUN |\n| T-025 | 5/6 | Import media and verify duration, file size, and import timestamp persist | Metadata survives repository reload | Instrumentation assertions | ADDED; NOT RUN |\n| T-026 | 4 | Rename and delete categories | All linked items update; deleted category items become Uncategorized; duplicate names rejected | Repository instrumentation test | ADDED; NOT RUN |\n| T-027 | 6/8 | Connect MediaController to MediaSessionService | Controller connects and releases cleanly | Service instrumentation test | ADDED; NOT RUN |\n| T-028 | 6 | Pause, resume, and stop player | playWhenReady and player state reflect each command | Playback instrumentation test | ADDED; NOT RUN |\n| T-029 | 8 | Verify audio focus loss/gain, headset disconnect, screen-off playback, and media notification | Playback follows defined policy and service remains correctly foregrounded | Instrumentation/device logs | NOT IMPLEMENTED |\n| T-030 | 9 | Check compact split-screen window dimensions and control reachability | Essential controls remain visible and usable | Compose UI test + screen recording | SOURCE CHANGE ADDED; NOT RUN |
 
 ## 4. WhatsApp recording procedure
 
@@ -110,4 +110,4 @@ Where practical, compare source and captured waveform/duration and listen to bot
 
 ## 8. Current status
 
-The application has source implementation and Run #62 passed its JVM and API 36 emulator checks at commit `d6f738b`. The later multi-track and library-filter commits are not yet CI-verified. Device-specific tests in this plan remain **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop app test.
+Run #62 passed JVM and API 36 emulator checks at the older commit `d6f738b`. Subsequent implementation changes, including current media library, service, audio focus, wake mode, and responsive layout, have not been compiled or tested. T-025 through T-028 have been added as source-level tests but are **NOT RUN**. All physical-device and WhatsApp tests remain **NOT RUN**. The user's earlier manual same-phone playback observation is baseline context only and must not be counted as a passing VoiceDrop app test.
