@@ -61,14 +61,7 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 600
           disable-linux-hw-accel: auto
-          script: |
-            mkdir -p build/verification
-            ./gradlew --no-daemon connectedDebugAndroidTest || {
-              adb logcat -d -v threadtime > build/verification/emulator-logcat.txt
-              find app/build/outputs/androidTest-results/connected -type f -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
-              grep -E 'AndroidJUnitRunner|FAILURES|INSTRUMENTATION_FAILED|FATAL EXCEPTION|voicedrop' build/verification/emulator-logcat.txt | tail -n 300 || true
-              exit 1
-            }
+          script: bash .github/scripts/run-instrumentation-tests.sh
 
       - name: Collect merged debug manifest
         if: always()
