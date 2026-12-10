@@ -102,7 +102,7 @@ class VoiceDropCompactLayoutTest {
                 .performScrollTo()
                 .assertIsDisplayed()
                 .performTextInput("Alerts")
-            composeRule.onNodeWithTag("assign-category-confirm").performClick()
+            composeRule.onNodeWithTag("assign-category-confirm", useUnmergedTree = true).performClick()
 
             composeRule.waitUntil(5_000) {
                 repository.items().singleOrNull()?.category == "Alerts"
