@@ -27,14 +27,14 @@ class AudioOnlyPlayer(context: Context) {
         override fun buildAudioSink(
             context: Context,
             enableFloatOutput: Boolean,
-            enableAudioOutputPlaybackParams: Boolean,
+            enableAudioTrackPlaybackParams: Boolean,
             enableOffload: Boolean
         ): AudioSink {
             // The processor chain requires PCM. Float output and offload are disabled
             // so the optional speech preset is always applied when the user enables it.
             return DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(false)
-                .setEnableAudioTrackPlaybackParams(enableAudioOutputPlaybackParams)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setOffloadMode(DefaultAudioSink.OFFLOAD_MODE_DISABLED)
                 .setAudioProcessors(arrayOf(speechClarityProcessor))
                 .build()
