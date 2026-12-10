@@ -50,15 +50,15 @@ Run #62 at commit `d6f738b` is an older successful CI baseline. It does not veri
 | 1 | Requirements and traceability | COMPLETE |
 | 2 | Android foundation | Earlier CI baseline passed; Redmi install/launch not done |
 | 3 | CI pipeline | Configured; current implementation branch is not yet verified |
-| 4 | Media source/type detection | Core implementation exists; target decoder matrix and edge cases remain |
-| 5 | Import and local library | Core implementation exists; edge-case coverage remains |
-| 6 | Audio-only playback and controls | Core implementation exists; multi-track and lifecycle coverage remain |
+| 4 | Media source/type detection | Implemented in source; target decoder matrix remains deferred |
+| 5 | Import and local library | Implemented in source, including incremental storage-budget enforcement; test source added, not run |
+| 6 | Audio-only playback and controls | Implemented in source, including multi-track selection and no-audio handling; test source added, not run |
 | 7 | Speech clarity | Optional EQ source and unit-test source added; OFF by default; no measured A/B result |
-| 8 | Background playback lifecycle | Service, focus, noisy-route and wake-mode source exist; notification/interruption/process-recreation coverage remains |
-| 9 | Split-screen workflow | Compact layout source and UI-test source exist; real split-screen and both WhatsApp workflows not performed |
-| 10 | Reliability and format regression | Not complete |
+| 8 | Background playback lifecycle | Service, focus, noisy-route, wake mode and lifecycle-aware controller source implemented; test source added, not run |
+| 9 | Split-screen workflow | Compact/resizable UI and library controls implemented; UI test source added, not run; manual WhatsApp acceptance deferred |
+| 10 | Reliability and format regression | Regression matrix and automated test source prepared; execution deferred until implementation is complete |
 | 11 | Optional floating playback control | Not started; optional, not a core dependency |
-| 12 | Final packaging and handover | Not started |
+| 12 | Final packaging and handover | CI artifact path exists; final package deferred until implementation and verification gates are complete |
 
 ## Recent Phase 7 additions
 
@@ -128,7 +128,7 @@ The user has directed that implementation phases be completed before testing. Co
 
 ## Resume checkpoint
 
-**Current phase:** implementation, Phases 4–9.  
+**Current phase:** source implementation is in place for Phases 4–9; Phase 10 test coverage is being prepared. Device acceptance remains deferred.  
 **Current branch:** `phase7-speech-clarity`.  
 **Current feature:** optional speech EQ source added, default OFF; test source added but not run.  
 **Do not begin device/WhatsApp acceptance until implementation phases are complete.**
