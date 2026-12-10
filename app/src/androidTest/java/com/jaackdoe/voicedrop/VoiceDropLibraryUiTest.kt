@@ -3,7 +3,6 @@ package com.jaackdoe.voicedrop
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -81,7 +80,7 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithTag("rename-category-Announcements").assertIsDisplayed()
 
             composeRule.onNodeWithTag("delete-category-Announcements").performClick()
-            composeRule.onNodeWithTag("delete-category-Announcements").assertDoesNotExist()
+            composeRule.onAllNodesWithText("Announcements").assertCountEquals(0)
         } finally {
             repository.delete(imported)
         }
