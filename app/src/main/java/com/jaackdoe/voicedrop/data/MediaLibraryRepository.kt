@@ -222,13 +222,23 @@ class MediaLibraryRepository(
         // Commit the index change first. If the file cannot be removed, restore
         // the previous index so a failed deletion does not silently lose the item.
         save(current.filterNot { it.id == existing.id })
-        if (file.exists() && !deleteStoredFile(file)) {
+        if (file.exists()) {
+            val deletion = runCatching { deleteStoredFile(file) }
+            if (deletion.getOrDefault(false)) return
+
             try {
                 save(current)
             } catch (restoreError: Exception) {
                 throw IOException(
                     "Could not remove the media file and could not restore its library entry.",
                     restoreError
+                )
+            }
+            val deleteError = deletion.exceptionOrNull()
+            if (deleteError != null) {
+                throw IOException(
+                    "Could not remove the imported media file. The library entry was restored.",
+                    deleteError
                 )
             }
             throw IOException("Could not remove the imported media file. The library entry was restored.")
