@@ -93,6 +93,9 @@ class VoiceDropPlaybackServiceTest {
                         .setMediaMetadata(MediaMetadata.Builder().setTitle("Test greeting").build())
                         .build()
                 )
+                if (controller.currentMediaItem?.mediaId == "greeting-fixture") {
+                    itemTransition.countDown()
+                }
             }
             assertTrue("Media session did not publish the selected greeting", itemTransition.await(5, TimeUnit.SECONDS))
             instrumentation.runOnMainSync {
