@@ -11,10 +11,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
-import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +37,9 @@ class VoiceDropLibraryUiTest {
         val imported = repository.import(uri)
 
         try {
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            // MainActivity owns its Compose content; recreate it after preparing the fixture.
+            // This reloads the app-private library with the newly imported item.
+            composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
