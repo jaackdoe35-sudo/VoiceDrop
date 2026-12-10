@@ -52,7 +52,7 @@ The optional preset is implemented in the PCM playback pipeline using a Media3 `
 - PCM16 and PCM float input are supported.
 - The preset is OFF by default and can be toggled in the player UI; the preference is persisted locally.
 - Imported files are not modified or transcoded.
-- Audio offload and float output are disabled in the custom sink so the PCM processor remains in the playback path.
+- Float output is disabled and no audio-offload preference is enabled; the custom PCM processor is installed in the audio sink.
 
 This is a cautious, experimental EQ profile, not a verified improvement. It does not remove room noise, echo, or hiss and cannot alter WhatsApp's microphone processing. Keep it optional until controlled A/B recordings show a consistent benefit. Unit-test source covers bit-exact bypass, low-frequency attenuation, presence lift, and peak limiting; those tests have not been run.
 
