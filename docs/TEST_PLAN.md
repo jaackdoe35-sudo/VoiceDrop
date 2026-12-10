@@ -68,6 +68,7 @@ Record duration, sample rate, channels, encoding/container and SHA-256 for each 
 | T-036 | 8 | Task removal policy | Removing the app task stops playback; moving VoiceDrop to background/split-screen does not | SOURCE IMPLEMENTED; DEVICE TEST DEFERRED |
 | T-037 | 5 | Provider size metadata | Unknown and underreported source sizes still import exact bytes within the incremental storage budget | SOURCE ADDED; NOT RUN |
 | T-038 | 4/5 | MIME/extension conflict | Explicit text/image/PDF MIME types are rejected even when the filename looks like audio/video | SOURCE ADDED; NOT RUN |
+| T-039 | 6 | Selected playback target | Selecting a different greeting loads it instead of resuming the previously active item | SOURCE ADDED; NOT RUN |
 
 ## Speech-clarity evaluation
 
