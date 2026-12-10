@@ -289,12 +289,14 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    // Stop first: pausing emits a state callback that otherwise
+                    // overwrites the reset progress values with the failed item's position.
+                    stopAndClearPlayback(activeController)
                     isPlaying = false
                     message = "Playback error: ${error.errorCodeName}"
                     position = 0L
                     duration = 0L
                     audioTrackOptions = emptyList()
-                    stopAndClearPlayback(activeController)
                 }
             }
             activeController.addListener(listener)
