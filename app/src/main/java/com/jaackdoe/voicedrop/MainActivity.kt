@@ -97,6 +97,9 @@ fun VoiceDropApp() {
     var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
     var trackMenuExpanded by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
+    var searchQuery by remember { mutableStateOf("") }
+    var categoryFilter by remember { mutableStateOf("All") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -172,6 +175,14 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
+    val categories = library.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+    val visibleLibrary = library.filter { item ->
+        val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
+            item.fileName.contains(searchQuery, ignoreCase = true)
+        val matchesCategory = categoryFilter == "All" || item.category == categoryFilter
+        val matchesFavorite = !favoritesOnly || item.isFavorite
+        matchesSearch && matchesCategory && matchesFavorite
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
@@ -198,6 +209,25 @@ fun VoiceDropApp() {
                 }
             } else {
                 OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = { Text("Search greetings") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(onClick = { categoryFilter = "All"; favoritesOnly = false }) { Text("All") }
+                    Button(onClick = { favoritesOnly = !favoritesOnly }) {
+                        Text(if (favoritesOnly) "★ Favorites on" else "☆ Favorites")
+                    }
+                    categories.forEach { name ->
+                        Button(onClick = { categoryFilter = name; favoritesOnly = false }) { Text(name) }
+                    }
+                }
+                OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
                     label = { Text("Category name") },
@@ -209,7 +239,12 @@ fun VoiceDropApp() {
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(library, key = { it.id }) { item ->
+                    if (visibleLibrary.isEmpty()) {
+                        item(key = "empty-filter-result") {
+                            Text("No greetings match these filters.", modifier = Modifier.padding(12.dp))
+                        }
+                    }
+                    items(visibleLibrary, key = { it.id }) { item ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable { selectedId = item.id },
                             colors = CardDefaults.cardColors(
