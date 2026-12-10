@@ -149,6 +149,7 @@ fun VoiceDropApp() {
                         if (activeController.currentTracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
                             message = "This file has no playable audio track."
                             activeController.stop()
+                            activeController.clearMediaItems()
                         }
                     }
                 }
@@ -173,6 +174,7 @@ fun VoiceDropApp() {
                         tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
                         message = "This file has no playable audio track."
                         activeController.stop()
+                        activeController.clearMediaItems()
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
@@ -345,6 +347,7 @@ fun VoiceDropApp() {
                                     Button(onClick = {
                                         if (selectedId == item.id) {
                                             controller?.stop()
+                                            controller?.clearMediaItems()
                                             selectedId = null
                                         }
                                         repository.delete(item)
@@ -390,8 +393,10 @@ fun VoiceDropApp() {
                         }) { Text(if (isPlaying) "Pause" else "Play / resume") }
                         Button(enabled = selected != null && controller != null, onClick = {
                             controller?.stop()
+                            controller?.clearMediaItems()
                             isPlaying = false
                             position = 0L
+                            audioTrackOptions = emptyList()
                         }) { Text("Stop") }
                     }
                     if (audioTrackOptions.size > 1) {
