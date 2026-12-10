@@ -117,11 +117,15 @@ fun VoiceDropApp() {
     var renameTo by remember { mutableStateOf("") }
     var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var libraryLoadError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(repository) {
         val result = withContext(Dispatchers.IO) { runCatching { repository.items() } }
         result.onSuccess { library = it }
-            .onFailure { message = it.message ?: "Could not load the media library." }
+            .onFailure {
+                libraryLoadError = it.message ?: "Could not load the media library."
+                message = libraryLoadError
+            }
         isLibraryLoading = false
     }
 
@@ -335,6 +339,16 @@ fun VoiceDropApp() {
 
             if (isLibraryLoading) {
                 Text("Loading your library…", style = MaterialTheme.typography.bodyMedium)
+            } else if (libraryLoadError != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Column(Modifier.padding(18.dp)) {
+                        Text("Library unavailable", style = MaterialTheme.typography.titleMedium)
+                        Text(libraryLoadError ?: "The saved library could not be read.")
+                    }
+                }
             } else if (library.isEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
