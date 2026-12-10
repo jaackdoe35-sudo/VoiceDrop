@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,6 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -119,54 +120,59 @@ fun VoiceDropApp() {
     val sessionToken = remember(context) {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
-    DisposableEffect(sessionToken, context) {
-        val lifecycle = (context as LifecycleOwner).lifecycle
-        var releaseController: (() -> Unit)? = null
-        var connectionGeneration = 0
-        fun connectController() {
-            if (releaseController != null) return
-            controllerError = null
-            val generation = ++connectionGeneration
-            val future = MediaController.Builder(context, sessionToken).buildAsync()
-            releaseController = { MediaController.releaseFuture(future) }
-            future.addListener({
-                if (connectionGeneration == generation) {
-                    runCatching { future.get() }
-                        .onSuccess {
-                            controller = it
-                            it.currentMediaItem?.mediaId?.let { mediaId ->
-                                selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+    val lifecycleOwner = LocalView.current.findViewTreeLifecycleOwner()
+    DisposableEffect(sessionToken, lifecycleOwner) {
+        val lifecycle = lifecycleOwner?.lifecycle
+        if (lifecycle == null) {
+            onDispose { }
+        } else {
+            var releaseController: (() -> Unit)? = null
+            var connectionGeneration = 0
+            fun connectController() {
+                if (releaseController != null) return
+                controllerError = null
+                val generation = ++connectionGeneration
+                val future = MediaController.Builder(context, sessionToken).buildAsync()
+                releaseController = { MediaController.releaseFuture(future) }
+                future.addListener({
+                    if (connectionGeneration == generation) {
+                        runCatching { future.get() }
+                            .onSuccess {
+                                controller = it
+                                it.currentMediaItem?.mediaId?.let { mediaId ->
+                                    selectedId = library.firstOrNull { item -> item.id == mediaId }?.id
+                                }
+                                isPlaying = it.isPlaying
+                                position = it.currentPosition.coerceAtLeast(0L)
+                                duration = it.duration.coerceAtLeast(0L)
+                                audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
                             }
-                            isPlaying = it.isPlaying
-                            position = it.currentPosition.coerceAtLeast(0L)
-                            duration = it.duration.coerceAtLeast(0L)
-                            audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
-                        }
-                        .onFailure {
-                            controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
-                        }
-                }
-            }, Executor { runnable -> Handler(Looper.getMainLooper()).post(runnable) })
-        }
-        fun disconnectController() {
-            connectionGeneration++
-            val release = releaseController
-            releaseController = null
-            controller = null
-            release?.invoke()
-        }
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> connectController()
-                Lifecycle.Event.ON_STOP -> disconnectController()
-                else -> Unit
+                            .onFailure {
+                                controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
+                            }
+                    }
+                }, Executor { runnable -> Handler(Looper.getMainLooper()).post(runnable) })
             }
-        }
-        lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) connectController()
-        onDispose {
-            lifecycle.removeObserver(observer)
-            disconnectController()
+            fun disconnectController() {
+                connectionGeneration++
+                val release = releaseController
+                releaseController = null
+                controller = null
+                release?.invoke()
+            }
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> connectController()
+                    Lifecycle.Event.ON_STOP -> disconnectController()
+                    else -> Unit
+                }
+            }
+            lifecycle.addObserver(observer)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) connectController()
+            onDispose {
+                lifecycle.removeObserver(observer)
+                disconnectController()
+            }
         }
     }
 
