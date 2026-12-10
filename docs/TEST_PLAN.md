@@ -60,6 +60,10 @@ Record duration, sample rate, channels, encoding/container and SHA-256 for each 
 | T-028 | 10 | File integrity | Imported bytes match source; SHA-256 stable across reload | DEFERRED |
 | T-029 | 4/10 | Supported-format matrix | Claims match actual target-device decoder results | DEFERRED |
 | T-030 | 11 | Optional overlay feasibility | If implemented, works with explicit permission; otherwise documented as deferred | NOT STARTED |
+| T-031 | 5/10 | Incremental import budget boundary helper | Exact budget accepted; over-budget and invalid counts rejected | SOURCE ADDED; NOT RUN |
+| T-032 | 4/6 | Track selection and empty-track policy | Requested audio track override is applied; empty track list is not playable | SOURCE ADDED; NOT RUN |
+| T-033 | 8 | MediaSession metadata publication | Current greeting ID/title is exposed to connected media controllers | SOURCE ADDED; NOT RUN |
+| T-034 | 9 | Compact layout and library UI | Import, playback controls, search, category/favourite operations remain reachable | SOURCE ADDED; NOT RUN |
 
 ## Speech-clarity evaluation
 
