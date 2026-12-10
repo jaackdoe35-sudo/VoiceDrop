@@ -21,4 +21,31 @@ class ImportStoragePolicyTest {
         assertFalse(isWithinImportBudget(copiedBytes = 1001L, nextChunkBytes = 0L, budgetBytes = 1000L))
         assertFalse(isWithinImportBudget(copiedBytes = 0L, nextChunkBytes = 1L, budgetBytes = -1L))
     }
+
+    @Test
+    fun currentFreeSpaceMustRemainAboveReserveForEveryChunk() {
+        assertTrue(
+            canWriteChunkWhilePreservingReserve(
+                usableSpaceBytes = 1_100L,
+                reserveBytes = 1_000L,
+                nextChunkBytes = 100L
+            )
+        )
+        assertFalse(
+            canWriteChunkWhilePreservingReserve(
+                usableSpaceBytes = 1_099L,
+                reserveBytes = 1_000L,
+                nextChunkBytes = 100L
+            )
+        )
+    }
+
+    @Test
+    fun currentFreeSpacePolicyRejectsInsufficientReserveAndNegativeValues() {
+        assertFalse(canWriteChunkWhilePreservingReserve(999L, 1_000L, 0L))
+        assertFalse(canWriteChunkWhilePreservingReserve(1_000L, 1_000L, 1L))
+        assertFalse(canWriteChunkWhilePreservingReserve(-1L, 0L, 1L))
+        assertFalse(canWriteChunkWhilePreservingReserve(1L, -1L, 1L))
+        assertFalse(canWriteChunkWhilePreservingReserve(1L, 0L, -1L))
+    }
 }
