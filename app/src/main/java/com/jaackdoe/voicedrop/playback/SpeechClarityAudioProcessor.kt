@@ -49,7 +49,7 @@ internal class SpeechClarityAudioProcessor(
         return inputAudioFormat
     }
 
-    override fun onQueueInput(inputBuffer: ByteBuffer) {
+    override fun queueInput(inputBuffer: ByteBuffer) {
         val encoding = inputAudioFormat.encoding
         val bytesPerSample = if (encoding == C.ENCODING_PCM_FLOAT) 4 else 2
         val byteCount = inputBuffer.remaining()
