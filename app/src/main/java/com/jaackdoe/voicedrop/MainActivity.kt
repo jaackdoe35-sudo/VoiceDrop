@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -92,6 +94,8 @@ fun VoiceDropApp() {
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var volume by remember { mutableFloatStateOf(1f) }
+    var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
+    var trackMenuExpanded by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -125,6 +129,22 @@ fun VoiceDropApp() {
                     }
                 }
                 override fun onTracksChanged(tracks: Tracks) {
+                    audioTrackOptions = tracks.groups.flatMap { group ->
+                        if (group.type != C.TRACK_TYPE_AUDIO) emptyList()
+                        else (0 until group.length)
+                            .filter { group.isTrackSupported(it) }
+                            .map { index ->
+                                val format = group.getTrackFormat(index)
+                                AudioTrackOption(
+                                    group = group,
+                                    trackIndex = index,
+                                    title = format.label?.takeIf { it.isNotBlank() }
+                                        ?: format.language?.takeIf { it.isNotBlank() }
+                                        ?: "Audio track ${index + 1}",
+                                    selected = group.isTrackSelected(index)
+                                )
+                            }
+                    }
                     if (activeController.playbackState == Player.STATE_READY &&
                         tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO }) {
                         message = "This file has no playable audio track."
@@ -282,6 +302,37 @@ fun VoiceDropApp() {
                             position = 0L
                         }) { Text("Stop") }
                     }
+                    if (audioTrackOptions.size > 1) {
+                        Button(onClick = { trackMenuExpanded = true }) {
+                            Text("Choose audio track")
+                        }
+                        DropdownMenu(
+                            expanded = trackMenuExpanded,
+                            onDismissRequest = { trackMenuExpanded = false }
+                        ) {
+                            audioTrackOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(option.title + if (option.selected) " ✓" else "")
+                                    },
+                                    onClick = {
+                                        controller?.let { activeController ->
+                                            activeController.trackSelectionParameters =
+                                                activeController.trackSelectionParameters.buildUpon()
+                                                    .setOverrideForType(
+                                                        androidx.media3.common.TrackSelectionOverride(
+                                                            option.group.mediaTrackGroup,
+                                                            listOf(option.trackIndex)
+                                                        )
+                                                    )
+                                                    .build()
+                                        }
+                                        trackMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                     Text("Playback volume", style = MaterialTheme.typography.labelSmall)
                     Slider(value = volume, onValueChange = {
                         volume = it
@@ -300,3 +351,10 @@ private fun timeText(ms: Long): String {
     val seconds = ms / 1000L
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
+
+private data class AudioTrackOption(
+    val group: Tracks.Group,
+    val trackIndex: Int,
+    val title: String,
+    val selected: Boolean
+)
