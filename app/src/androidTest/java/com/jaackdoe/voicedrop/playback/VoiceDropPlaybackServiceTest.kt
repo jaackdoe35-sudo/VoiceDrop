@@ -35,6 +35,32 @@ class VoiceDropPlaybackServiceTest {
             }
         }
     }
+
+    @Test
+    fun taskRemovalPolicyStopsAndClearsTheActiveMediaItem() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        instrumentation.runOnMainSync {
+            val player = androidx.media3.exoplayer.ExoPlayer.Builder(context).build()
+            try {
+                player.setMediaItem(
+                    androidx.media3.common.MediaItem.fromUri(
+                        android.net.Uri.parse("file:///unused/voicedrop-task-removal-test.wav")
+                    )
+                )
+                assertEquals(1, player.mediaItemCount)
+
+                clearPlaybackForTaskRemoval(player)
+
+                assertEquals("Task removal must clear the playback timeline", 0, player.mediaItemCount)
+                assertEquals("Task removal must leave the player idle", androidx.media3.common.Player.STATE_IDLE, player.playbackState)
+                assertFalse("Task removal must not leave playback requested", player.playWhenReady)
+            } finally {
+                player.release()
+            }
+        }
+    }
+
     @Test
     fun controllerCanReconnectAfterPreviousSessionIsReleased() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
