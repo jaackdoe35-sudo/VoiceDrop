@@ -511,7 +511,8 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                             repository.delete(item)
                                         }
                                     }) { Text("Delete") }
-                                }               }
+                                }
+                            }
                 }
             }
 
