@@ -463,7 +463,8 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                     style = MaterialTheme.typography.labelSmall
                                 )
                                 Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                                        .testTag("library-item-actions-${item.id}"),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Button(enabled = controller != null, onClick = {
