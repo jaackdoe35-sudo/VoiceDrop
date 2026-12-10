@@ -35,6 +35,7 @@ VoiceDrop is an offline Android audio player for prerecorded greetings. WhatsApp
 | FR-021 | User can optionally enable a speech-oriented playback preset; it is OFF by default and does not alter imported files. | SHOULD | DSP unit coverage and later controlled A/B recording comparison |
 | FR-022 | Media with no supported audio track produces a clear message and does not remain silently playing. | MUST | No-audio/unsupported-track case |
 | FR-023 | User can search, sort, and filter the local greeting library. | SHOULD | UI state and persistence coverage |
+| FR-024 | Playback notification opens VoiceDrop, and removing the app task stops playback without stopping playback when VoiceDrop is merely backgrounded for split-screen. | MUST | Media-session and task-removal lifecycle coverage |
 
 ## 3. Non-functional requirements
 
@@ -123,6 +124,7 @@ Every MUST requirement maps to at least one planned test or documented review. P
 | FR-021 | T-026, T-027 |
 | FR-022 | T-013 |
 | FR-023 | T-019 and library UI coverage |
+| FR-024 | T-016, T-036 |
 | NFR-001 | T-003 and workflow configuration review |
 | NFR-002 | T-021 |
 | NFR-003 | T-002, T-021 and permission/dependency review |
