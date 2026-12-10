@@ -165,7 +165,7 @@ internal class SpeechClarityAudioProcessor(
                     b2 = ((1.0 - alpha * amplitude) / a0).toFloat(),
                     a1 = ((-2.0 * cosine) / a0).toFloat(),
                     a2 = ((1.0 - alpha / amplitude) / a0).toFloat(),
-                    channels = activeChannelCount
+                    channels = channels
                 )
             }
 
