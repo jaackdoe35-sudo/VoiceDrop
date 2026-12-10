@@ -72,6 +72,7 @@ import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.SpeechClaritySettings
 import com.jaackdoe.voicedrop.playback.audioTrackSelectionParameters
 import com.jaackdoe.voicedrop.playback.shouldRejectMediaWithoutPlayableAudio
+import com.jaackdoe.voicedrop.playback.stopAndClearPlayback
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VoiceDropApp() {
+fun VoiceDropApp(connectPlaybackController: Boolean = true) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
@@ -104,6 +105,7 @@ fun VoiceDropApp() {
     var isLibraryLoading by remember { mutableStateOf(true) }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
+    var isSeeking by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
     var volume by remember { mutableFloatStateOf(1f) }
@@ -161,7 +163,8 @@ fun VoiceDropApp() {
         SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
     }
     val composeView = LocalView.current
-    DisposableEffect(sessionToken, composeView) {
+    if (connectPlaybackController) {
+        DisposableEffect(sessionToken, composeView) {
         val lifecycle = composeView.findViewTreeLifecycleOwner()?.lifecycle
         if (lifecycle == null) {
             controllerError = "Playback lifecycle unavailable."
@@ -216,6 +219,7 @@ fun VoiceDropApp() {
                 disconnectController()
             }
         }
+        }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -267,8 +271,7 @@ fun VoiceDropApp() {
                         duration = activeController.duration.coerceAtLeast(0L)
                         if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
                             message = "This file has no playable audio track."
-                            activeController.stop()
-                            activeController.clearMediaItems()
+                            stopAndClearPlayback(activeController)
                             position = 0L
                             duration = 0L
                             audioTrackOptions = emptyList()
@@ -279,8 +282,7 @@ fun VoiceDropApp() {
                     audioTrackOptions = audioTrackOptionsFrom(tracks)
                     if (shouldRejectMediaWithoutPlayableAudio(activeController.playbackState, tracks)) {
                         message = "This file has no playable audio track."
-                        activeController.stop()
-                        activeController.clearMediaItems()
+                        stopAndClearPlayback(activeController)
                         position = 0L
                         duration = 0L
                         audioTrackOptions = emptyList()
@@ -292,8 +294,7 @@ fun VoiceDropApp() {
                     position = 0L
                     duration = 0L
                     audioTrackOptions = emptyList()
-                    activeController.stop()
-                    activeController.clearMediaItems()
+                    stopAndClearPlayback(activeController)
                 }
             }
             activeController.addListener(listener)
@@ -310,9 +311,9 @@ fun VoiceDropApp() {
 
     // Poll progress only during active playback. Polling while paused/idle keeps
     // Compose perpetually busy and prevents UI automation from reaching an idle state.
-    LaunchedEffect(controller, isPlaying) {
+    LaunchedEffect(controller, isPlaying, isSeeking) {
         val activeController = controller ?: return@LaunchedEffect
-        while (isPlaying && activeController.isPlaying) {
+        while (isPlaying && !isSeeking && activeController.isPlaying) {
             position = activeController.currentPosition.coerceAtLeast(0L)
             val length = activeController.duration
             if (length > 0L) duration = length
@@ -493,8 +494,7 @@ fun VoiceDropApp() {
                                     }) { Text("Set category") }
                                     Button(onClick = {
                                         if (controller?.currentMediaItem?.mediaId == item.id) {
-                                            controller?.stop()
-                                            controller?.clearMediaItems()
+                                            controller?.let(::stopAndClearPlayback)
                                         }
                                         if (selectedId == item.id) selectedId = null
                                         performLibraryMutation("Removed ${item.fileName}") {
@@ -522,11 +522,18 @@ fun VoiceDropApp() {
                         style = MaterialTheme.typography.bodySmall
                     )
                     Slider(
+                        modifier = Modifier.testTag("playback-seek-slider"),
                         value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                         onValueChange = { fraction ->
-                            if (duration > 0L) position = (fraction * duration).toLong()
+                            if (duration > 0L) {
+                                isSeeking = true
+                                position = (fraction * duration).toLong()
+                            }
                         },
-                        onValueChangeFinished = { if (duration > 0L) controller?.seekTo(position) },
+                        onValueChangeFinished = {
+                            if (duration > 0L) controller?.seekTo(position.coerceIn(0L, duration))
+                            isSeeking = false
+                        },
                         enabled = duration > 0L
                     )
                     Text("${timeText(position)} / ${timeText(duration)}", style = MaterialTheme.typography.labelSmall)
@@ -557,8 +564,7 @@ fun VoiceDropApp() {
                             Text(if (selectedIsCurrent && isPlaying) "Pause" else "Play selected")
                         }
                         Button(enabled = selected != null && controller != null, onClick = {
-                            controller?.stop()
-                            controller?.clearMediaItems()
+                            controller?.let(::stopAndClearPlayback)
                             isPlaying = false
                             position = 0L
                             duration = 0L
@@ -593,10 +599,15 @@ fun VoiceDropApp() {
                         }
                     }
                     Text("Playback volume", style = MaterialTheme.typography.labelSmall)
-                    Slider(value = volume, onValueChange = {
-                        volume = it
-                        controller?.volume = it
-                    }, valueRange = 0f..1f)
+                    Slider(
+                        modifier = Modifier.testTag("playback-volume-slider"),
+                        value = volume,
+                        onValueChange = {
+                            volume = it
+                            controller?.volume = it
+                        },
+                        valueRange = 0f..1f
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
