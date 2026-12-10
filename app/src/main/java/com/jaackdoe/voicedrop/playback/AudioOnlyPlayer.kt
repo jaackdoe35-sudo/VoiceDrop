@@ -63,10 +63,7 @@ class AudioOnlyPlayer(context: Context) {
     fun pause() = player.pause()
     fun resume() = player.play()
 
-    fun stop() {
-        player.stop()
-        player.clearMediaItems()
-    }
+    fun stop() = stopAndClearPlayback(player)
 
     fun release() = player.release()
 }
@@ -107,3 +104,9 @@ internal fun shouldRejectMediaWithoutPlayableAudio(
     tracks: Tracks
 ): Boolean = (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) &&
     !hasPlayableAudioTrack(tracks)
+
+/** Clears both the play request and queued item when stop is explicit. */
+internal fun stopAndClearPlayback(player: Player) {
+    player.stop()
+    player.clearMediaItems()
+}
