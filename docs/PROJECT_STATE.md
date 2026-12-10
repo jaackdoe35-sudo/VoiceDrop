@@ -1,9 +1,9 @@
 # VoiceDrop — Project State
 
-**Checkpoint:** 2026-12-10 01:35 UTC  
+**Checkpoint:** 2026-12-10 01:45 UTC  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Branch:** `main`  
-**Latest implementation commit:** `f88c794c85c992d5bc97b90f6c28273367e3b541`  
+**Latest implementation commit:** `4e188c38afaa4f1991722bf816bc924ce3dc3a90`\n**Latest test-source commit:** `3165cf03fbd7709b8d33e933462e97f5c005e924`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -62,9 +62,9 @@ Do not move to physical-device testing until the remaining implementation phases
 | `9da66dc` | Add player pause/resume/stop instrumentation test | Not run |
 | `4481e7d` | Adapt layout for narrow split-screen windows | Not run |
 | `117d3dc` | Exclude Uncategorized from category management actions | Not run |
-| `d068a54` | Prevent case-insensitive duplicate categories | Not run |\n| `8711d5a` | Add compact split-screen UI test | Not run |\n| `eafcfce` | Add compact category assignment dialog | Not run |\n| `3c8be17` | Add normalized repository category assignment | Not run |\n| `6246aad` | Normalize category names in UI | Not run |\n| `8405f60` | Clear stale player media items on stop/delete | Not run |\n| `fd685eb` | Reset playback progress/track state on clear | Not run |\n| `73b2b46` | Restart selected greeting after completion | Not run |\n| `b61dd8d` | Bind controller to Activity visibility lifecycle | Not run |\n| `8c207f9` | Correct player/session release order | Not run |\n| `6530d8c` | Recognize additional common media extensions | Not run |\n| `1d540ed` | Test expanded extension detection | Not run |\n| `3d9f507` | Fix Compose state initialization order | Not run |\n| `f88c794` | Validate category existence during rename/delete | Not run |
+| `d068a54` | Prevent case-insensitive duplicate categories | Not run |\n| `8711d5a` | Add compact split-screen UI test | Not run |\n| `eafcfce` | Add compact category assignment dialog | Not run |\n| `3c8be17` | Add normalized repository category assignment | Not run |\n| `6246aad` | Normalize category names in UI | Not run |\n| `8405f60` | Clear stale player media items on stop/delete | Not run |\n| `fd685eb` | Reset playback progress/track state on clear | Not run |\n| `73b2b46` | Restart selected greeting after completion | Not run |\n| `b61dd8d` | Bind controller to Activity visibility lifecycle | Not run |\n| `8c207f9` | Correct player/session release order | Not run |\n| `6530d8c` | Recognize additional common media extensions | Not run |\n| `1d540ed` | Test expanded extension detection | Not run |\n| `3d9f507` | Fix Compose state initialization order | Not run |\n| `f88c794` | Validate category existence during rename/delete | Not run |\n| `7f410f3` | Add playback service controller reconnect test | Not run |\n| `4e188c3` | Marshal controller callbacks to main thread | Not run |\n| `946510f` | Add library search/category UI test | Not run |\n| `3165cf0` | Assert category management UI actions | Not run |
 
-The latest implementation commit is `f88c794`. The code has been committed to `main`; it has not been compiled or tested after these changes.
+The latest implementation commit is `4e188c3`; the latest test-source commit is `3165cf0`. The code has been committed to `main`; it has not been compiled or tested after these changes.
 
 ## CI baseline — older code only
 
@@ -140,6 +140,6 @@ Only after implementation and automated checks are complete should device/WhatsA
 ## Resume checkpoint
 
 **Current work:** implementation, Phases 4–9.  
-**Latest implementation commit:** `f88c794` (not CI-verified).  
+**Latest implementation commit:** `4e188c3` (not CI-verified). Latest test-source commit: `3165cf0` (not run).  
 **Latest successful CI:** Run #62 at `d6f738b` (older source).  
 **Do not begin physical-device or WhatsApp acceptance testing.**
