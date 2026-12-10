@@ -60,18 +60,20 @@ class VoiceDropPlaybackServiceTest {
             future.addListener({ connected.countDown() }, Executor { it.run() })
             assertTrue("MediaController did not connect", connected.await(10, TimeUnit.SECONDS))
             val controller = future.get()
-            assertTrue(
-                "Media session should expose play/pause control",
-                controller.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)
-            )
-            assertTrue(
-                "Media session should expose stop control",
-                controller.isCommandAvailable(Player.COMMAND_STOP)
-            )
-            assertTrue(
-                "Media session should expose in-item seeking",
-                controller.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-            )
+            instrumentation.runOnMainSync {
+                assertTrue(
+                    "Media session should expose play/pause control",
+                    controller.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)
+                )
+                assertTrue(
+                    "Media session should expose stop control",
+                    controller.isCommandAvailable(Player.COMMAND_STOP)
+                )
+                assertTrue(
+                    "Media session should expose in-item seeking",
+                    controller.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                )
+            }
         } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(future) }
         }
