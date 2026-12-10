@@ -24,13 +24,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Generate deterministic Android media fixtures
-        timeout-minutes: 6
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
-            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
-          bash .github/scripts/generate-test-media-fixtures.sh
+        timeout-minutes: 1
+        run: bash .github/scripts/generate-test-media-fixtures.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
