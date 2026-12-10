@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
@@ -44,14 +45,14 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onAllNodesWithText("Playback connection: Playback lifecycle unavailable.").assertCountEquals(0)
-            composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
+            composeRule.onNodeWithText("welcome-greeting").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             composeRule.onNodeWithText("☆").performClick()
             composeRule.onNodeWithText("★").assertIsDisplayed()
             composeRule.onNodeWithText("☆ Favorites").performClick()
-            composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
+            composeRule.onNodeWithText("welcome-greeting").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithText("★ Favorites on").performClick()
             composeRule.onNodeWithText("Sort: recent").performClick()
             composeRule.onNodeWithText("Title").performClick()
