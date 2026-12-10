@@ -84,12 +84,9 @@ class VoiceDropCompactLayoutTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
             }
-            // The category action is merged into its parent card in the default semantics tree.
-            // Use the unmerged tree so performScrollTo can locate the tagged child action.
-            composeRule.onNodeWithTag(
-                "set-category-${imported.id}",
-                useUnmergedTree = true
-            ).performScrollTo().performClick()
+            composeRule.onNodeWithTag("set-category-${imported.id}")
+                .performScrollTo()
+                .performClick()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithTag("assign-category-heading")
                     .fetchSemanticsNodes().isNotEmpty()
