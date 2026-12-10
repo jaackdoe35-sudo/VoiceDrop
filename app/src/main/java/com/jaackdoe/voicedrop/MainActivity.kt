@@ -70,7 +70,6 @@ import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.SpeechClaritySettings
 import com.jaackdoe.voicedrop.playback.audioTrackSelectionParameters
-import com.jaackdoe.voicedrop.playback.hasPlayableAudioTrack
 import com.jaackdoe.voicedrop.playback.shouldRejectMediaWithoutPlayableAudio
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
@@ -253,7 +252,14 @@ fun VoiceDropApp() {
                     duration = activeController.duration.coerceAtLeast(0L)
                     audioTrackOptions = audioTrackOptionsFrom(activeController.currentTracks)
                 }
-                override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                    if (!playing) {
+                        position = activeController.currentPosition.coerceAtLeast(0L)
+                        val currentDuration = activeController.duration
+                        if (currentDuration > 0L) duration = currentDuration
+                    }
+                }
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
