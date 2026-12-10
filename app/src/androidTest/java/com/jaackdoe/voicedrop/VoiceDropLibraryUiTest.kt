@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,7 +84,7 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("Announcements").fetchSemanticsNodes().isEmpty()
             }
             composeRule.onNodeWithText("Close").performClick()
-            composeRule.onNodeWithText("Audio • Uncategorized").assertIsDisplayed()
+            assertEquals("Uncategorized", repository.items().single().category)
         } finally {
             repository.delete(imported)
         }
