@@ -462,31 +462,33 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                     "${timeText(item.durationMs)} • ${fileSizeText(item.fileSizeBytes)}",
                                     style = MaterialTheme.typography.labelSmall
                                 )
-                                Row(
+                                Column(
                                     modifier = Modifier.fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
                                         .testTag("library-item-actions-${item.id}"),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Button(enabled = controller != null, onClick = {
-                                        selectedId = item.id
-                                        message = null
-                                        position = 0L
-                                        duration = 0L
-                                        audioTrackOptions = emptyList()
-                                        runCatching {
-                                            controller?.setMediaItem(buildPlayerMediaItem(item, repository))
-                                            controller?.prepare()
-                                            controller?.play()
-                                        }.onFailure { message = it.message ?: "Playback could not start." }
-                                    }) { Text("Play") }
-                                    Button(onClick = {
-                                        performLibraryMutation(successMessage = null) {
-                                            repository.update(item.copy(isFavorite = !item.isFavorite))
-                                        }
-                                    }) { Text(if (item.isFavorite) "★" else "☆") }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Button(enabled = controller != null, onClick = {
+                                            selectedId = item.id
+                                            message = null
+                                            position = 0L
+                                            duration = 0L
+                                            audioTrackOptions = emptyList()
+                                            runCatching {
+                                                controller?.setMediaItem(buildPlayerMediaItem(item, repository))
+                                                controller?.prepare()
+                                                controller?.play()
+                                            }.onFailure { message = it.message ?: "Playback could not start." }
+                                        }) { Text("Play") }
+                                        Button(onClick = {
+                                            performLibraryMutation(successMessage = null) {
+                                                repository.update(item.copy(isFavorite = !item.isFavorite))
+                                            }
+                                        }) { Text(if (item.isFavorite) "★" else "☆") }
+                                    }
                                     Button(
-                                        modifier = Modifier.testTag("set-category-${item.id}"),
+                                        modifier = Modifier.fillMaxWidth()
+                                            .testTag("set-category-${item.id}"),
                                         onClick = {
                                             if (category.isBlank()) {
                                                 categoryItemId = item.id
@@ -509,10 +511,7 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                             repository.delete(item)
                                         }
                                     }) { Text("Delete") }
-                                }
-                            }
-                        }
-                    }
+                                }               }
                 }
             }
 
