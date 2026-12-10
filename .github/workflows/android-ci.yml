@@ -88,7 +88,10 @@ jobs:
         if: always()
         run: |
           mkdir -p build/verification
-          manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -path '*debug*' -path '*merged*' | head -n 1)"
+          manifest="app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
+          if [ ! -f "$manifest" ]; then
+            manifest="$(find app/build/intermediates/merged_manifests/debug -type f -name AndroidManifest.xml | head -n 1)"
+          fi
           if [ -z "$manifest" ]; then
             echo "NOT RUN: Gradle did not produce a merged debug manifest." | tee build/verification/manifest-permission-status.txt
             exit 0
