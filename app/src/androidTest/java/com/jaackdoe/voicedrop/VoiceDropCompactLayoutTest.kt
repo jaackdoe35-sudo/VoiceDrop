@@ -15,8 +15,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -85,12 +83,6 @@ class VoiceDropCompactLayoutTest {
 
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Set category").fetchSemanticsNodes().isNotEmpty()
-            }
-            composeRule.onNodeWithTag(
-                "library-item-actions-${imported.id}",
-                useUnmergedTree = true
-            ).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
-                scrollBy(1_000f, 0f)
             }
             val assignCategoryButton = composeRule.onNodeWithTag("set-category-${imported.id}")
             assignCategoryButton.performScrollTo()
