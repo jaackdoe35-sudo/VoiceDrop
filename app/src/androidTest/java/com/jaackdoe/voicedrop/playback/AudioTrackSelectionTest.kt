@@ -85,8 +85,10 @@ class AudioTrackSelectionTest {
 
         assertTrue(audioTrackOptionsFrom(tracks).isEmpty())
         assertTrue(shouldRejectMediaWithoutPlayableAudio(Player.STATE_READY, tracks))
+        assertTrue(shouldRejectMediaWithoutPlayableAudio(Player.STATE_ENDED, tracks))
         assertFalse(shouldRejectMediaWithoutPlayableAudio(Player.STATE_BUFFERING, tracks))
         assertTrue(shouldRejectMediaWithoutPlayableAudio(Player.STATE_READY, Tracks.EMPTY))
+        assertTrue(shouldRejectMediaWithoutPlayableAudio(Player.STATE_ENDED, Tracks.EMPTY))
     }
 
     private fun audioFormat(language: String, label: String, bitrate: Int = 64_000): Format =
