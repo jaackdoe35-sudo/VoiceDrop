@@ -51,6 +51,8 @@ class VoiceDropPlaybackServiceTest {
                     )
                 )
                 assertEquals(1, player.mediaItemCount)
+                player.playWhenReady = true
+                assertTrue("Test setup should model active playback intent", player.playWhenReady)
 
                 clearPlaybackForTaskRemoval(player)
 
