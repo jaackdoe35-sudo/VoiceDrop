@@ -41,7 +41,7 @@ class SpeechClarityAudioProcessorTest {
         val hotTone = sineWave(frequencyHz = 2600.0, amplitude = 0.99f)
         val output = processPcm16(hotTone, enabled = true)
 
-        assertTrue(output.all { it >= Short.MIN_VALUE && it <= Short.MAX_VALUE })
+        assertTrue("The limiter should retain a useful output level", output.any { abs(it.toInt()) > 30_000 })
         assertTrue("Soft limiter should avoid repeated full-scale clipping", output.count { abs(it.toInt()) == Short.MAX_VALUE.toInt() } < output.size / 20)
     }
 
@@ -52,7 +52,7 @@ class SpeechClarityAudioProcessorTest {
 
         val input = ByteBuffer.allocateDirect(source.size * Short.SIZE_BYTES)
             .order(ByteOrder.nativeOrder())
-        source.forEach(input::putShort)
+        source.forEach { input.putShort(it) }
         input.flip()
 
         processor.queueInput(input)
