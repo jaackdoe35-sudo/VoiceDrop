@@ -23,8 +23,8 @@ VoiceDrop does not record microphone audio, send messages, automate WhatsApp, or
 ## Implemented source
 
 - System document picker for audio/video; media copied into app-private storage.
-- Local media metadata: MIME type, kind, duration where readable, file size, and import timestamp.
-- Search, sorting, favourites, category assignment, filtering, rename and delete.
+- Local media metadata: MIME type, kind, duration where readable, file size, and import timestamp. Generated UUID-based private filenames are validated; corrupt saved metadata is surfaced without silently replacing the index.
+- Search, sorting, favourites, category assignment, filtering, rename and delete. Initial library loading and UI-triggered mutations/refreshes run off the main UI thread.
 - Large-file storage checks and partial-import cleanup.
 - SHA-256 calculation for stored media.
 - Media3 ExoPlayer; video tracks disabled; multiple audio tracks can be selected.
