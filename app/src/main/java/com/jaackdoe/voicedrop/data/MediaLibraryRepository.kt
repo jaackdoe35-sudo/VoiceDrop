@@ -33,12 +33,21 @@ class MediaLibraryRepository(context: Context) {
     @Synchronized
     fun import(uri: Uri): MediaItem {
         val resolver = app.contentResolver
+        var declaredSize = -1L
         val queriedName = resolver.query(
-            uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+            null,
+            null,
+            null
         )?.use { cursor ->
             if (cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) cursor.getString(index)?.takeIf { it.isNotBlank() } else null
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                declaredSize = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    cursor.getLong(sizeIndex)
+                } else -1L
+                if (nameIndex >= 0) cursor.getString(nameIndex)?.takeIf { it.isNotBlank() } else null
             } else null
         }
         val mime = resolver.getType(uri)
@@ -54,13 +63,23 @@ class MediaLibraryRepository(context: Context) {
         val stored = "$id.$ext"
         val target = File(dir, stored)
         val temporary = File(dir, ".$id.importing")
+        val reserveBytes = 16L * 1024L * 1024L
+        if (declaredSize > 0L && declaredSize > (dir.usableSpace - reserveBytes).coerceAtLeast(0L)) {
+            throw IOException("Not enough free storage to import this file.")
+        }
 
         try {
             val input = resolver.openInputStream(uri)
                 ?: throw IOException("Cannot open the selected file.")
             input.use { source ->
-                temporary.outputStream().buffered().use { destination ->
-                    source.copyTo(destination)
+                temporary.outputStream().buffered(64 * 1024).use { destination ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        destination.write(buffer, 0, count)
+                    }
+                    destination.flush()
                 }
             }
             if (temporary.length() == 0L) {
@@ -94,6 +113,38 @@ class MediaLibraryRepository(context: Context) {
             throw error
         }
         return item
+    }
+
+    @Synchronized
+    fun categories(): List<String> = items().map { it.category }
+        .filter { it.isNotBlank() && it != "Uncategorized" }
+        .distinct()
+        .sorted()
+
+    @Synchronized
+    fun renameCategory(oldName: String, newName: String) {
+        val normalized = newName.trim()
+        require(oldName.isNotBlank() && oldName != "Uncategorized") {
+            "Select an existing category."
+        }
+        require(normalized.isNotBlank()) { "Enter a category name." }
+        require(normalized != "Uncategorized") { "That name is reserved." }
+        if (oldName == normalized) return
+        val current = items()
+        require(current.none { it.category == normalized }) {
+            "A category with that name already exists."
+        }
+        save(current.map { if (it.category == oldName) it.copy(category = normalized) else it })
+    }
+
+    @Synchronized
+    fun deleteCategory(name: String) {
+        require(name.isNotBlank() && name != "Uncategorized") {
+            "Select a category that can be deleted."
+        }
+        save(items().map {
+            if (it.category == name) it.copy(category = "Uncategorized") else it
+        })
     }
 
     @Synchronized
