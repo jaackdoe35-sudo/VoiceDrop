@@ -483,18 +483,21 @@ fun VoiceDropApp(connectPlaybackController: Boolean = true) {
                                             repository.update(item.copy(isFavorite = !item.isFavorite))
                                         }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
-                                    Button(onClick = {
-                                        if (category.isBlank()) {
-                                            categoryItemId = item.id
-                                            renameFrom = null
-                                            categoryDialogOpen = true
-                                        } else {
-                                            val categoryName = category
-                                            performLibraryMutation("Category updated.") {
-                                                repository.assignCategory(item, categoryName)
+                                    Button(
+                                        modifier = Modifier.testTag("set-category-${item.id}"),
+                                        onClick = {
+                                            if (category.isBlank()) {
+                                                categoryItemId = item.id
+                                                renameFrom = null
+                                                categoryDialogOpen = true
+                                            } else {
+                                                val categoryName = category
+                                                performLibraryMutation("Category updated.") {
+                                                    repository.assignCategory(item, categoryName)
+                                                }
                                             }
                                         }
-                                    }) { Text("Set category", modifier = Modifier.testTag("set-category-${item.id}")) }
+                                    ) { Text("Set category") }
                                     Button(onClick = {
                                         if (controller?.currentMediaItem?.mediaId == item.id) {
                                             controller?.let(::stopAndClearPlayback)
