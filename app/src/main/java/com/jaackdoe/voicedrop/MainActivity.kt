@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -314,6 +315,9 @@ fun VoiceDropApp() {
     val selected = library.firstOrNull { it.id == selectedId }
     val selectedIsCurrentMedia = isSelectedMediaCurrent(selected?.id, currentMediaId)
     val managedCategories = categories
+    LaunchedEffect(categoryDialogOpen, categoryItemId) {
+        Log.d("VoiceDropCategoryState", "dialogOpen=$categoryDialogOpen itemId=$categoryItemId librarySize=${library.size}")
+    }
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
             item.fileName.contains(searchQuery, ignoreCase = true)
@@ -457,6 +461,7 @@ fun VoiceDropApp() {
                                         }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
+                                        Log.d("VoiceDropCategoryClick", "Set category clicked itemId=${item.id}")
                                         // Dismiss any active text editor before presenting the modal.
                                         // Otherwise the IME can retain focus over the dialog and leave
                                         // its category field unavailable to the user.
