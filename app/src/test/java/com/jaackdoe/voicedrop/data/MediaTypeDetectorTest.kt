@@ -36,6 +36,23 @@ class MediaTypeDetectorTest {
         assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("video/mp4", "misleading.mp3"))
     }
 
+    @Test fun extensionResolvedMediaContainersUseTheFileSuffix() {
+        assertEquals(MediaKind.AUDIO, MediaTypeDetector.detect("application/ogg", "voice.oga"))
+        assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("application/ogg", "clip.ogv"))
+        assertEquals(MediaKind.AUDIO, MediaTypeDetector.detect("application/x-matroska", "voice.mka"))
+        assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("application/x-matroska", "clip.mkv"))
+        assertEquals(MediaKind.AUDIO, MediaTypeDetector.detect("application/mp4", "voice.m4a"))
+        assertEquals(MediaKind.VIDEO, MediaTypeDetector.detect("application/mp4", "clip.mp4"))
+    }
+
+    @Test fun explicitNonMediaMimeOverridesMediaLikeExtension() {
+        assertNull(MediaTypeDetector.detect("text/plain", "voice.mp3"))
+        assertNull(MediaTypeDetector.detect("image/jpeg", "clip.mp4"))
+        assertNull(MediaTypeDetector.detect("application/pdf", "recording.wav"))
+        assertNull(MediaTypeDetector.detect("application/json", "voice.mp3"))
+        assertNull(MediaTypeDetector.detect("application/zip", "clip.mp4"))
+    }
+
     @Test fun unknownTypesAreRejected() {
         assertNull(MediaTypeDetector.detect("application/pdf", "document.pdf"))
         assertNull(MediaTypeDetector.detect("application/octet-stream", "archive.zip"))
