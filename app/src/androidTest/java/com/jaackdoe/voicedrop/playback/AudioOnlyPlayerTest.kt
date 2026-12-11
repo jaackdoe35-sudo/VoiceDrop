@@ -287,7 +287,9 @@ class AudioOnlyPlayerTest {
     }
 
     private fun copyTestAsset(context: android.content.Context, assetPath: String): File {
-        val file = File(context.cacheDir, assetPath.substringAfterLast('/'))
+        val cacheDirectory = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+            .apply { mkdirs() }
+        val file = File(cacheDirectory, assetPath.substringAfterLast('/'))
         context.assets.open(assetPath).use { input ->
             file.outputStream().use { output -> input.copyTo(output) }
         }
