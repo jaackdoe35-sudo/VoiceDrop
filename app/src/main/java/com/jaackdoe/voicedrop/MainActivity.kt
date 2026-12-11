@@ -64,7 +64,6 @@ import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
-import com.jaackdoe.voicedrop.playback.PlaybackPipActionReceiver
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -153,8 +152,8 @@ class MainActivity : ComponentActivity() {
 
     private fun buildPictureInPictureParams(available: Boolean): PictureInPictureParams {
         val actions = listOf(
-            createPipAction(PlaybackPipActionReceiver.ACTION_PLAY, android.R.drawable.ic_media_play, "Play audio", 7101),
-            createPipAction(PlaybackPipActionReceiver.ACTION_PAUSE, android.R.drawable.ic_media_pause, "Pause audio", 7102)
+            createPipAction(VoiceDropPlaybackService.ACTION_PIP_PLAY, android.R.drawable.ic_media_play, "Play audio", 7101),
+            createPipAction(VoiceDropPlaybackService.ACTION_PIP_PAUSE, android.R.drawable.ic_media_pause, "Pause audio", 7102)
         )
         val builder = PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
@@ -171,10 +170,10 @@ class MainActivity : ComponentActivity() {
         title: String,
         requestCode: Int
     ): RemoteAction {
-        val pendingIntent = PendingIntent.getBroadcast(
+        val pendingIntent = PendingIntent.getService(
             this,
             requestCode,
-            Intent(this, PlaybackPipActionReceiver::class.java).setAction(action),
+            Intent(this, VoiceDropPlaybackService::class.java).setAction(action),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return RemoteAction(
