@@ -3,6 +3,7 @@ package com.jaackdoe.voicedrop
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -124,4 +125,35 @@ class VoiceDropLibraryUiTest {
             runCatching { repository.deleteCategory("Sales") }
         }
     }
+    @Test
+    fun missingImportedFileIsShownAndCannotBePlayed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            Uri.Builder()
+                .scheme("content")
+                .authority(TestMediaProvider.AUTHORITY)
+                .appendPath("fixture")
+                .appendQueryParameter("name", "missing-greeting.wav")
+                .appendQueryParameter("mime", "audio/wav")
+                .appendQueryParameter("data", Base64.encodeToString(byteArrayOf(1, 2, 3), Base64.NO_WRAP))
+                .build()
+        )
+        repository.fileFor(imported).delete()
+
+        try {
+            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Media file missing · re-import to play")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Media file missing · re-import to play").assertIsDisplayed()
+            composeRule.onNodeWithText("Play").assertIsNotEnabled()
+            composeRule.onNodeWithText("This imported file is missing. Remove it from the library or import it again.")
+                .assertIsDisplayed()
+        } finally {
+            repository.delete(imported)
+        }
+    }
+
 }
