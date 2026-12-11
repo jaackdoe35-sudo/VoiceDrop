@@ -89,6 +89,8 @@ Do not claim a codec is supported until verified on the target device.
 | T-052 | 4 | Import a media-looking filename with an explicit non-media MIME type | Import is rejected; explicit text/image/PDF/JSON/archive MIME values cannot be overridden by .mp3/.mp4/.wav suffixes | JVM MediaTypeDetector tests | ADDED; NOT RUN |
 | T-053 | 3 | Inspect the merged debug manifest after dependency/SDK merge | Only documented permissions are present; INTERNET and broad storage/media permissions fail CI | Python XML allowlist gate in Android CI | IMPLEMENTED; NOT RUN |
 
+| T-054 | 8 | Stop the playback service after releasing its last controller, then reconnect | Service stops cleanly and a fresh MediaSession starts without stale timeline state | MediaController/service instrumentation test | ADDED; NOT RUN |
+
 ## 4. WhatsApp recording procedure
 
 For each WhatsApp variant separately:
