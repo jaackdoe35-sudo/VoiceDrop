@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -433,7 +434,7 @@ fun VoiceDropApp() {
                                     )
                                 }
                                 Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("media-actions-${item.id}"),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Button(enabled = controller != null && repository.isStoredFileAvailable(item), onClick = {
