@@ -390,16 +390,6 @@ fun VoiceDropApp() {
                     }
                     Button(onClick = { categoryDialogOpen = true }) { Text("Manage categories") }
                 }
-                if (!compactHeight) {
-                    OutlinedTextField(
-                        value = category,
-                        onValueChange = { category = it },
-                        label = { Text("Category name") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -463,28 +453,13 @@ fun VoiceDropApp() {
                                         }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
-                                        if (category.isBlank()) {
-                                            categoryItemId = item.id
-                                            createCategoryMode = false
-                                            renameFrom = null
-                                            categoryDialogOpen = true
-                                        } else {
-                                            val categoryName = category
-                                            scope.launch {
-                                                try {
-                                                    withContext(Dispatchers.IO) {
-                                                        repository.assignCategory(item, categoryName)
-                                                    }
-                                                    refreshLibraryState()
-                                                    categoryFilter = categories.firstOrNull {
-                                                        it.equals(categoryName.trim(), ignoreCase = true)
-                                                    } ?: "All"
-                                                    message = "Category updated."
-                                                } catch (error: Exception) {
-                                                    message = error.message ?: "Could not assign category."
-                                                }
-                                            }
-                                        }
+                                        // Assignment always uses the explicit dialog so the category
+                                        // value cannot be lost when the keyboard/layout changes.
+                                        categoryItemId = item.id
+                                        createCategoryMode = false
+                                        renameFrom = null
+                                        category = ""
+                                        categoryDialogOpen = true
                                     }) { Text("Set category") }
                                     Button(onClick = {
                                         if (currentMediaId == item.id) {
@@ -746,11 +721,12 @@ fun VoiceDropApp() {
                                             targetId != null && categoryName.isNotBlank() -> {
                                                 val item = library.firstOrNull { it.id == targetId }
                                                     ?: throw IllegalStateException("Greeting no longer exists.")
-                                                withContext(Dispatchers.IO) {
+                                                val updatedCategories = withContext(Dispatchers.IO) {
                                                     repository.assignCategory(item, categoryName)
+                                                    repository.categories()
                                                 }
                                                 refreshLibraryState()
-                                                categoryFilter = categories.firstOrNull {
+                                                categoryFilter = updatedCategories.firstOrNull {
                                                     it.equals(categoryName, ignoreCase = true)
                                                 } ?: "All"
                                                 categoryItemId = null
