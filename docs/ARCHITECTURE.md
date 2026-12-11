@@ -43,12 +43,17 @@ VoiceDrop is an offline Android audio player. WhatsApp independently records mic
 - Local wake mode is enabled with WAKE_LOCK permission so playback can continue when the screen is off while the media foreground service is active.
 - Play/pause/resume/stop, seek, and volume controls are exposed.
 
-## Service lifecycle still requiring implementation coverage
+## Service lifecycle implementation and verification boundary
 
-- MediaController connection and service binding test has been added but not executed.
-- Audio focus loss/gain, interruptions, headset route change, screen lock, foreground notification, task removal, process death and recreation need explicit tests.
-- Player ownership/release behavior must be validated for service/activity teardown and reconnect.
-- Android 16/HyperOS background execution restrictions remain unverified.
+Implemented source policy:
+- MediaController connects only while the Activity is STARTED and is released at STOP.
+- MediaSessionService owns the ExoPlayer independently of the Compose Activity.
+- ExoPlayer handles audio focus and pauses when an audio route becomes noisy (for example, headset disconnect).
+- Local wake mode is enabled for screen-off playback while the media foreground service is active.
+- The media session exposes an app-opening PendingIntent and standard playback commands.
+- Task removal stops playback, clears the timeline, releases the session, and stops the service.
+
+Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, noisy-route broadcast handling, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Current-branch CI has not yet executed these tests. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
 
 ## Permission policy
 
