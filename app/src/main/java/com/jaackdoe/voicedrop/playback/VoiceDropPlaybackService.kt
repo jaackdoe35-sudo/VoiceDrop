@@ -60,6 +60,7 @@ class VoiceDropPlaybackService : MediaSessionService() {
 
 /** Ensures a dismissed app task cannot leave its media session playing indefinitely. */
 internal fun clearPlaybackForTaskRemoval(player: Player) {
+    player.playWhenReady = false
     player.stop()
     player.clearMediaItems()
 }
