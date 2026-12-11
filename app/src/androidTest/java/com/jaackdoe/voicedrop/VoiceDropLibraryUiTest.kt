@@ -211,6 +211,8 @@ class VoiceDropLibraryUiTest {
             dismissImeAndWait()
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()}")
+            button.performScrollTo()
+            composeRule.onNodeWithTag("media-actions-${imported.id}").performScrollToNode(hasText("Set category"))
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
