@@ -45,7 +45,7 @@ class VoiceDropActivityLifecycleTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Play selected").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText(imported.title).assertIsDisplayed()
+            composeRule.onAllNodesWithText(imported.title).assertCountEquals(2)
             composeRule.onNodeWithText("Play selected").assertIsDisplayed()
         } finally {
             preferences.edit().remove("selected_media_id").commit()
