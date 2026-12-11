@@ -5,9 +5,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Build
-import android.app.PictureInPictureParams
-import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -39,8 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.layout.aspectRatio
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -54,8 +49,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -67,18 +60,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 class MainActivity : ComponentActivity() {
-    @Volatile var videoPlaybackActive: Boolean = false
-
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && videoPlaybackActive) {
-            val params = PictureInPictureParams.Builder()
-                .setAspectRatio(Rational(16, 9))
-                .build()
-            enterPictureInPictureMode(params)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { VoiceDropTheme { VoiceDropApp() } }
@@ -275,8 +256,6 @@ fun VoiceDropApp() {
 
     val selected = library.firstOrNull { it.id == selectedId }
     val selectedIsCurrentMedia = isSelectedMediaCurrent(selected?.id, currentMediaId)
-    (context as? MainActivity)?.videoPlaybackActive =
-        selected?.kind == MediaKind.VIDEO && selectedIsCurrentMedia && isPlaying
 
     fun startPlayback(item: MediaItem) {
         val activeController = controller
@@ -309,7 +288,7 @@ fun VoiceDropApp() {
             ) {
                 Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Choose audio or video. Video plays with sound and can be minimized.",
+                    "Choose a file and play its audio. Video files play audio only.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Button(
@@ -355,7 +334,7 @@ fun VoiceDropApp() {
                                 ) {
                                     Text(item.title, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        if (item.kind == MediaKind.VIDEO) "Video" else "Audio",
+                                        if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     if (!available) {
@@ -381,29 +360,13 @@ fun VoiceDropApp() {
                         Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (selected?.kind == MediaKind.VIDEO && selectedIsCurrentMedia && controller != null) {
-                            AndroidView(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                                factory = { viewContext ->
-                                    PlayerView(viewContext).apply {
-                                        useController = false
-                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                        player = controller
-                                    }
-                                },
-                                update = { view ->
-                                    view.player = controller
-                                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                }
-                            )
-                        }
                         Text(
                             selected?.title ?: "No media selected",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             when {
-                                selectedIsCurrentMedia && isPlaying -> if (selected?.kind == MediaKind.VIDEO) "Playing video" else "Playing audio"
+                                selectedIsCurrentMedia && isPlaying -> "Playing audio"
                                 selectedIsCurrentMedia -> "Paused"
                                 selected != null -> "Ready to play"
                                 else -> "Select a file above"
