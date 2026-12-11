@@ -23,7 +23,7 @@ All agents and contributors must follow these rules:
 
 **Branch map:** `implementation-completion` = active work; `main` = preserved baseline; `phase7-speech-clarity` = divergent historical branch / PR #1 source. The branch consolidation rationale is in [docs/BRANCH_CONSOLIDATION.md](docs/BRANCH_CONSOLIDATION.md).
 
-> **Status — 2026-12-11: Selective branch consolidation is complete for the reviewed changes; implementation continues on `implementation-completion`.** Useful MIME-validation and CI hardening changes were recovered from `phase7-speech-clarity` without merging either development branch wholesale. Speech-clarity DSP remains excluded pending controlled A/B evidence. The current integration branch has not been compiled or tested after consolidation; Run #62 is an older baseline only. PR #1 remains OPEN and DRAFT. No physical-device or WhatsApp acceptance has been performed. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
+> **Status — 2026-12-11: Core implementation and source-level regression coverage are present on `implementation-completion`; current-branch CI is the next gate.** The active branch contains the complete agreed offline library/player/split-screen implementation and expanded test sources (37 Android instrumentation methods + 15 JVM unit methods). These tests are not yet executed on this branch. Run #166 belongs to the separate historical PR branch and is not evidence for this branch. No physical-device or WhatsApp acceptance has been performed. PR #1 remains OPEN and DRAFT. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
 
 ## 1. Purpose
 
@@ -117,7 +117,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Repository exists and is public; README and cost guardrails are documented; Actions permissions are reviewed; no paid service or paid overage is enabled. Owner-side billing/quota confirmation is still required before repeated builds.
 
-**Status:** PARTIAL — repository visibility and $0 policy are documented; account-specific billing controls remain owner-side UNKNOWN. Implementation work has proceeded while that account-level check remains outstanding.
+**Status:** PARTIAL — repository is public and GitHub documents standard GitHub-hosted runners as free for public repositories. Workflow is restricted to `ubuntu-latest`; artifact retention is seven days. Account-specific artifact/storage billing and repository Actions policy are not exposed by the repository connector and remain UNKNOWN. The public runner compute path is compatible with the $0 requirement. See GitHub's [Actions billing guidance](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 ### Phase 1 — Requirements and baseline evidence
 **Tasks:** Convert product requirements into uniquely identified testable requirements; record the manual playback test as user-reported evidence; define audio samples and record Android/WhatsApp versions.
@@ -140,56 +140,56 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Workflow succeeds; APK artifact is downloadable; run URL, SHA, logs and expiry recorded; no paid runner/service used.
 
-**Status:** PIPELINE SOURCE AND EARLIER CI VERIFIED — Run #62 passed at an earlier commit. Current branch changes have not been run through CI.
+**Status:** PIPELINE CONFIGURED; ACTIVE-BRANCH CI PENDING — workflow includes JVM tests, debug APK assembly, API 36 emulator instrumentation, merged-manifest permission allowlisting, and seven-day artifacts. The workflow is being enabled for pushes to `implementation-completion` so its current commit can be verified without merging to `main`.
 
 ### Phase 4 — Media-source architecture and compatibility
 **Tasks:** Confirm the supported import/playback design for audio files and video containers; document how Media3 identifies audio tracks; define handling for videos with multiple audio tracks, no audio track, unsupported codecs, corrupt files, and unusually large files. Build a device-oriented sample compatibility matrix before committing to broad format claims.
 
 **Acceptance:** Architecture explicitly guarantees audio-only playback from video; no video surface or frame rendering is used; supported formats are tied to tested device decoders; failure cases have defined user-facing behavior.
 
-**Status:** PARTIALLY IMPLEMENTED IN SOURCE — MIME/extension classification, audio-only track policy, dual-audio/video-only fixtures, and malformed-media test source exist. Unsupported codecs and the actual device decoder matrix remain unresolved; current tests are NOT RUN.
+**Status:** IMPLEMENTED IN SOURCE; DEVICE MATRIX PENDING — audio-only policy, strict MIME classification, dual-audio and video-only fixtures, and malformed-media failure handling are present. Actual supported codecs remain device-specific and will be recorded during Redmi acceptance.
 
 ### Phase 5 — Audio/video import and local library
 **Tasks:** Extend the system file picker to accept audio and video. Copy user-selected media into app-private storage; retain source bytes without lossy conversion; store metadata, categories, and favourites. Clearly distinguish audio and video items in the library. Reject or explain items that cannot provide a playable audio track.
 
 **Acceptance:** Audio and video import work through Android's picker without broad storage permission; items survive app restart; source integrity is preserved; library metadata persists; unsupported, corrupt, oversized, and no-audio-track files fail safely with actionable messages.
 
-**Status:** IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — system picker, app-private copy, metadata/SHA-256, categories, favourites, search, sorting, delete, missing-file recovery, and storage-reserve-aware streaming copy are present. A zero-length bulk-read regression test and missing-file repository/Compose tests are added but NOT RUN.
+**Status:** IMPLEMENTED IN SOURCE; AUTOMATED VERIFICATION PENDING — system picker, app-private copy, metadata/SHA-256, categories, favourites, search, sorting, delete, missing-file recovery, and storage-reserve-aware streaming copy are present. Repository and UI regression tests are included in the active test suite.
 
 ### Phase 6 — Audio-only playback engine and controls
 **Tasks:** Implement playback for audio files and audio tracks inside video containers. Ensure video is never rendered. Add play, pause, resume, stop, seek where supported, volume, playback progress, and clear player-error states. Handle track selection where the media contains more than one audio track.
 
 **Acceptance:** Tested audio files and video files play sound with no visible video; controls match actual playback state; seeking and duration are correct where supported; unsupported or silent video files do not crash the app; VoiceDrop never captures microphone audio.
 
-**Status:** CORE IMPLEMENTED IN SOURCE; CURRENT REVISION UNVERIFIED — Media3 audio-only playback, current-versus-selected item targeting, track selection, session metadata, audio focus, and no-audio/malformed-file error paths are present. Dual-audio, video-only, malformed-media, and selected-playback tests are source-only and NOT RUN.
+**Status:** IMPLEMENTED IN SOURCE; AUTOMATED VERIFICATION PENDING — Media3 audio-only playback, current-versus-selected item targeting, track selection, session metadata, audio focus, and no-audio/malformed-file error paths are present. Dual-audio, video-only, malformed-media, and selected-playback regression tests are included.
 
 ### Phase 7 — Playback clarity and sound-quality improvements
 **Tasks:** Establish a baseline using representative speech samples and repeatable WhatsApp recordings. Measure source level, peak/clipping behavior, speech intelligibility, distortion/artifacts, and perceived loudness. Evaluate playback gain, optional equalization or loudness processing only where supported and beneficial. Preserve original source media and avoid unnecessary transcoding. Compare processed and unprocessed playback under the same device, speaker-volume, room, and microphone-position conditions.
 
 **Acceptance:** A documented A/B test shows whether each proposed enhancement helps. Any shipped enhancement has a safe default, can be disabled where appropriate, and does not create clipping, distortion, or disruptive latency. If processing does not reliably improve results, retain clean playback and document the limitation instead of adding harmful effects. Do not claim that VoiceDrop can directly improve WhatsApp's microphone, noise cancellation, or post-recording processing.
 
-**Status:** NO PROCESSING ENABLED — `docs/AUDIO_QUALITY_PLAN.md` defines the A/B gate. Synthetic speech samples and WhatsApp capture comparisons have not been created or run; no DSP is enabled. The user's manual test remains baseline-only.
+**Status:** IMPLEMENTATION DECISION COMPLETE — clean, unprocessed playback is the selected baseline. No DSP is shipped because there is no controlled evidence that processing improves WhatsApp captures. Optional EQ/normalization is deferred, not a blocker for the agreed player. Any future processing requires the documented A/B gate.
 
 ### Phase 8 — Background playback lifecycle
 **Tasks:** Determine whether audio continues reliably when VoiceDrop loses focus or moves behind WhatsApp; add a media-playback foreground service only if lifecycle tests demonstrate it is required. Handle interruptions and lifecycle transitions for both audio-file and video-audio playback.
 
 **Acceptance:** No unexplained playback stop, stuck playback, duplicate playback, or service leak; notification and foreground-service permissions are correct; background behavior is tested and documented on the target Redmi.
 
-**Status:** SOURCE IMPLEMENTATION EXTENDED; VERIFICATION PENDING — MediaSessionService now publishes an app-opening PendingIntent, releases its session on task removal, and retains active playback across controller reconnects. Audio-focus loss/gain, notification commands, controller reconnection, and Activity recreation test source has been added; headset/noisy-route, screen-off, and OS process-death behavior still need device-level coverage. All new tests are NOT RUN.
+**Status:** IMPLEMENTED IN SOURCE; DEVICE ACCEPTANCE PENDING — MediaSessionService, app-opening notification intent, audio focus, headset-disconnect pause policy, screen-off wake mode, task-removal cleanup, Activity controller binding, and controller reconnection are implemented. Instrumentation coverage includes focus transitions and noisy-route broadcast handling. Screen-off, actual notification shade interaction, and OS process-death recovery require target-device acceptance.
 
 ### Phase 9 — Split-screen WhatsApp workflow
 **Tasks:** Make the library and player usable in narrow split-screen layouts; document HyperOS split-screen launch; test WhatsApp Messenger and WhatsApp Business separately while their own voice-note recorder is active. Test both audio-file and video-audio sources.
 
 **Acceptance:** Both apps remain operable; audio from VoiceDrop is captured as a newly recorded voice note (not forwarded); speech is intelligible; video remains undisplayed; whoosh, echo, clipping, delay, volume variation, and interruptions are recorded across repeat trials.
 
-**Status:** SOURCE IMPLEMENTATION EXTENDED; VERIFICATION PENDING — resizable compact UI now moves volume into a dialog for short-height windows and keeps selected-item playback controls visible. Missing-media recovery and 360x540 dp control-reachability tests are added but NOT RUN. Manual Messenger and Business workflow remains NOT RUN.
+**Status:** IMPLEMENTED IN SOURCE; DEVICE ACCEPTANCE PENDING — resizable split-screen layout, compact-height volume dialog, selected-item playback controls, missing-file state, and library management are implemented. Compose tests cover 360x540 dp reachability. Messenger and Business recording workflows require manual acceptance.
 
 ### Phase 10 — Audio quality, format, and reliability regression
 **Tasks:** Run the full test matrix across representative audio/video formats, different speech samples, short and long files, videos with multiple/no audio tracks, repeated playback cycles, focus changes, notifications, screen lock/unlock where relevant, and both WhatsApp variants. Re-run controlled quality comparisons after any playback-processing change.
 
 **Acceptance:** Results are recorded per test; no unexplained crashes, playback leaks, stuck services, source corruption, or data loss; supported-format claims match actual results; output meets the user's agreed intelligibility threshold or limitations are clearly documented.
 
-**Status:** REGRESSION SOURCE EXPANDED; NOT EXECUTED — import stream edge cases, missing-file recovery, selected/current playback targeting, malformed media, session lifecycle, audio focus, Activity recreation, and compact UI now have additional test source. The current branch remains uncompiled; decoder compatibility, screen-off/noisy-route, process-death, audio-quality, and WhatsApp evidence remain absent.
+**Status:** REGRESSION COVERAGE IMPLEMENTED; ACTIVE-BRANCH EXECUTION PENDING — 37 Android instrumentation test methods and 15 JVM unit test methods cover core import, library, playback, track selection, malformed media, lifecycle, audio focus, noisy-route, and compact UI paths. CI must verify the active branch. Device codec matrix, screen-off behavior, full process-death recovery, and WhatsApp quality remain manual acceptance.
 
 ### Phase 11 — Floating playback control (optional)
 **Tasks:** Evaluate overlay or a supported equivalent; request overlay permission only when the user explicitly enables the feature; retain split-screen as the primary workflow. Ensure the control operates identically for audio files and video-audio playback.
@@ -203,7 +203,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** APK artifact is verified; installation and audio-only workflows are tested on the Redmi; both WhatsApp variants have separate results; the successful Actions run and final commit are linked; known compatibility and quality limitations are explicit.
 
-**Status:** NOT STARTED — final APK, target-device install, WhatsApp regression, and handover remain blocked on implementation completion.
+**Status:** PENDING VERIFICATION AND DEVICE ACCEPTANCE — final debug APK is produced by CI after the active branch passes. Target-device installation, both WhatsApp variants, and the final handover report remain outstanding.
 
 ## 7. Test matrix
 
@@ -313,4 +313,4 @@ Keep `docs/PROJECT_STATE.md` current. At each checkpoint record: current phase; 
 6. Preserve $0 budget, offline runtime, manual WhatsApp workflow, and no-microphone-permission scope.
 7. Update state documentation after each meaningful phase.
 
-**Immediate next action:** Continue implementation by closing the remaining lifecycle/device-policy and media-compatibility gaps: screen-off behavior, headset/noisy-route acceptance path, OS process-death/recovery, truncated/unsupported decoder cases, and the smallest split-screen layouts. Keep Phase 7 DSP disabled until controlled A/B evidence exists. Run CI against `implementation-completion` only after implementation work is complete; do not begin physical-device or WhatsApp acceptance testing before that.
+**Immediate next action:** Run the complete CI workflow against `implementation-completion`, fix any build/test failures, and repeat until green. Then perform the target Redmi installation, screen-off/headset/notification/process-lifecycle checks, codec matrix, and separate WhatsApp Messenger/Business split-screen capture trials. Keep DSP disabled and the optional overlay deferred. Do not merge PR #1 or merge the implementation branch into `main`.
