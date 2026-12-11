@@ -6,7 +6,6 @@ import android.view.inputmethod.InputMethodManager
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,7 +17,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
-import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +34,6 @@ class VoiceDropLibraryUiTest {
         val categoryName = "Standalone-${System.currentTimeMillis()}"
 
         try {
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Manage categories").fetchSemanticsNodes().isNotEmpty()
             }
@@ -73,7 +70,6 @@ class VoiceDropLibraryUiTest {
         )
 
         try {
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
             }
@@ -82,11 +78,11 @@ class VoiceDropLibraryUiTest {
                 preferences.getString("selected_media_id", null) == imported.id
             }
 
-            // Recomposition with a fresh VoiceDropApp instance simulates an Activity
-            // recreation in the same process; selection must be read from local prefs.
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
+            // Recreate the Activity so selected state is reloaded from persisted preferences.
+            composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Selected · not currently playing")
+                    .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Selected · not currently playing").assertIsDisplayed()
         } finally {
