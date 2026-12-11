@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -113,8 +115,10 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             val setCategory = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "before original-sequence click imeVisible=${imeVisible()}")
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropBeforeCategoryScroll")
             setCategory.performScrollTo()
             composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropAfterCategoryScroll")
             setCategory.assertIsDisplayed()
             setCategory.performClick()
             composeRule.waitUntil(5_000) {
@@ -172,8 +176,10 @@ class VoiceDropLibraryUiTest {
             }
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()}")
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropDirectBeforeScroll")
             button.performScrollTo()
             composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropDirectAfterScroll")
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
@@ -211,8 +217,10 @@ class VoiceDropLibraryUiTest {
             dismissImeAndWait()
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()}")
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropImeBeforeScroll")
             button.performScrollTo()
             composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
+            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropImeAfterScroll")
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
