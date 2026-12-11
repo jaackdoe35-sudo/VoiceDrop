@@ -3,7 +3,7 @@
 **Checkpoint:** 2026-12-11  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Implementation branch:** `implementation-completion`  
-**Latest verified commit:** `054e4be92e0e0e6c4c1f3f6a891386e1ed8e91bc`  
+**Latest CI-verified commit:** `75edb33938533877d660b048343e41b26c93fc78`  
 **Target device:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0 · standard GitHub-hosted Ubuntu only  
 **PR #1:** OPEN and DRAFT on `phase7-speech-clarity`; do not merge, close, retarget, or mark ready.
@@ -27,6 +27,7 @@ Core UI is limited to media selection/listing and playback controls (play, pause
 - MediaSessionService owns playback independently of the Activity. Audio focus and noisy-route handling are configured; local wake mode supports screen-off playback while the service is active.
 - Activity connects to MediaController while STARTED and releases it at STOP. Task removal clears playback and releases the session/service.
 - Compose UI is compact and keeps selection and playback controls reachable.
+- Android PiP is declared and implemented with automatic entry on Android 12+, a leave-hint fallback on Android 8–11, compact audio controls, and Play/Pause actions routed to the existing media session. No video surface is used.
 
 These are source-level findings. They do not prove physical-device behaviour or support for every codec/container.
 
@@ -44,15 +45,15 @@ These are source-level findings. They do not prove physical-device behaviour or 
 | 7 | Audio quality processing | CLOSED — no DSP/effects; clean unprocessed playback is the baseline |
 | 8 | Background playback lifecycle | IMPLEMENTED IN SOURCE; target-device lifecycle acceptance pending |
 | 9 | Split-screen workflow | UI/source implemented; manual app/device acceptance pending |
-| 10 | Automated regression | VERIFIED by CI run #300 on latest commit |
-| 11 | Floating overlay | OUT OF SCOPE / DEFERRED |
+| 10 | Automated regression | VERIFIED by CI run #305 on commit 75edb33938533877d660b048343e41b26c93fc78 |
+| 11 | Android PiP audio mini-player | IMPLEMENTED IN SOURCE; CI #305 passed; physical-device acceptance pending |
 | 12 | Packaging and handover | APK artifact built; physical-device acceptance and final handover pending |
 
 ## Latest CI evidence
 
 - Workflow: Android CI
-- Run: #300, ID `48778058525`
-- Commit: `054e4be92e0e0e6c4c1f3f6a891386e1ed8e91bc`
+- Run: #305, ID `48783370829`
+- Commit: `75edb33938533877d660b048343e41b26c93fc78`
 - Conclusion: SUCCESS
 - Job: Build and test debug APK — SUCCESS
 - Successful steps include JVM unit tests, debug APK assembly, API 36 emulator instrumentation tests, merged-manifest collection, permission allowlist enforcement, and artifact uploads.
@@ -62,7 +63,7 @@ These are source-level findings. They do not prove physical-device behaviour or 
 
 ## Remaining work
 
-1. Inspect the uploaded CI reports and APK artifact; retain the run/commit/artifact evidence.
+1. Retrieve the run #305 APK and verification artifacts; retain the run/commit/artifact evidence.
 2. Physical Redmi acceptance: install/launch, select/import audio and video, confirm video plays audio only, verify controls and persistence, and test silent/corrupt/video-only handling.
 3. Verify actual supported formats using representative media on the target device; do not infer decoder support from MIME type or extension.
 4. Verify minimized/screen-off playback, audio focus interruptions, headset disconnect, notification controls, repeated foreground/background transitions, task removal, reboot, and process recreation.
@@ -76,13 +77,13 @@ The user's phone must not be treated as tested unless the user actually performs
 
 ### VERIFIED
 - Branch head and exact commit above.
-- Latest Android CI run #300 passed on that commit.
+- Latest Android CI run #305 passed on commit 75edb33938533877d660b048343e41b26c93fc78.
 - CI built an installable debug APK and uploaded both APK and verification artifacts.
-- Source uses audio-only playback policy for video files; no video rendering surface/PiP is present in the inspected implementation.
+- Source uses audio-only playback policy for video files; audio PiP controls are implemented without a video surface.
 - PR #1 remains OPEN and DRAFT on `phase7-speech-clarity`.
 
 ### UNVERIFIED
-- Redmi installation, playback, supported codecs, background behaviour, and split-screen.
+- Redmi installation, playback, PiP entry/actions, supported codecs, background behaviour, and split-screen.
 - WhatsApp Messenger/Business capture and quality.
 - Full physical-device regression.
 

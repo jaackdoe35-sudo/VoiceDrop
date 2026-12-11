@@ -1,7 +1,7 @@
 # VoiceDrop — Current Architecture
 
-**Checkpoint:** 2026-12-10  
-**Implementation status:** Active; current source batch not yet CI-verified.
+**Checkpoint:** 2026-12-11  
+**Implementation status:** Audio PiP source implemented; CI run #305 passed on commit 75edb33938533877d660b048343e41b26c93fc78.
 
 ## Application boundaries
 
@@ -26,14 +26,10 @@ VoiceDrop is an offline Android audio player. WhatsApp independently records mic
 - Import copies into app-private `filesDir/library`; import/copy/metadata work is dispatched to IO.
 - A known provider-reported size is compared with usable storage while reserving 16 MiB. Unknown sizes are streamed with a fixed 64 KiB buffer; partial imports are removed on errors.
 - Metadata includes MIME type, media kind, duration when readable, file size, and import timestamp.
-- The repository supports list/import/update/delete, SHA-256, category listing, category rename, and category deletion.
-- Category deletion reassigns items to Uncategorized. Rename rejects case-insensitive duplicates.
-- UI supports search, sorting by recent/title/duration, favourite and category filters, category assignment and management.
 
 ## Audio playback
 
 - Media3 ExoPlayer; video tracks are disabled and no video surface is attached.
-- The UI lists supported audio tracks and offers track selection when multiple tracks are available.
 - Playback is owned by a MediaSessionService; Compose connects through MediaController.
 - Media item metadata includes the greeting title for system media controls.
 - The UI binds its MediaController only while the Activity is STARTED and releases it at STOP; a later START reconnects and restores the current playback state and track list.
@@ -41,7 +37,7 @@ VoiceDrop is an offline Android audio player. WhatsApp independently records mic
 - Audio focus is handled by ExoPlayer. Playback is configured to pause when a headset disconnects and audio would otherwise route to the speaker.
 - ExoPlayer local wake mode is enabled so the CPU can remain awake during screen-off playback while the MediaSessionService is foregrounded.
 - Local wake mode is enabled with WAKE_LOCK permission so playback can continue when the screen is off while the media foreground service is active.
-- Play/pause/resume/stop, seek, and volume controls are exposed.
+- Play/pause/resume/stop and seek controls are exposed.
 
 ## Service lifecycle implementation and verification boundary
 
@@ -53,7 +49,14 @@ Implemented source policy:
 - The media session exposes an app-opening PendingIntent and standard playback commands.
 - Task removal stops playback, clears the timeline, releases the session, and stops the service.
 
-Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Media3's headset-disconnect pause policy is configured in source; because Android protects ACTION_AUDIO_BECOMING_NOISY, this behavior must be verified by physically disconnecting a headset on the target device rather than forging the broadcast from an app test. Current-branch CI has not yet executed these tests. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
+Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Media3's headset-disconnect pause policy is configured in source; because Android protects ACTION_AUDIO_BECOMING_NOISY, this behavior must be verified by physically disconnecting a headset on the target device rather than forging the broadcast from an app test. CI run #305 passed on commit 75edb33938533877d660b048343e41b26c93fc78; physical-device behaviour remains unverified. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
+
+## Android PiP audio mini-player
+
+- The Activity declares Android PiP support and uses automatic entry on Android 12+ plus a leave-hint fallback on Android 8–11.
+- The PiP window shows compact Compose audio controls and system Play/Pause actions.
+- Actions connect to the existing MediaSessionService and control its player; no second player or video surface is created.
+- This is Android system PiP, not a draw-over-apps overlay. Redmi/HyperOS entry and action behaviour still require physical-device verification.
 
 ## Permission policy
 

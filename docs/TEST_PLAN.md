@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-11  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
-**Current CI baseline:** Run #300 on `054e4be92e0e0e6c4c1f3f6a891386e1ed8e91bc` — SUCCESS
+**Current CI baseline:** Run #305 on `75edb33938533877d660b048343e41b26c93fc78` — SUCCESS
 
 ## Test rules
 
@@ -15,7 +15,7 @@
 
 ## Automated CI coverage
 
-Run #300 completed successfully on the exact current implementation commit:
+Run #305 completed successfully on the exact current implementation commit:
 - JVM unit tests.
 - Debug APK assembly.
 - Compose instrumentation tests on API 36 emulator.
@@ -23,7 +23,7 @@ Run #300 completed successfully on the exact current implementation commit:
 - Manifest permission allowlist enforcement.
 - Debug APK and build-verification artifact uploads.
 
-Run URL: https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48778058525
+Run URL: https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48783370829
 
 This CI result is VERIFIED for the exact commit above. It is not physical-device acceptance.
 
@@ -42,6 +42,10 @@ All rows below remain NOT RUN until tested on the Redmi Note 14 4G.
 | D-007 | Play, pause, resume, stop, and seek | Controls and progress reflect player state | NOT RUN |
 | D-008 | Restart app and inspect library | Imported media and metadata persist | NOT RUN |
 | D-009 | Minimize app/switch to another app | Audio continues under Android background-playback rules | NOT RUN |
+| D-009a | Start playback and press Home/switch apps | Android PiP mini-player appears automatically | NOT RUN |
+| D-009b | Use PiP Play/Pause actions | Same service-owned audio session responds correctly | NOT RUN |
+| D-009c | Use PiP Stop and dismiss PiP | Playback stops and service/session cleans up | NOT RUN |
+| D-009d | Play a video file's audio and enter PiP | PiP shows audio controls only; no video frames | NOT RUN |
 | D-010 | Lock screen and use media notification | Playback and controls remain functional | NOT RUN |
 | D-011 | Trigger audio-focus interruption | Playback responds predictably and resumes only as policy allows | NOT RUN |
 | D-012 | Disconnect wired/Bluetooth headset | Playback pauses rather than unexpectedly switching to speaker | NOT RUN |
@@ -69,9 +73,9 @@ Keep private recordings and personal data out of GitHub.
 
 ## Current status
 
-- CI run #300: VERIFIED PASS on commit `054e4be92e0e0e6c4c1f3f6a891386e1ed8e91bc`.
+- CI run #305: VERIFIED PASS on commit `75edb33938533877d660b048343e41b26c93fc78`.
 - Debug APK artifact: uploaded as `voicedrop-debug-apk`, artifact ID `16518583723`, expires 2026-12-18.
-- Physical-device tests D-001 through D-020: NOT RUN.
+- Physical-device tests D-001 through D-020 and PiP checks D-009a through D-009d: NOT RUN.
 - Codec/container support on the target device: UNKNOWN.
 - WhatsApp Messenger/Business capture quality: UNKNOWN.
 
