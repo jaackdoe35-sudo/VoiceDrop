@@ -106,7 +106,6 @@ class VoiceDropLibraryUiTest {
         val imported = repository.import(uri)
 
         try {
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
