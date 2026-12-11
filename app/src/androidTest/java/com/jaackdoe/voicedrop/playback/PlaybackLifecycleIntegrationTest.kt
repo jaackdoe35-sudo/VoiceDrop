@@ -225,6 +225,7 @@ class PlaybackLifecycleIntegrationTest {
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val started = CountDownLatch(1)
         val paused = CountDownLatch(1)
+        val playbackHasStarted = AtomicBoolean(false)
 
         try {
             instrumentation.runOnMainSync {
@@ -232,7 +233,12 @@ class PlaybackLifecycleIntegrationTest {
                 wrapper.set(player)
                 player.player.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) started.countDown() else if (started.count > 0L) return else paused.countDown()
+                        if (isPlaying) {
+                            playbackHasStarted.set(true)
+                            started.countDown()
+                        } else if (playbackHasStarted.get()) {
+                            paused.countDown()
+                        }
                     }
                 })
                 player.play(file)
