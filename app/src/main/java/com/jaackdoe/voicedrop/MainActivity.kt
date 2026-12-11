@@ -89,8 +89,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VoiceDropApp() {
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
     val repository = remember(context) { MediaLibraryRepository(context) }
@@ -98,59 +96,30 @@ fun VoiceDropApp() {
         context.getSharedPreferences("playback_state", android.content.Context.MODE_PRIVATE)
     }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
     var currentMediaId by remember { mutableStateOf<String?>(null) }
-
     var library by remember { mutableStateOf(emptyList<MediaItem>()) }
-    var categories by remember { mutableStateOf(emptyList<String>()) }
     var libraryLoaded by remember { mutableStateOf(false) }
-    var libraryLoadSucceeded by remember { mutableStateOf(false) }
-    var refreshVersion by remember { mutableStateOf(0) }
     var selectedId by remember(playbackPreferences) {
         mutableStateOf(playbackPreferences.getString("selected_media_id", null))
     }
     var isPlaying by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
-    var volume by remember(playbackPreferences) {
-        mutableFloatStateOf(playbackPreferences.getFloat("playback_volume", 1f).coerceIn(0f, 1f))
-    }
-    var audioTrackOptions by remember { mutableStateOf(emptyList<AudioTrackOption>()) }
-    var trackMenuExpanded by remember { mutableStateOf(false) }
-    var category by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
-    var categoryFilter by remember { mutableStateOf("All") }
-    var favoritesOnly by remember { mutableStateOf(false) }
-    var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
-    var sortMenuExpanded by remember { mutableStateOf(false) }
-    var categoryDialogOpen by remember { mutableStateOf(false) }
-    var volumeDialogOpen by remember { mutableStateOf(false) }
-    var createCategoryMode by remember { mutableStateOf(false) }
-    var renameFrom by remember { mutableStateOf<String?>(null) }
-    var renameTo by remember { mutableStateOf("") }
-    var categoryItemId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    suspend fun refreshLibraryState() {
-        val requestVersion = ++refreshVersion
-        val snapshot = withContext(Dispatchers.IO) {
-            repository.snapshot()
-        }
-        // A slow earlier read must not overwrite a newer import or mutation refresh.
-        if (requestVersion == refreshVersion) {
-            library = snapshot.first
-            categories = snapshot.second
-            libraryLoaded = true
-            libraryLoadSucceeded = true
-        }
+    suspend fun refreshLibrary() {
+        library = withContext(Dispatchers.IO) { repository.items() }
+        libraryLoaded = true
     }
 
     LaunchedEffect(repository) {
-        runCatching { refreshLibraryState() }
+        runCatching { refreshLibrary() }
             .onFailure {
                 libraryLoaded = true
-                message = it.message ?: "Could not load the saved library."
+                message = it.message ?: "Could not load saved media."
             }
     }
 
@@ -158,8 +127,8 @@ fun VoiceDropApp() {
         playbackPreferences.edit().putString("selected_media_id", selectedId).apply()
     }
 
-    LaunchedEffect(libraryLoadSucceeded, library) {
-        if (libraryLoadSucceeded && selectedId != null && library.none { it.id == selectedId }) {
+    LaunchedEffect(library, libraryLoaded) {
+        if (libraryLoaded && selectedId != null && library.none { it.id == selectedId }) {
             selectedId = null
         }
     }
@@ -171,6 +140,7 @@ fun VoiceDropApp() {
         val lifecycle = (context as LifecycleOwner).lifecycle
         var releaseController: (() -> Unit)? = null
         var connectionGeneration = 0
+
         fun connectController() {
             if (releaseController != null) return
             controllerError = null
@@ -180,24 +150,21 @@ fun VoiceDropApp() {
             future.addListener({
                 if (connectionGeneration == generation) {
                     runCatching { future.get() }
-                        .onSuccess {
-                            controller = it
-                            currentMediaId = it.currentMediaItem?.mediaId
-                            isPlaying = it.isPlaying
-                            position = it.currentPosition.coerceAtLeast(0L)
-                            duration = it.duration.coerceAtLeast(0L)
-                            audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
-                            if (it.currentMediaItem == null) {
-                                it.volume = volume
-                            }
-                            volume = it.volume.coerceIn(0f, 1f)
+                        .onSuccess { player ->
+                            controller = player
+                            currentMediaId = player.currentMediaItem?.mediaId
+                            isPlaying = player.isPlaying
+                            position = player.currentPosition.coerceAtLeast(0L)
+                            duration = player.duration.coerceAtLeast(0L)
                         }
                         .onFailure {
-                            controllerError = it.cause?.message ?: it.message ?: "Playback service unavailable."
+                            controllerError = it.cause?.message
+                                ?: it.message ?: "Playback service unavailable."
                         }
                 }
             }, Executor { runnable -> Handler(Looper.getMainLooper()).post(runnable) })
         }
+
         fun disconnectController() {
             connectionGeneration++
             val release = releaseController
@@ -205,6 +172,7 @@ fun VoiceDropApp() {
             controller = null
             release?.invoke()
         }
+
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> connectController()
@@ -224,12 +192,13 @@ fun VoiceDropApp() {
         if (uri != null) {
             scope.launch {
                 message = "Importing media…"
-                try {
-                    val item = withContext(Dispatchers.IO) { repository.import(uri) }
-                    refreshLibraryState()
+                runCatching {
+                    withContext(Dispatchers.IO) { repository.import(uri) }
+                }.onSuccess { item ->
+                    refreshLibrary()
                     selectedId = item.id
                     message = "Imported ${item.fileName}"
-                } catch (error: Exception) {
+                }.onFailure { error ->
                     message = error.message ?: "Could not import this file."
                 }
             }
@@ -246,6 +215,7 @@ fun VoiceDropApp() {
                     isPlaying = playing
                     position = activeController.currentPosition.coerceAtLeast(0L)
                 }
+
                 override fun onPositionDiscontinuity(
                     oldPosition: Player.PositionInfo,
                     newPosition: Player.PositionInfo,
@@ -253,6 +223,7 @@ fun VoiceDropApp() {
                 ) {
                     position = newPosition.positionMs.coerceAtLeast(0L)
                 }
+
                 override fun onMediaItemTransition(
                     mediaItem: androidx.media3.common.MediaItem?,
                     reason: Int
@@ -260,6 +231,7 @@ fun VoiceDropApp() {
                     currentMediaId = mediaItem?.mediaId
                     mediaItem?.mediaId?.takeIf(String::isNotBlank)?.let { selectedId = it }
                 }
+
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
@@ -270,32 +242,21 @@ fun VoiceDropApp() {
                         activeController.playWhenReady = false
                         activeController.stop()
                         activeController.clearMediaItems()
+                        currentMediaId = null
                         position = 0L
                         duration = 0L
-                        audioTrackOptions = emptyList()
                     }
                 }
-                override fun onTracksChanged(tracks: Tracks) {
-                    audioTrackOptions = audioTrackOptionsFrom(tracks)
-                    if (shouldRejectMediaWithoutPlayableAudio(activeController.playbackState, tracks)) {
-                        message = "This file has no playable audio track."
-                        activeController.playWhenReady = false
-                        activeController.stop()
-                        activeController.clearMediaItems()
-                        position = 0L
-                        duration = 0L
-                        audioTrackOptions = emptyList()
-                    }
-                }
+
                 override fun onPlayerError(error: PlaybackException) {
                     isPlaying = false
                     message = "Playback error: ${error.errorCodeName}"
                     position = 0L
                     duration = 0L
-                    audioTrackOptions = emptyList()
                     activeController.playWhenReady = false
                     activeController.stop()
                     activeController.clearMediaItems()
+                    currentMediaId = null
                 }
             }
             activeController.addListener(listener)
@@ -315,513 +276,200 @@ fun VoiceDropApp() {
 
     val selected = library.firstOrNull { it.id == selectedId }
     val selectedIsCurrentMedia = isSelectedMediaCurrent(selected?.id, currentMediaId)
-    val managedCategories = categories
-    LaunchedEffect(categoryDialogOpen, categoryItemId) {
-        Log.d("VoiceDropCategoryState", "dialogOpen=$categoryDialogOpen itemId=$categoryItemId librarySize=${library.size}")
-    }
-    val visibleLibrary = library.filter { item ->
-        val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
-            item.fileName.contains(searchQuery, ignoreCase = true)
-        val matchesCategory = categoryFilter == "All" || item.category == categoryFilter
-        val matchesFavorite = !favoritesOnly || item.isFavorite
-        matchesSearch && matchesCategory && matchesFavorite
-    }.let { filtered ->
-        when (sortOrder) {
-            LibrarySort.RECENT -> filtered.sortedByDescending { it.dateAddedMs }
-            LibrarySort.TITLE -> filtered.sortedBy { it.title.lowercase() }
-            LibrarySort.DURATION -> filtered.sortedByDescending { it.durationMs }
+
+    fun startPlayback(item: MediaItem) {
+        val activeController = controller
+        if (activeController == null) {
+            message = "Playback is still connecting. Try again in a moment."
+            return
+        }
+        selectedId = item.id
+        message = null
+        position = 0L
+        duration = 0L
+        runCatching {
+            activeController.setMediaItem(buildPlayerMediaItem(item, repository))
+            activeController.prepare()
+            activeController.play()
+        }.onFailure {
+            message = it.message ?: "Playback could not start."
         }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().padding(padding)
-        ) {
-            // Use the height actually left for app content after Scaffold insets,
-            // not just the device's full-screen configuration. The configuration
-            // check also preserves split-screen configurations supplied by Android.
-            val compactHeight = configuration.screenHeightDp < 760 || maxHeight < 760.dp
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val compactHeight = maxHeight < 600.dp || configuration.screenHeightDp < 700
             Column(
                 modifier = Modifier.fillMaxSize().padding(
                     horizontal = if (compactLayout) 12.dp else 20.dp,
-                    vertical = if (compactHeight) 6.dp else 20.dp
+                    vertical = if (compactHeight) 8.dp else 16.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
+                verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 12.dp)
             ) {
-            Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
-            if (configuration.screenHeightDp >= 600) {
-                Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
-            }
-            Button(
-                onClick = { picker.launch(arrayOf("audio/*", "video/*")) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Import audio or video") }
-
-            if (!libraryLoaded) {
-                Text("Loading library…")
-            } else if (library.isEmpty()) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text("Your library is empty", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Import audio or video. Video files are used as audio sources only; no video is displayed.")
-                        Button(onClick = { createCategoryMode = false; categoryDialogOpen = true }) { Text("Manage categories") }
-                    }
-                }
-            } else {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = { Text("Search greetings") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "Choose a file and play its audio. Video files play audio only.",
+                    style = MaterialTheme.typography.bodyMedium
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Button(
+                    onClick = { picker.launch(arrayOf("audio/*", "video/*")) },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Button(onClick = { categoryFilter = "All"; favoritesOnly = false }) { Text("All") }
-                    Button(onClick = { favoritesOnly = !favoritesOnly }) {
-                        Text(if (favoritesOnly) "★ Favorites on" else "☆ Favorites")
-                    }
-                    categories.forEach { name ->
-                        Button(onClick = { categoryFilter = name; favoritesOnly = false }) { Text(name) }
-                    }
+                    Text("Choose audio or video")
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = { sortMenuExpanded = true }) { Text("Sort: ${sortOrder.name.lowercase()}") }
-                    DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
-                        LibrarySort.values().forEach { option ->
-                            DropdownMenuItem(text = { Text(option.name.lowercase().replaceFirstChar { it.uppercase() }) }, onClick = {
-                                sortOrder = option
-                                sortMenuExpanded = false
-                            })
-                        }
-                    }
-                    Button(onClick = { categoryDialogOpen = true }) { Text("Manage categories") }
-                }
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (visibleLibrary.isEmpty()) {
-                        item(key = "empty-filter-result") {
-                            Text("No greetings match these filters.", modifier = Modifier.padding(12.dp))
-                        }
-                    }
-                    items(visibleLibrary, key = { it.id }) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedId = item.id },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selectedId == item.id) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.surface
-                            )
-                        ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "${if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio"} • ${item.category}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    "${timeText(item.durationMs)} • ${fileSizeText(item.fileSizeBytes)}",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                if (!repository.isStoredFileAvailable(item)) {
-                                    Text(
-                                        "Media file missing · re-import to play",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()).testTag("media-actions-${item.id}"),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Button(enabled = controller != null && repository.isStoredFileAvailable(item), onClick = {
-                                        selectedId = item.id
-                                        message = null
-                                        position = 0L
-                                        duration = 0L
-                                        audioTrackOptions = emptyList()
-                                        runCatching {
-                                            controller?.setMediaItem(buildPlayerMediaItem(item, repository))
-                                            controller?.prepare()
-                                            controller?.play()
-                                        }.onFailure { message = it.message ?: "Playback could not start." }
-                                    }) { Text("Play") }
-                                    Button(onClick = {
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) {
-                                                    repository.update(item.copy(isFavorite = !item.isFavorite))
-                                                }
-                                                refreshLibraryState()
-                                            } catch (error: Exception) {
-                                                message = error.message ?: "Could not update favourite."
-                                            }
-                                        }
-                                    }) { Text(if (item.isFavorite) "★" else "☆") }
-                                    Button(onClick = {
-                                        Log.d("VoiceDropCategoryClick", "Set category clicked itemId=${item.id}")
-                                        // Dismiss any active text editor before presenting the modal.
-                                        // Otherwise the IME can retain focus over the dialog and leave
-                                        // its category field unavailable to the user.
-                                        focusManager.clearFocus(force = true)
-                                        keyboardController?.hide()
-                                        categoryItemId = item.id
-                                        createCategoryMode = false
-                                        renameFrom = null
-                                        category = ""
-                                        categoryDialogOpen = true
-                                    }) { Text("Set category") }
-                                    Button(onClick = {
-                                        if (currentMediaId == item.id) {
-                                            controller?.let { activeController ->
-                                                activeController.playWhenReady = false
-                                                activeController.stop()
-                                                activeController.clearMediaItems()
-                                            }
-                                            currentMediaId = null
-                                            selectedId = null
-                                            isPlaying = false
-                                            position = 0L
-                                            duration = 0L
-                                            audioTrackOptions = emptyList()
-                                        } else if (selectedId == item.id) {
-                                            selectedId = null
-                                        }
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) { repository.delete(item) }
-                                                refreshLibraryState()
-                                                message = "Removed ${item.fileName}"
-                                            } catch (error: Exception) {
-                                                message = error.message ?: "Could not remove this greeting."
-                                            }
-                                        }
-                                    }) { Text("Delete") }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Column(
-                    Modifier.padding(if (compactHeight) 10.dp else 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 6.dp)
-                ) {
-                    Text(selected?.title ?: "No greeting selected", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        if (selected?.kind == MediaKind.VIDEO) "Video source · audio only" else "Audio playback",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    if (selected != null && !repository.isStoredFileAvailable(selected)) {
+                if (!libraryLoaded) {
+                    Text("Loading media…")
+                } else if (library.isEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
                         Text(
-                            "This imported file is missing. Remove it from the library or import it again.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            "No media selected yet.",
+                            modifier = Modifier.padding(18.dp),
+                            style = MaterialTheme.typography.bodyLarge
                         )
                     }
-                    Text(
-                        when {
-                            selectedIsCurrentMedia -> "Now playing"
-                            selected != null && isPlaying -> "Another greeting is playing · select Play selected to switch"
-                            selected != null -> "Selected · not currently playing"
-                            else -> "No playback selected"
-                        },
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Slider(
-                        value = if (selectedIsCurrentMedia && duration > 0L) {
-                            (position.toFloat() / duration).coerceIn(0f, 1f)
-                        } else 0f,
-                        onValueChange = { fraction ->
-                            if (selectedIsCurrentMedia && duration > 0L) {
-                                position = (fraction * duration).toLong()
-                            }
-                        },
-                        onValueChangeFinished = {
-                            if (selectedIsCurrentMedia && duration > 0L) controller?.seekTo(position)
-                        },
-                        enabled = selectedIsCurrentMedia && duration > 0L
-                    )
-                    Text(
-                        if (selectedIsCurrentMedia) "${timeText(position)} / ${timeText(duration)}" else "—",
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            enabled = selected != null &&
-                                repository.isStoredFileAvailable(selected) &&
-                                controller != null,
-                            onClick = {
-                                val activeController = controller ?: return@Button
-                                val selectedItem = selected ?: return@Button
-                                val selectionIsCurrent =
-                                    activeController.currentMediaItem?.mediaId == selectedItem.id
-                                if (!selectionIsCurrent) {
-                                    message = null
-                                    position = 0L
-                                    duration = 0L
-                                    audioTrackOptions = emptyList()
-                                    activeController.setMediaItem(buildPlayerMediaItem(selectedItem, repository))
-                                    activeController.prepare()
-                                    activeController.play()
-                                } else if (activeController.isPlaying) {
-                                    activeController.pause()
-                                } else if (
-                                    activeController.playbackState == Player.STATE_IDLE ||
-                                    activeController.playbackState == Player.STATE_ENDED
+                        items(library, key = { it.id }) { item ->
+                            val available = repository.isStoredFileAvailable(item)
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { selectedId = item.id },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (selectedId == item.id) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else MaterialTheme.colorScheme.surface
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    activeController.setMediaItem(buildPlayerMediaItem(selectedItem, repository))
-                                    activeController.prepare()
-                                    activeController.play()
-                                } else {
-                                    activeController.play()
-                                }
-                            }
-                        ) {
-                            Text(
-                                when {
-                                    selectedIsCurrentMedia && isPlaying -> "Pause"
-                                    selectedIsCurrentMedia -> "Play / resume"
-                                    else -> "Play selected"
-                                }
-                            )
-                        }
-                        Button(
-                            enabled = selectedIsCurrentMedia && controller != null,
-                            onClick = {
-                                controller?.let { activeController ->
-                                    activeController.playWhenReady = false
-                                    activeController.stop()
-                                    activeController.clearMediaItems()
-                                }
-                                currentMediaId = null
-                                isPlaying = false
-                                position = 0L
-                                duration = 0L
-                                audioTrackOptions = emptyList()
-                            }
-                        ) { Text("Stop") }
-                        if (compactHeight) {
-                            Button(onClick = { volumeDialogOpen = true }) { Text("Volume") }
-                        }
-                    }
-                    if (selectedIsCurrentMedia && audioTrackOptions.size > 1) {
-                        Button(onClick = { trackMenuExpanded = true }) {
-                            Text("Choose audio track")
-                        }
-                        DropdownMenu(
-                            expanded = trackMenuExpanded,
-                            onDismissRequest = { trackMenuExpanded = false }
-                        ) {
-                            audioTrackOptions.forEach { option ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(option.title + if (option.selected) " ✓" else "")
-                                    },
-                                    onClick = {
-                                        controller?.let { activeController ->
-                                            activeController.trackSelectionParameters = selectAudioTrackParameters(
-                                                activeController.trackSelectionParameters,
-                                                option
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                        Text(
+                                            if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        if (!available) {
+                                            Text(
+                                                "File missing · choose it again to import",
+                                                color = MaterialTheme.colorScheme.error,
+                                                style = MaterialTheme.typography.bodySmall
                                             )
                                         }
-                                        trackMenuExpanded = false
                                     }
-                                )
+                                    Button(
+                                        enabled = available && controller != null,
+                                        onClick = { startPlayback(item) }
+                                    ) {
+                                        Text("Play")
+                                    }
+                                }
                             }
                         }
-                    }
-                    if (!compactHeight) {
-                        Text("Playback volume", style = MaterialTheme.typography.labelSmall)
-                        Slider(
-                            value = volume,
-                            onValueChange = {
-                                volume = it
-                                controller?.volume = it
-                            },
-                            onValueChangeFinished = {
-                                playbackPreferences.edit().putFloat("playback_volume", volume).apply()
-                            },
-                            valueRange = 0f..1f
-                        )
                     }
                 }
-            }
-            if (categoryDialogOpen) {
-                AlertDialog(
-                    onDismissRequest = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null; createCategoryMode = false },
-                    title = { Text("Manage categories") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (categoryItemId != null) {
-                                Text("Assign a category to ${library.firstOrNull { it.id == categoryItemId }?.title ?: "greeting"}")
-                                OutlinedTextField(
-                                    value = category,
-                                    onValueChange = { category = it },
-                                    label = { Text("Category name") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                                )
-                            }
-                            if (createCategoryMode) {
-                                OutlinedTextField(
-                                    value = category,
-                                    onValueChange = { category = it },
-                                    label = { Text("New category name") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-                                )
-                            }
-                            TextButton(onClick = {
-                                categoryItemId = null
-                                renameFrom = null
-                                createCategoryMode = true
-                                category = ""
-                            }) { Text("New category") }
-                            if (managedCategories.isEmpty()) Text("No categories created yet.")
-                            managedCategories.forEach { name ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(name, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { createCategoryMode = false; renameFrom = name; renameTo = name }) { Text("Rename") }
-                                    TextButton(onClick = {
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) { repository.deleteCategory(name) }
-                                                refreshLibraryState()
-                                                if (categoryFilter == name) categoryFilter = "All"
-                                                message = "Category moved to Uncategorized."
-                                            } catch (error: Exception) {
-                                                message = error.message ?: "Could not delete category."
-                                            }
-                                        }
-                                    }) { Text("Delete") }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            selected?.title ?: "No media selected",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            when {
+                                selectedIsCurrentMedia && isPlaying -> "Playing audio"
+                                selectedIsCurrentMedia -> "Paused"
+                                selected != null -> "Ready to play"
+                                else -> "Select a file above"
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Slider(
+                            value = if (selectedIsCurrentMedia && duration > 0L) {
+                                (position.toFloat() / duration).coerceIn(0f, 1f)
+                            } else 0f,
+                            onValueChange = { fraction ->
+                                if (selectedIsCurrentMedia && duration > 0L) {
+                                    position = (fraction * duration).toLong()
                                 }
-                            }
-                            if (renameFrom != null) {
-                                OutlinedTextField(
-                                    value = renameTo,
-                                    onValueChange = { renameTo = it },
-                                    label = { Text("New category name") },
-                                    singleLine = true
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            enabled = (categoryItemId != null && category.isNotBlank()) ||
-                                (createCategoryMode && category.isNotBlank()) ||
-                                (renameFrom != null && renameTo.isNotBlank()),
-                            onClick = {
-                                val targetId = categoryItemId
-                                val categoryName = category.trim()
-                                val oldName = renameFrom
-                                val newName = renameTo.trim()
-                                scope.launch {
-                                    try {
-                                        when {
-                                            targetId != null && categoryName.isNotBlank() -> {
-                                                val item = library.firstOrNull { it.id == targetId }
-                                                    ?: throw IllegalStateException("Greeting no longer exists.")
-                                                val updatedCategories = withContext(Dispatchers.IO) {
-                                                    repository.assignCategory(item, categoryName)
-                                                    repository.categories()
-                                                }
-                                                refreshLibraryState()
-                                                categoryFilter = updatedCategories.firstOrNull {
-                                                    it.equals(categoryName, ignoreCase = true)
-                                                } ?: "All"
-                                                categoryItemId = null
-                                                category = ""
-                                                categoryDialogOpen = false
-                                                message = "Category assigned."
-                                            }
-                                            createCategoryMode && categoryName.isNotBlank() -> {
-                                                withContext(Dispatchers.IO) {
-                                                    repository.createCategory(categoryName)
-                                                }
-                                                refreshLibraryState()
-                                                category = ""
-                                                createCategoryMode = false
-                                                categoryDialogOpen = false
-                                                message = "Category created."
-                                            }
-                                            oldName != null && newName.isNotBlank() -> {
-                                                withContext(Dispatchers.IO) {
-                                                    repository.renameCategory(oldName, newName)
-                                                }
-                                                refreshLibraryState()
-                                                if (categoryFilter == oldName) categoryFilter = newName
-                                                renameFrom = null
-                                                renameTo = ""
-                                                message = "Category renamed."
-                                            }
-                                        }
-                                    } catch (error: Exception) {
-                                        message = error.message ?: "Could not update categories."
+                            },
+                            onValueChangeFinished = {
+                                if (selectedIsCurrentMedia && duration > 0L) {
+                                    controller?.seekTo(position)
+                                }
+                            },
+                            enabled = selectedIsCurrentMedia && duration > 0L
+                        )
+                        Text(
+                            if (selectedIsCurrentMedia) "${timeText(position)} / ${timeText(duration)}" else "—",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                enabled = selected != null &&
+                                    repository.isStoredFileAvailable(selected) &&
+                                    controller != null,
+                                onClick = {
+                                    val item = selected ?: return@Button
+                                    val player = controller ?: return@Button
+                                    val isCurrent = player.currentMediaItem?.mediaId == item.id
+                                    if (!isCurrent ||
+                                        player.playbackState == Player.STATE_IDLE ||
+                                        player.playbackState == Player.STATE_ENDED
+                                    ) {
+                                        startPlayback(item)
+                                    } else if (player.isPlaying) {
+                                        player.pause()
+                                    } else {
+                                        player.play()
                                     }
                                 }
+                            ) {
+                                Text(
+                                    if (selectedIsCurrentMedia && isPlaying) "Pause" else "Play"
+                                )
                             }
-                        ) {
-                            Text(
-                                when {
-                                    categoryItemId != null -> "Assign category"
-                                    createCategoryMode -> "Create category"
-                                    else -> "Apply rename"
+                            Button(
+                                enabled = selectedIsCurrentMedia && controller != null,
+                                onClick = {
+                                    controller?.let { player ->
+                                        player.playWhenReady = false
+                                        player.stop()
+                                        player.clearMediaItems()
+                                    }
+                                    currentMediaId = null
+                                    isPlaying = false
+                                    position = 0L
+                                    duration = 0L
                                 }
-                            )
+                            ) {
+                                Text("Stop")
+                            }
                         }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null; createCategoryMode = false }) { Text("Close") }
                     }
-                )
-            }
-            if (volumeDialogOpen) {
-                AlertDialog(
-                    onDismissRequest = { volumeDialogOpen = false },
-                    title = { Text("Playback volume") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Adjust VoiceDrop playback volume.")
-                            Slider(
-                                value = volume,
-                                onValueChange = {
-                                    volume = it
-                                    controller?.volume = it
-                                },
-                                onValueChangeFinished = {
-                                    playbackPreferences.edit().putFloat("playback_volume", volume).apply()
-                                },
-                                valueRange = 0f..1f
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = { volumeDialogOpen = false }) { Text("Done") }
-                    }
-                )
-            }
-            message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            controllerError?.let { Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall) }
+                }
+
+                message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                controllerError?.let {
+                    Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
