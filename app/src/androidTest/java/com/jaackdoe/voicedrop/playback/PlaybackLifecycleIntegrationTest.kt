@@ -34,13 +34,32 @@ class PlaybackLifecycleIntegrationTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val audioFile = createWave(context.cacheDir, "voicedrop-session-commands.wav", durationMs = 8_000)
         val future = MediaController.Builder(context, token).buildAsync()
         val connected = CountDownLatch(1)
+        val prepared = CountDownLatch(1)
 
         try {
             future.addListener({ connected.countDown() }, Executor { it.run() })
             assertTrue("MediaController did not connect", connected.await(10, TimeUnit.SECONDS))
             val controller = future.get()
+
+            instrumentation.runOnMainSync {
+                controller.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY) prepared.countDown()
+                    }
+                })
+                controller.setMediaItem(
+                    PlayerMediaItem.Builder()
+                        .setMediaId("session-command-greeting")
+                        .setUri(Uri.fromFile(audioFile))
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle("Session command greeting").build())
+                        .build()
+                )
+                controller.prepare()
+            }
+            assertTrue("Media item did not become seekable/ready", prepared.await(10, TimeUnit.SECONDS))
 
             instrumentation.runOnMainSync {
                 assertTrue(
@@ -52,15 +71,18 @@ class PlaybackLifecycleIntegrationTest {
                     controller.isCommandAvailable(Player.COMMAND_STOP)
                 )
                 assertTrue(
-                    "Media session must expose seeking",
+                    "Media session must expose seeking for a prepared item",
                     controller.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
                 )
                 val sessionActivity = controller.sessionActivity
                 assertNotNull("System media notification must include an app-opening intent", sessionActivity)
                 assertEquals(context.packageName, sessionActivity?.creatorPackage)
+                controller.stop()
+                controller.clearMediaItems()
             }
         } finally {
             instrumentation.runOnMainSync { MediaController.releaseFuture(future) }
+            audioFile.delete()
         }
     }
 
