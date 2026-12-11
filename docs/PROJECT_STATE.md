@@ -2,10 +2,9 @@
 
 **Checkpoint:** 2026-12-11 (UTC)  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
-**Active implementation branch:** `implementation-completion`  
-**Verified branch HEAD at checkpoint:** `ea869f52fa209c5acfcb57ae1272e13d434e839f`  
-**Latest source commits:** `0c6edb3`, `88a5e2e`, `c3e6e56`, `9e0473c`  
-**Latest regression-test commits:** `ea869f5`, `b8f6e78`, `27a88a7`, `a58b4e1`  
+**Active integration branch:** `implementation-completion`  
+**Branch HEAD before this checkpoint update:** `1354d9e7c469f4ec7f2dc213fb50b00ecba35d79`  
+**Selective consolidation commits:** `ed0c2a1` (MIME policy), `19af3c8` (MIME tests), `8729f9e` (manifest allowlist), `57d1e5f` (CI build/manifest gate), `5d34915` (instrumentation timeout), `1354d9e` (consolidation record)  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -50,6 +49,15 @@ VoiceDrop remains in active implementation. **It is not ready for acceptance tes
 - `docs/AUDIO_QUALITY_PLAN.md` defines the A/B evidence gate.
 - No EQ, denoising, loudness normalization, or other DSP is enabled. The app must not ship an unmeasured processing preset or claim that it removes room noise, echo, or WhatsApp microphone artifacts.
 - The controlled quality comparison depends on real playback and WhatsApp captures; it remains pending until the app is feature-complete and physical-device acceptance is allowed.
+
+## Branch consolidation
+
+- `implementation-completion` is the sole integration destination. `main` and `phase7-speech-clarity` remain preserved and untouched.
+- The branches diverged substantially; no wholesale merge was performed.
+- Recovered stricter media MIME classification and tests, parsed merged-manifest permission allowlisting, explicit debug APK assembly, and bounded instrumentation execution from the phase branch.
+- Deliberately did not recover the speech-clarity DSP/toggle because its A/B evidence gate is unmet; did not replace the implementation branch's newer MainActivity, storage policy, or overlapping tests.
+- Full decision log: `docs/BRANCH_CONSOLIDATION.md`.
+- PR #1 remains OPEN and DRAFT, based on `phase7-speech-clarity`.
 
 ## Recent work on this branch
 
@@ -110,8 +118,9 @@ Fixture evidence:
 
 ### VERIFIED from repository state
 - Repository `jaackdoe35-sudo/VoiceDrop` is public; the documented active branch is `implementation-completion`.
-- The current checkpoint branch HEAD is `ea869f52fa209c5acfcb57ae1272e13d434e839f`.
-- The commits listed above are present on `implementation-completion`; they include source changes and new test code, not executed test evidence.
+- The consolidation branch head before this documentation commit was `1354d9e7c469f4ec7f2dc213fb50b00ecba35d79`; this checkpoint update advances it again.
+- Selective changes from `phase7-speech-clarity` are present on `implementation-completion`; no wholesale branch merge or PR merge occurred.
+- The recovered MIME and CI changes are committed source/workflow changes, not executed test evidence.
 - Branch `implementation-completion` has no recorded Actions run. Run #62 passed only at older commit `d6f738b`.
 - PR #1 is still open and draft, with head `phase7-speech-clarity`; it has not been merged or marked ready for review.
 - The dual-audio and video-only assets remain synthetic fixtures with the hashes recorded above.
