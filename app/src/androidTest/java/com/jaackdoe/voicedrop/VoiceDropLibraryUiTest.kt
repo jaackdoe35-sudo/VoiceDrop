@@ -5,6 +5,7 @@ import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -120,7 +121,7 @@ class VoiceDropLibraryUiTest {
                 inputMethodManager.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
             }
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("Set category").performScrollTo().performClick()
+            composeRule.onNodeWithText("Set category").performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText("Rename").assertIsDisplayed()
