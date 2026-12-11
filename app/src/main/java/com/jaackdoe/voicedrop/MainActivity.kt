@@ -297,7 +297,7 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
-    val selectedIsCurrentMedia = selected?.id != null && selected.id == currentMediaId
+    val selectedIsCurrentMedia = isSelectedMediaCurrent(selected?.id, currentMediaId)
     val managedCategories = categories
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
@@ -779,6 +779,9 @@ fun VoiceDropApp() {
         }
     }
 }
+
+internal fun isSelectedMediaCurrent(selectedMediaId: String?, currentMediaId: String?): Boolean =
+    selectedMediaId != null && selectedMediaId == currentMediaId
 
 internal fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
     tracks.groups.mapNotNull { group ->
