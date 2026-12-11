@@ -5,8 +5,7 @@ import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertExists
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -85,7 +84,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 preferences.getString("selected_media_id", null) == imported.id
             }
-            composeRule.onNodeWithText("No greeting selected").assertDoesNotExist()
+            composeRule.onAllNodesWithText("No greeting selected").assertCountEquals(0)
         } finally {
             repository.delete(imported)
             preferences.edit().remove("selected_media_id").apply()
@@ -111,7 +110,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("welcome-greeting").assertExists()
+            composeRule.onAllNodesWithText("welcome-greeting").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
@@ -154,7 +153,7 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("Media file missing · re-import to play")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Media file missing · re-import to play").assertExists()
+            composeRule.onAllNodesWithText("Media file missing · re-import to play").assertCountEquals(1)
             composeRule.onNodeWithText("Play").assertIsNotEnabled()
             composeRule.onNodeWithText("This imported file is missing. Remove it from the library or import it again.")
                 .assertIsDisplayed()
