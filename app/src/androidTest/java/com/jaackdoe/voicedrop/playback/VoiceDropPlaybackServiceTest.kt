@@ -1,6 +1,11 @@
 package com.jaackdoe.voicedrop.playback
 
 import android.content.ComponentName
+import android.app.ActivityManager
+import android.content.Intent
+import android.net.Uri
+import androidx.media3.common.MediaItem as PlayerMediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,6 +40,68 @@ class VoiceDropPlaybackServiceTest {
             instrumentation.runOnMainSync {
                 MediaController.releaseFuture(future)
             }
+        }
+    }
+
+    @Test
+    fun stoppedServiceCanReconnectWithAFreshMediaSession() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val serviceIntent = Intent(context, VoiceDropPlaybackService::class.java)
+        val token = SessionToken(context, ComponentName(context, VoiceDropPlaybackService::class.java))
+        val firstFuture = MediaController.Builder(context, token).buildAsync()
+        val firstConnected = CountDownLatch(1)
+
+        try {
+            firstFuture.addListener({ firstConnected.countDown() }, Executor { it.run() })
+            assertTrue("First controller did not connect", firstConnected.await(10, TimeUnit.SECONDS))
+            val firstController = firstFuture.get()
+            instrumentation.runOnMainSync {
+                firstController.setMediaItem(
+                    PlayerMediaItem.Builder()
+                        .setMediaId("before-service-stop")
+                        .setUri(Uri.parse("file:///voice-drop-test/before-stop.wav"))
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle("Before stop").build())
+                        .build()
+                )
+                assertEquals("before-service-stop", firstController.currentMediaItem?.mediaId)
+                MediaController.releaseFuture(firstFuture)
+            }
+
+            context.stopService(serviceIntent)
+            val activityManager = context.getSystemService(ActivityManager::class.java)
+            val stopDeadline = android.os.SystemClock.uptimeMillis() + 5_000L
+            while (
+                activityManager.getRunningServices(Int.MAX_VALUE).any {
+                    it.service.className == VoiceDropPlaybackService::class.java.name
+                } && android.os.SystemClock.uptimeMillis() < stopDeadline
+            ) {
+                android.os.SystemClock.sleep(50L)
+            }
+            assertTrue(
+                "Playback service did not stop after its controller was released",
+                activityManager.getRunningServices(Int.MAX_VALUE).none {
+                    it.service.className == VoiceDropPlaybackService::class.java.name
+                }
+            )
+
+            val restartedFuture = MediaController.Builder(context, token).buildAsync()
+            val restartedConnected = CountDownLatch(1)
+            try {
+                restartedFuture.addListener({ restartedConnected.countDown() }, Executor { it.run() })
+                assertTrue(
+                    "Controller did not reconnect after service stop",
+                    restartedConnected.await(10, TimeUnit.SECONDS)
+                )
+                instrumentation.runOnMainSync {
+                    assertTrue(restartedFuture.get().isConnected)
+                    assertEquals(null, restartedFuture.get().currentMediaItem)
+                }
+            } finally {
+                instrumentation.runOnMainSync { MediaController.releaseFuture(restartedFuture) }
+            }
+        } finally {
+            runCatching { context.stopService(serviceIntent) }
         }
     }
 
