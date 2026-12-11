@@ -254,6 +254,7 @@ fun VoiceDropApp() {
                     }
                     if (shouldRejectMediaWithoutPlayableAudio(state, activeController.currentTracks)) {
                         message = "This file has no playable audio track."
+                        activeController.playWhenReady = false
                         activeController.stop()
                         activeController.clearMediaItems()
                         position = 0L
@@ -265,6 +266,7 @@ fun VoiceDropApp() {
                     audioTrackOptions = audioTrackOptionsFrom(tracks)
                     if (shouldRejectMediaWithoutPlayableAudio(activeController.playbackState, tracks)) {
                         message = "This file has no playable audio track."
+                        activeController.playWhenReady = false
                         activeController.stop()
                         activeController.clearMediaItems()
                         position = 0L
@@ -278,6 +280,7 @@ fun VoiceDropApp() {
                     position = 0L
                     duration = 0L
                     audioTrackOptions = emptyList()
+                    activeController.playWhenReady = false
                     activeController.stop()
                     activeController.clearMediaItems()
                 }
@@ -599,8 +602,11 @@ fun VoiceDropApp() {
                         Button(
                             enabled = selectedIsCurrentMedia && controller != null,
                             onClick = {
-                                controller?.stop()
-                                controller?.clearMediaItems()
+                                controller?.let { activeController ->
+                                    activeController.playWhenReady = false
+                                    activeController.stop()
+                                    activeController.clearMediaItems()
+                                }
                                 currentMediaId = null
                                 isPlaying = false
                                 position = 0L
