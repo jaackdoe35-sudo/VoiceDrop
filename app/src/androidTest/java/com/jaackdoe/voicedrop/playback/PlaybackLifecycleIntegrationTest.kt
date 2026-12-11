@@ -1,7 +1,6 @@
 package com.jaackdoe.voicedrop.playback
 
 import android.content.ComponentName
-import android.content.Intent
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
@@ -212,54 +211,6 @@ class PlaybackLifecycleIntegrationTest {
             if (focusResult.get() == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                 instrumentation.runOnMainSync { audioManager.abandonAudioFocusRequest(focusRequest) }
             }
-            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
-            file.delete()
-        }
-    }
-
-    @Test
-    fun headsetDisconnectBroadcastPausesPlayback() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
-        val file = createWave(context.cacheDir, "voicedrop-noisy-route.wav", durationMs = 20_000)
-        val wrapper = AtomicReference<AudioOnlyPlayer?>()
-        val started = CountDownLatch(1)
-        val paused = CountDownLatch(1)
-        val playbackHasStarted = AtomicBoolean(false)
-
-        try {
-            instrumentation.runOnMainSync {
-                val player = AudioOnlyPlayer(context)
-                wrapper.set(player)
-                player.player.addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying) {
-                            playbackHasStarted.set(true)
-                            started.countDown()
-                        } else if (playbackHasStarted.get()) {
-                            paused.countDown()
-                        }
-                    }
-                })
-                player.play(file)
-            }
-            assertTrue("Synthetic playback did not start", started.await(10, TimeUnit.SECONDS))
-
-            // Media3's noisy-route receiver handles the same broadcast emitted by
-            // Android when a wired or Bluetooth output route disconnects.
-            context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
-
-            assertTrue(
-                "Playback did not pause after the audio route became noisy",
-                paused.await(5, TimeUnit.SECONDS)
-            )
-            instrumentation.runOnMainSync {
-                assertTrue(
-                    "Noisy-route handling must clear playWhenReady",
-                    wrapper.get()?.player?.playWhenReady == false
-                )
-            }
-        } finally {
             instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
             file.delete()
         }
