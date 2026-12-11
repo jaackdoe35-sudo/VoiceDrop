@@ -1,8 +1,16 @@
 package com.jaackdoe.voicedrop
 
 import android.content.ComponentName
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.util.Rational
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -53,6 +61,7 @@ import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
+import com.jaackdoe.voicedrop.playback.PlaybackPipActionReceiver
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,14 +69,79 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 class MainActivity : ComponentActivity() {
+    var isInPipMode by mutableStateOf(false)
+        private set
+    private var pipPlaybackAvailable = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { VoiceDropTheme { VoiceDropApp() } }
+        setContent { VoiceDropTheme { VoiceDropApp(inPictureInPicture = isInPipMode) } }
+    }
+
+    fun setPipPlaybackAvailable(available: Boolean) {
+        pipPlaybackAvailable = available
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            setPictureInPictureParams(buildPictureInPictureParams(available))
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            pipPlaybackAvailable &&
+            !isInPictureInPictureMode
+        ) {
+            enterPictureInPictureMode(buildPictureInPictureParams(true))
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPipMode = isInPictureInPictureMode
+    }
+
+    private fun buildPictureInPictureParams(available: Boolean): PictureInPictureParams {
+        val actions = listOf(
+            createPipAction(PlaybackPipActionReceiver.ACTION_PLAY, android.R.drawable.ic_media_play, "Play audio", 7101),
+            createPipAction(PlaybackPipActionReceiver.ACTION_PAUSE, android.R.drawable.ic_media_pause, "Pause audio", 7102)
+        )
+        val builder = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .setActions(actions)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(available)
+        }
+        return builder.build()
+    }
+
+    private fun createPipAction(
+        action: String,
+        iconResource: Int,
+        title: String,
+        requestCode: Int
+    ): RemoteAction {
+        val pendingIntent = PendingIntent.getBroadcast(
+            this,
+            requestCode,
+            Intent(this, PlaybackPipActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return RemoteAction(
+            Icon.createWithResource(this, iconResource),
+            title,
+            title,
+            pendingIntent
+        ).apply { isEnabled = true }
     }
 }
 
 @Composable
-fun VoiceDropApp() {
+fun VoiceDropApp(inPictureInPicture: Boolean = false) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
@@ -257,6 +331,15 @@ fun VoiceDropApp() {
     val selected = library.firstOrNull { it.id == selectedId }
     val selectedIsCurrentMedia = isSelectedMediaCurrent(selected?.id, currentMediaId)
 
+    LaunchedEffect(currentMediaId, isPlaying, controller) {
+        (context as? MainActivity)?.setPipPlaybackAvailable(
+            currentMediaId != null &&
+                controller != null &&
+                controller?.playbackState != Player.STATE_ENDED &&
+                controller?.playbackState != Player.STATE_IDLE
+        )
+    }
+
     fun startPlayback(item: MediaItem) {
         val activeController = controller
         if (activeController == null) {
@@ -277,6 +360,39 @@ fun VoiceDropApp() {
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        if (inPictureInPicture) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(8.dp),
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Text(selected?.title ?: "VoiceDrop", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(if (isPlaying) "Playing audio" else "Paused")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = controller != null && currentMediaId != null,
+                        onClick = {
+                            controller?.let { player ->
+                                if (player.isPlaying) player.pause() else player.play()
+                            }
+                        }
+                    ) { Text(if (isPlaying) "Pause" else "Play") }
+                    Button(
+                        enabled = selectedIsCurrentMedia && controller != null,
+                        onClick = {
+                            controller?.let { player ->
+                                player.playWhenReady = false
+                                player.stop()
+                                player.clearMediaItems()
+                            }
+                            currentMediaId = null
+                            isPlaying = false
+                            position = 0L
+                            duration = 0L
+                        }
+                    ) { Text("Stop") }
+                }
+            }
+        } else {
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val compactHeight = maxHeight < 600.dp || configuration.screenHeightDp < 700
             Column(
@@ -443,6 +559,7 @@ fun VoiceDropApp() {
                     Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall)
                 }
             }
+        }
         }
     }
 }
