@@ -106,6 +106,10 @@ class VoiceDropLibraryUiTest {
             composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             composeRule.onNodeWithText("Set category").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Assign a category to welcome-greeting")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithText("Category name").performTextInput("Sales")
             composeRule.onNodeWithText("Assign category").performClick()
             composeRule.waitUntil(5_000) {
