@@ -16,6 +16,9 @@ class AudioOnlyPlayer(context: Context) {
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
         .build()
+        .apply {
+            trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
+        }
 
     fun play(file: File) {
         player.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(file)))
