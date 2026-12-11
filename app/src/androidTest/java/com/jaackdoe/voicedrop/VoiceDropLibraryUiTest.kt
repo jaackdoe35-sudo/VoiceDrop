@@ -173,7 +173,7 @@ class VoiceDropLibraryUiTest {
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()}")
             button.performScrollTo()
-            composeRule.onNodeWithTag("media-actions-${imported.id}").performScrollToNode(hasText("Set category"))
+            composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
@@ -212,7 +212,7 @@ class VoiceDropLibraryUiTest {
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()}")
             button.performScrollTo()
-            composeRule.onNodeWithTag("media-actions-${imported.id}").performScrollToNode(hasText("Set category"))
+            composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
