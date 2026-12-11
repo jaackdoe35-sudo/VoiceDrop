@@ -6,7 +6,7 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
-> **Status — 2026-12-10: Active implementation on `implementation-completion`; not ready for acceptance or delivery.** Source includes import/library management, audio-only playback, multi-track selection, MediaSessionService lifecycle handling, reconnect state restoration, task-removal cleanup, audio focus, screen-off support, and compact split-screen UI. Synthetic dual-audio and video-only fixtures and related instrumentation tests have been added, alongside library/service tests. The current branch has not been compiled or tested. Run #62 is an older CI baseline only. No test has been run on the user's phone and no WhatsApp acceptance has been performed.
+> **Status — 2026-12-11: Selective branch consolidation is underway on `implementation-completion`; not ready for acceptance or delivery.** Useful MIME-validation and CI hardening changes have been recovered from `phase7-speech-clarity` without merging either branch wholesale. Speech-clarity DSP remains excluded pending controlled A/B evidence. The integration branch has not been compiled or tested after consolidation; Run #62 is an older baseline only. PR #1 remains OPEN and DRAFT. No physical-device or WhatsApp acceptance has been performed. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
 
 ## 1. Purpose
 
