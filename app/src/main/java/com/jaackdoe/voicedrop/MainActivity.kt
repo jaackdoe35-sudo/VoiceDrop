@@ -328,29 +328,21 @@ fun VoiceDropApp() {
                                     } else MaterialTheme.colorScheme.surface
                                 )
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                Column(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    if (!available) {
                                         Text(
-                                            if (item.kind == MediaKind.VIDEO) "Video · audio only" else "Audio",
+                                            "File missing · choose it again to import",
+                                            color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
-                                        if (!available) {
-                                            Text(
-                                                "File missing · choose it again to import",
-                                                color = MaterialTheme.colorScheme.error,
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
-                                        }
-                                    }
-                                    Button(
-                                        enabled = available && controller != null,
-                                        onClick = { startPlayback(item) }
-                                    ) {
-                                        Text("Play")
                                     }
                                 }
                             }
