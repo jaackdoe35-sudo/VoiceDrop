@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -109,6 +110,7 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             val setCategory = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "before original-sequence click imeVisible=${imeVisible()}")
+            setCategory.performScrollTo()
             setCategory.assertIsDisplayed()
             setCategory.performClick()
             composeRule.waitUntil(5_000) {
@@ -166,6 +168,7 @@ class VoiceDropLibraryUiTest {
             }
             val button = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()}")
+            button.performScrollTo()
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
