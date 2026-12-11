@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.data.TestMediaProvider
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +39,7 @@ class VoiceDropCompactLayoutTest {
 
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
-        assert(composeRule.onAllNodesWithText("Your greeting library").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithText("Your greeting library").fetchSemanticsNodes().isEmpty())
     }
     @Test
     fun compactWindowKeepsPlayerActionsVisibleAndMovesVolumeToDialog() {
