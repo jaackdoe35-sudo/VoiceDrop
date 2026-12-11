@@ -92,7 +92,10 @@ fun VoiceDropApp() {
     val keyboardController = LocalSoftwareKeyboardController.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
-    val compactHeight = configuration.screenHeightDp < 620
+    // The Scaffold's usable height is smaller than screenHeightDp because system
+    // bars and insets are removed. Keep the player compact on short usable viewports
+    // so the weighted library list is not measured at zero height.
+    val compactHeight = configuration.screenHeightDp < 760
     val repository = remember(context) { MediaLibraryRepository(context) }
     val playbackPreferences = remember(context) {
         context.getSharedPreferences("playback_state", android.content.Context.MODE_PRIVATE)
