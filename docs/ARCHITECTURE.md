@@ -47,7 +47,7 @@ Implemented source policy:
 - ExoPlayer handles audio focus and pauses when an audio route becomes noisy (for example, headset disconnect).
 - Local wake mode is enabled for screen-off playback while the media foreground service is active.
 - The media session exposes an app-opening PendingIntent and standard playback commands.
-- Task removal stops playback, clears the timeline, releases the session, and stops the service.
+- Media3's default task-removal policy retains ongoing foreground playback and stops inactive playback. The explicit Stop control stops and clears the player.
 
 Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Media3's headset-disconnect pause policy is configured in source; because Android protects ACTION_AUDIO_BECOMING_NOISY, this behavior must be verified by physically disconnecting a headset on the target device rather than forging the broadcast from an app test. CI run #305 passed on commit 75edb33938533877d660b048343e41b26c93fc78; physical-device behaviour remains unverified. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
 

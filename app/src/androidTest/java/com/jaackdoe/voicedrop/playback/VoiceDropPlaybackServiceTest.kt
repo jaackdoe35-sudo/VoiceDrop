@@ -10,7 +10,6 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,33 +90,6 @@ class VoiceDropPlaybackServiceTest {
             }
         } finally {
             runCatching { context.stopService(serviceIntent) }
-        }
-    }
-
-    @Test
-    fun taskRemovalPolicyStopsAndClearsTheActiveMediaItem() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
-        instrumentation.runOnMainSync {
-            val player = androidx.media3.exoplayer.ExoPlayer.Builder(context).build()
-            try {
-                player.setMediaItem(
-                    androidx.media3.common.MediaItem.fromUri(
-                        android.net.Uri.parse("file:///unused/voicedrop-task-removal-test.wav")
-                    )
-                )
-                assertEquals(1, player.mediaItemCount)
-                player.playWhenReady = true
-                assertTrue("Test setup should model active playback intent", player.playWhenReady)
-
-                clearPlaybackForTaskRemoval(player)
-
-                assertEquals("Task removal must clear the playback timeline", 0, player.mediaItemCount)
-                assertEquals("Task removal must leave the player idle", androidx.media3.common.Player.STATE_IDLE, player.playbackState)
-                assertFalse("Task removal must not leave playback requested", player.playWhenReady)
-            } finally {
-                player.release()
-            }
         }
     }
 

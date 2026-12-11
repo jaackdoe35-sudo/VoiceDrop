@@ -2,7 +2,6 @@ package com.jaackdoe.voicedrop.playback
 
 import android.app.PendingIntent
 import android.content.Intent
-import androidx.media3.common.Player
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.jaackdoe.voicedrop.MainActivity
@@ -34,19 +33,8 @@ class VoiceDropPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
-    /**
-     * Removing the task is an explicit stop action. Moving VoiceDrop to the background
-     * for split-screen is not task removal, so ordinary background playback continues.
-     */
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        clearPlaybackForTaskRemoval(audioOnlyPlayer.player)
-        // System media controllers may still be bound. Release the session first so
-        // they are disconnected before the service is asked to stop.
-        val session = mediaSession
-        mediaSession = null
-        session?.release()
-        stopSelf()
-    }
+    // Keep Media3's default task-removal policy: ongoing foreground playback is
+    // retained; inactive playback is stopped by MediaSessionService itself.
 
     override fun onDestroy() {
         // The player is owned by this service. The session may already have been
@@ -58,9 +46,3 @@ class VoiceDropPlaybackService : MediaSessionService() {
     }
 }
 
-/** Ensures a dismissed app task cannot leave its media session playing indefinitely. */
-internal fun clearPlaybackForTaskRemoval(player: Player) {
-    player.playWhenReady = false
-    player.stop()
-    player.clearMediaItems()
-}
