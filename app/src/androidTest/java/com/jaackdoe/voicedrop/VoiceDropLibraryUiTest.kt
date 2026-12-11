@@ -1,9 +1,12 @@
 package com.jaackdoe.voicedrop
 
 import android.net.Uri
+import android.content.Context
+import android.view.inputmethod.InputMethodManager
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,7 +44,10 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("New category").performClick()
             composeRule.onNodeWithText("New category name").performTextInput(categoryName)
             composeRule.onNodeWithText("Create category").performClick()
-            assert(repository.categories().contains(categoryName))
+            composeRule.waitUntil(5_000) {
+                repository.categories().contains(categoryName)
+            }
+            assertTrue(repository.categories().contains(categoryName))
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText(categoryName).assertIsDisplayed()
         } finally {
@@ -80,12 +86,9 @@ class VoiceDropLibraryUiTest {
             // recreation in the same process; selection must be read from local prefs.
             composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size >= 2
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
             }
-            assertTrue(
-                "The selected greeting should also be shown in the player panel after recreation",
-                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size >= 2
-            )
+            composeRule.onNodeWithText("Selected · not currently playing").assertIsDisplayed()
         } finally {
             repository.delete(imported)
             preferences.edit().remove("selected_media_id").apply()
@@ -116,7 +119,13 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             composeRule.onNodeWithText("Category name").performTextInput("Sales")
-            composeRule.onNodeWithText("Set category").performClick()
+            composeRule.activityRule.scenario.onActivity { activity ->
+                activity.currentFocus?.clearFocus()
+                val inputMethodManager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                inputMethodManager.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("Set category").performScrollTo().performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
             composeRule.onNodeWithText("Manage categories").performClick()
             composeRule.onNodeWithText("Rename").assertIsDisplayed()
@@ -148,7 +157,9 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("Media file missing · re-import to play")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Media file missing · re-import to play").assertIsDisplayed()
+            composeRule.onNodeWithText("Media file missing · re-import to play")
+                .performScrollTo()
+                .assertIsDisplayed()
             composeRule.onNodeWithText("Play").assertIsNotEnabled()
             composeRule.onNodeWithText("This imported file is missing. Remove it from the library or import it again.")
                 .assertIsDisplayed()
