@@ -86,6 +86,9 @@ Do not claim a codec is supported until verified on the target device.
 | T-050 | 2/8 | Recreate MainActivity after selecting an imported greeting | Selected item is restored, but playback is not auto-started | Activity recreation instrumentation test | ADDED; NOT RUN |
 | T-051 | 9 | Render the library/player at 360x540 dp and open compact volume control | Play selected and Volume actions remain reachable; volume slider is accessible in a dialog | Compose compact-layout test | ADDED; NOT RUN |
 
+| T-052 | 4 | Import a media-looking filename with an explicit non-media MIME type | Import is rejected; explicit text/image/PDF/JSON/archive MIME values cannot be overridden by .mp3/.mp4/.wav suffixes | JVM MediaTypeDetector tests | ADDED; NOT RUN |
+| T-053 | 3 | Inspect the merged debug manifest after dependency/SDK merge | Only documented permissions are present; INTERNET and broad storage/media permissions fail CI | Python XML allowlist gate in Android CI | IMPLEMENTED; NOT RUN |
+
 ## 4. WhatsApp recording procedure
 
 For each WhatsApp variant separately:
