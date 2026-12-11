@@ -1,26 +1,28 @@
 # VoiceDrop — Project State
 
-**Checkpoint:** 2026-12-10 04:00 UTC  
+**Checkpoint:** 2026-12-11 (UTC)  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Active implementation branch:** `implementation-completion`  
-**Checkpoint branch HEAD before this documentation update:** `8240bf0f2f471a04387610314a6b3ed8abe6e840`  
-**Latest code commits:** `b65e1e0`, `df866a0`  
-**Latest test/fixture commits:** `84037ad`, `a53765a`, `7c16080`, `c136557`  
+**Verified branch HEAD at checkpoint:** `ea869f52fa209c5acfcb57ae1272e13d434e839f`  
+**Latest source commits:** `0c6edb3`, `88a5e2e`, `c3e6e56`, `9e0473c`  
+**Latest regression-test commits:** `ea869f5`, `b8f6e78`, `27a88a7`, `a58b4e1`  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
 ## Executive status
 
-VoiceDrop remains in active implementation. **It is not ready for acceptance testing or delivery.** The work stopped after the import/library, audio-only playback, MediaSessionService, and responsive split-screen source had been added, but before the current implementation batch was compiled or tested. The next gaps were multi-audio-track coverage, no-playable-audio handling, and playback lifecycle coverage.
+VoiceDrop remains in active implementation. **It is not ready for acceptance testing or delivery.** The active implementation branch now contains the source for private media import/library management, audio-only playback, multi-audio selection, MediaSession lifecycle, and compact split-screen controls. This continuation corrected several implementation defects and added regression-test source for zero-length stream reads, missing media recovery, selected-versus-current playback, malformed media, notification/session metadata, active-playback controller reconnection, transient audio-focus changes, Activity recreation, and compact-height volume access.
 
-This checkpoint continues those gaps with source fixes and synthetic emulator fixtures. Those tests have **not been executed**. Run #62 is still the latest successful CI baseline, but it predates the current implementation. No test has been run on the user's Redmi phone, and no physical-device or WhatsApp acceptance test is to start until implementation is complete.
+**None of the commits in this continuation have been compiled or tested.** The current branch has no recorded Actions run. Run #62 remains the last successful baseline on an older commit. The open draft PR uses a separate, divergent `phase7-speech-clarity` branch; its CI results do not verify this implementation branch. No physical-device or WhatsApp acceptance has been performed.
 
 ## Current implementation
 
 ### Media import and library
 - Android system document picker imports audio/video without broad storage access.
 - Selected content is copied into app-private `filesDir/library`; copy/import work is dispatched to IO, uses a fixed buffer, and cleans partial files on failures.
-- Known provider-reported sizes are checked against available storage with a 16 MiB reserve.
+- Known provider-reported sizes are checked against available storage with a 16 MiB reserve; streaming copies also recheck the reserve as data arrives.
+- A zero-byte bulk read is handled with a single-byte fallback so a non-conforming provider stream cannot stall the import loop.
+- Library metadata is retained when an imported file is missing. The UI marks the item unavailable, disables playback, and still allows the user to remove the orphaned entry or re-import the source.
 - Local JSON metadata includes MIME type, media kind, duration when extractable, file size, import timestamp, categories, and favourite state.
 - SHA-256 calculation is available for imported source bytes.
 - Search, recent/title/duration sorting, category and favourite filters, assignment, category creation/rename/deletion, and media deletion are implemented in source.
@@ -34,11 +36,14 @@ This checkpoint continues those gaps with source fixes and synthetic emulator fi
 - Media items now carry the library item ID as their media ID. On controller reconnection, the UI restores selected item and volume in addition to playback position, duration, and track options.
 - Audio-track selection now clears previous audio overrides before adding the requested group, preventing stale competing overrides.
 - No-audio READY state and player errors clear stale player state and report user-visible errors.
-- Task removal now explicitly stops and clears playback before the service stops.
+- The media session publishes an immutable app-opening PendingIntent for the system media notification.
+- Task removal explicitly stops and clears playback, releases the media session to disconnect external controllers, and then stops the service. Backgrounding the app for split-screen remains distinct from task removal.
+- Regression-test source now covers controller reconnection during active playback, notification command availability/app-opening intent, and transient audio-focus loss/gain. These tests have not run.
 
 ### User interface
 - Search, sort, favourites/category filters, category management, file size and duration metadata, and compact-window spacing are implemented.
-- Activity is resizable for split-screen; compact category assignment and library UI tests have source coverage.
+- In short-height windows, volume moves from the persistent player panel into a dialog so the selected item and playback actions retain space. Normal-height windows keep the inline volume slider.
+- Activity is resizable for split-screen; compact player controls, volume access, missing-file warnings, and Activity recreation have test source. Tests remain NOT RUN.
 - WhatsApp remains a manual workflow. There is no WhatsApp API/private-storage access, microphone recording, virtual microphone, or automated sending.
 
 ### Audio-quality scope
@@ -50,13 +55,12 @@ This checkpoint continues those gaps with source fixes and synthetic emulator fi
 
 | Commit | Change | Verification |
 |---|---|---|
-| `b65e1e0` | Restore selected media ID and volume on controller reconnect; reset playback error state; clear old audio overrides before track selection | Source changed; not compiled |
-| `df866a0` | Stop and clear player when app task is removed | Source changed; not compiled |
-| `84037ad` | Add tests for logical audio-group choices, override replacement, and no-audio rejection policy | Test source added; not run |
-| `a53765a` | Add synthetic MP4 fixtures: dual audio tracks and video-only/no-audio | Fixture files committed; not decoded in CI |
-| `7c16080` | Add instrumentation tests using dual-track and video-only fixtures | Test source added; not run |
-| `c136557` | Add playback-service task-removal cleanup test | Test source added; not run |
-| `8240bf0` | Correct and extend regression test plan rows/status | Documentation updated |
+| `abc22c8` / `9e0473c` / `93da467` | Preserve missing-file metadata and align selected-item controls with the actual current MediaSession item | Source committed; no compile/test |
+| `99cbc17` / `c3e6e56` / `b3e2a2d` | Route imports through a reserve-aware copy helper that handles zero-length bulk reads | Source and JVM test committed; not run |
+| `c22dac9` / `0fc9518` / `edd0c53` | Add repository/UI missing-file recovery and selected/current playback regression coverage | Test source committed; not run |
+| `88a5e2e` / `27a88a7` | Add a notification app-opening intent, release the session during task removal, and add session/focus lifecycle tests | Source and instrumentation tests committed; not run |
+| `0c6edb3` / `a58b4e1` | Compress short-height layout and move compact-mode volume into a dialog | Source and Compose test committed; not run |
+| `b8f6e78` / `ea869f5` | Add malformed-media playback-error and Activity-recreation tests | Test source committed; not run |
 
 Fixture evidence:
 - `app/src/androidTest/assets/media/multi_audio_tracks.mp4`: synthetic MP4 with two AAC audio streams (English/Spanish stream metadata), no video stream. SHA-256: `b18c0367fee8de241064917d0a212f237c91f8c571afc786149b80df217294aa`.
@@ -71,13 +75,13 @@ Fixture evidence:
 | 1 | Requirements and test traceability | COMPLETE |
 | 2 | Android foundation | Earlier CI baseline passed; target Redmi installation/launch not run |
 | 3 | GitHub Actions APK pipeline | Configured for standard Ubuntu runners; current feature branch has not been through CI |
-| 4 | Media-source detection/compatibility | MIME/extension classification and source-level coverage exist; real decoder matrix, corrupt containers, and unsupported codecs still pending |
-| 5 | Import and local library | Import, app-private copy, metadata, SHA-256, categories, favourites, search, sorting, and delete source implemented; current revision tests not run |
-| 6 | Audio-only playback and controls | Core player, audio-only video policy, multi-track UI, no-audio/error handling, and selection-policy test source added; not compiled/tested |
-| 7 | Playback clarity/audio quality | NOT IMPLEMENTED by design; no DSP enabled until controlled A/B evidence supports it |
-| 8 | Background playback lifecycle | Service, focus/noisy-route handling, wake mode, Activity lifecycle binding, reconnect state restoration, and task-removal cleanup implemented in source; current tests not run |
-| 9 | Split-screen workflow | Resizable/compact UI and UI test source exist; current UI tests not run; WhatsApp acceptance deferred |
-| 10 | Format, quality, reliability regression | Test plan and fixtures expanded; current regression suite has not run and lifecycle/format/error coverage remains incomplete |
+| 4 | Media-source detection/compatibility | MIME/extension classification, dual-audio and video-only fixtures, plus malformed-media test source exist; unsupported codecs and actual device decoder matrix remain unresolved; tests not run |
+| 5 | Import and local library | Private copy, storage reserve, metadata/SHA-256, categories, filters, favourites, deletion, missing-file recovery, and zero-read fallback implemented in source; tests not run |
+| 6 | Audio-only playback and controls | Core controls, selected/current targeting, audio-track selection, video-track disablement, no-audio rejection, and malformed-media test source exist; not compiled/tested |
+| 7 | Playback clarity/audio quality | NO DSP enabled by design; controlled A/B evidence gate remains mandatory before processing is introduced |
+| 8 | Background playback lifecycle | MediaSessionService, notification app intent, focus/noisy-route policy, controller lifecycle binding, active-playback reconnect, task-removal session release, and test source are present; noisy-route, screen-off, and full process-death evidence remain |
+| 9 | Split-screen workflow | Resizable compact UI, short-height volume dialog, and Compose coverage are present; tests and WhatsApp acceptance are NOT RUN |
+| 10 | Format, quality, reliability regression | Negative-path, import, library, playback, lifecycle, and compact-UI test sources expanded; current branch has not been compiled or tested |
 | 11 | Optional floating playback control | NOT STARTED; remains optional and must not block split-screen core workflow |
 | 12 | Packaging and handover | NOT STARTED; final APK/package waits for source completion, automated verification, and later device acceptance |
 
@@ -87,36 +91,38 @@ Fixture evidence:
 - Run #62 tested commit `d6f738ba1af8558131ed19ec34a8f47db03fd607`, an older source revision.
 - That run passed JVM tests, API 36 emulator instrumentation, WAV decoding, audio-only track policy, and merged-manifest permission checks at its commit.
 - Runs #110 and #112 were cancelled before jobs were created; they executed no test steps.
-- The current branch's latest source and tests remain **NOT COMPILED / NOT RUN**.
-- The workflow's automatic push trigger currently targets `main`; current branch verification must be arranged only after source implementation is complete, using the existing PR or manual workflow route. Do not merge merely to trigger CI.
+- The `implementation-completion` branch has no recorded Actions run as of this checkpoint. Its latest source and tests remain **NOT COMPILED / NOT RUN**.
+- PR #1 remains **OPEN and DRAFT** on the separate `phase7-speech-clarity` branch. Its latest inspected failure (run #48651881671) occurred in emulator instrumentation on that other branch; it is not evidence of a failure or pass on `implementation-completion`.
+- The workflow's automatic push trigger currently targets `main`; current branch verification must be arranged only after source implementation is complete, using a manual workflow dispatch or a controlled PR route. Do not merge merely to trigger CI.
 - Standard GitHub-hosted `ubuntu-latest` only; seven-day artifact retention; no paid overages or services.
 
 ## Next implementation work
 
-1. Finish lifecycle coverage: Activity stop/start reconnect, audio-focus loss/gain and interruptions, headset/noisy-route changes, media notification controls, screen-off playback behavior, task removal, and process recreation.
-2. Complete error and format cases: corrupt/truncated media, unsupported codec, unreadable metadata, no audio track, multiple audio groups, and source-file integrity after import/delete.
-3. Finish library/compact-layout edge cases: state refresh after category create/rename/delete, search/filter interactions, player state after delete, small-height and narrow-width layouts, and empty states.
-4. Review service/player ownership, release ordering, stale controller callbacks, and state restoration for notification-driven playback.
-5. Keep Phase 7 disabled until a repeatable A/B comparison can be run with synthetic speech and WhatsApp captures. Do not add DSP speculatively.
-6. Keep Phase 11 overlay optional. Split-screen and standard media controls remain the required workflow.
-7. Once implementation and automated coverage are complete, run CI on the current branch, capture raw failures, fix them, and repeat until the current commit is green. Only after this should target-device and WhatsApp acceptance begin.
+1. Finish remaining lifecycle cases: verify headset/noisy-route interruption, screen-off playback, notification interaction from the actual system shade, and service/task cleanup. Audio-focus and active-controller reconnection test source is now present but NOT RUN.
+2. Complete error/format coverage: add truncated-container and unsupported-codec fixtures where deterministic; retain the distinction between file-extension classification and actual decoder support.
+3. Finish narrow/short-window edge cases: verify player and list reachability at smaller split-screen sizes, category-dialog behavior, long filenames, empty/filter-result states, and library refresh after delete/rename.
+4. Verify Activity stop/start and controller binding under repeated background/foreground transitions. Activity recreation test source has been added, but full OS process-death behavior remains unverified.
+5. Keep Phase 7 processing disabled until repeatable A/B recordings can demonstrate an improvement. The implementation must not add DSP or claim audio-quality gains without that evidence.
+6. Keep Phase 11 overlay optional. Standard media controls and split-screen remain the required workflow.
+7. Once source implementation and test coverage are complete, run CI on the current branch, record raw failures, fix them, and repeat until the current commit is green. Only after that should target-device and WhatsApp acceptance begin.
 
 ## VERIFIED / UNVERIFIED / UNKNOWN
 
 ### VERIFIED from repository state
-- Repository `jaackdoe35-sudo/VoiceDrop` is public; active branch is `implementation-completion`.
-- This checkpoint's branch HEAD before the state-document update was `8240bf0f2f471a04387610314a6b3ed8abe6e840`.
-- Source changes and test fixtures listed above were committed to the active branch.
-- Run #62 passed at the older commit `d6f738b` only.
-- The two committed test assets were generated as synthetic fixtures and have the hashes recorded above.
+- Repository `jaackdoe35-sudo/VoiceDrop` is public; the documented active branch is `implementation-completion`.
+- The current checkpoint branch HEAD is `ea869f52fa209c5acfcb57ae1272e13d434e839f`.
+- The commits listed above are present on `implementation-completion`; they include source changes and new test code, not executed test evidence.
+- Branch `implementation-completion` has no recorded Actions run. Run #62 passed only at older commit `d6f738b`.
+- PR #1 is still open and draft, with head `phase7-speech-clarity`; it has not been merged or marked ready for review.
+- The dual-audio and video-only assets remain synthetic fixtures with the hashes recorded above.
 
 ### UNVERIFIED
-- Current branch compilation and all newly added tests.
+- Current branch compilation and all newly added tests, including the new zero-read, missing-file, audio-focus, MediaSession, Activity-recreation, malformed-media, and compact-layout coverage.
 - Multi-track decoding/selection behavior on Android emulator and Redmi decoder.
 - Video-only error behavior through the full app UI.
 - Large-file import behavior when provider size is absent or under-reported.
 - Real media duration extraction and actual codec support.
-- Audio-focus loss/gain, headset route behavior, notification controls, screen-off playback, process recreation, and service cleanup on Android 16/HyperOS.
+- Audio-focus and MediaSession integration behavior (test source exists but is NOT RUN); headset/noisy-route handling, screen-off playback, OS process death, and service cleanup on Android 16/HyperOS.
 - Narrow split-screen and library UI behavior.
 - VoiceDrop playback being acoustically captured by WhatsApp Messenger and WhatsApp Business, and the quality of those recordings.
 
@@ -140,4 +146,4 @@ Fixture evidence:
 **Active branch:** `implementation-completion`.  
 **Last CI-verified source:** old Run #62 commit `d6f738b`.  
 **Current branch:** not compiled; all current tests are NOT RUN.  
-**Exact next action:** add the remaining lifecycle/error/regression coverage and complete responsive library edge cases. Do not start phone testing.
+**Exact next action:** finish remaining lifecycle/format/compact-UI implementation gaps, then run the first full CI verification on this branch. Do not start phone testing before that stage is complete.
