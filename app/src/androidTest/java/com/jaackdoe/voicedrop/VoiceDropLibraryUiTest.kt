@@ -3,6 +3,7 @@ package com.jaackdoe.voicedrop
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -87,7 +88,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size == 2
             }
-            composeRule.onNodeWithText("remember-me").assertIsDisplayed()
+            composeRule.onAllNodesWithText("remember-me").assertCountEquals(2)
         } finally {
             preferences.edit().remove("selected_media_id").commit()
             repository.delete(imported)
