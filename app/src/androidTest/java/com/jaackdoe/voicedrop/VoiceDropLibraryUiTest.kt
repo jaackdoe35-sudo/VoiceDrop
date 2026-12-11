@@ -55,7 +55,7 @@ class VoiceDropLibraryUiTest {
     }
 
     @Test
-    fun importedVideoIsLabelledForVideoPlayback() {
+    fun importedVideoIsLabelledAsAudioOnlyAndHasNoVideoPreview() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val repository = MediaLibraryRepository(context)
         val imported = repository.import(fixture("video-soundtrack.mp4", "video/mp4"))
@@ -66,8 +66,10 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("video-soundtrack").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("video-soundtrack").assertIsDisplayed()
-            composeRule.onNodeWithText("Video").assertIsDisplayed()
-            composeRule.onNodeWithText("Choose audio or video. Video plays with sound and can be minimized.").assertIsDisplayed()
+            composeRule.onNodeWithText("Video · audio only").assertIsDisplayed()
+            assert(
+                composeRule.onAllNodesWithText("Video preview").fetchSemanticsNodes().isEmpty()
+            )
         } finally {
             repository.delete(imported)
         }
