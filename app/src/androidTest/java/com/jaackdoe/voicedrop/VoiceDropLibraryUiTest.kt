@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
@@ -107,7 +106,6 @@ class VoiceDropLibraryUiTest {
             composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             composeRule.onNodeWithText("Set category").performClick()
-            composeRule.onRoot(useUnmergedTree = true).printToLog("VoiceDropCategoryTree")
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Assign a category to welcome-greeting")
                     .fetchSemanticsNodes().isNotEmpty()
