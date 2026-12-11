@@ -78,3 +78,5 @@ CI success verifies the source at the stated commit on the configured build/emul
 ## Working rule
 
 Treat video files as audio sources only. Never add video playback or display. Before adding any feature, check it against the minimal scope above. Distinguish source implementation, automated verification, and physical-device acceptance.
+
+Documentation checkpoint: requirements, phase status, and device-test boundaries are maintained in `docs/` and updated with verified evidence.
