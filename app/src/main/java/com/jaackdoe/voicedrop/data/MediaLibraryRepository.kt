@@ -100,20 +100,12 @@ class MediaLibraryRepository(context: Context) {
                 ?: throw IOException("Cannot open the selected file.")
             input.use { source ->
                 temporary.outputStream().buffered(64 * 1024).use { destination ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = source.read(buffer)
-                        if (count < 0) break
-
-                        // Provider size metadata can be missing or inaccurate. Recheck
-                        // usable space as bytes arrive so the reserve is protected.
-                        if (!canCopyBytesWithinReserve(dir.usableSpace, reserveBytes, count.toLong())) {
-                            throw IOException("Import stopped to preserve free device storage.")
-                        }
-
-                        destination.write(buffer, 0, count)
-                    }
-                    destination.flush()
+                    copyStreamPreservingStorageReserve(
+                        source = source,
+                        destination = destination,
+                        reserveBytes = reserveBytes,
+                        usableSpaceBytes = { dir.usableSpace }
+                    )
                 }
             }
             if (temporary.length() == 0L) {
