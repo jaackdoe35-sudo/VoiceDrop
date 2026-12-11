@@ -266,7 +266,7 @@ class AudioOnlyPlayerTest {
                 finalState == Player.STATE_READY || finalState == Player.STATE_ENDED
             )
             assertTrue("Fixture should expose a video track group", tracks.groups.any { it.type == C.TRACK_TYPE_VIDEO })
-            assertTrue("Fixture must not expose audio choices", audioTrackOptionsFrom(tracks).isEmpty())
+            assertFalse("Video-only fixture must not expose a playable audio track", hasPlayableAudioTrack(tracks))
             assertTrue(
                 "A prepared or ended video-only source must be rejected as lacking playable audio",
                 shouldRejectMediaWithoutPlayableAudio(finalState, tracks)
