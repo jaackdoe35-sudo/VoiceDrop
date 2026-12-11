@@ -5,10 +5,10 @@ import android.net.Uri
 import android.util.Base64
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -38,7 +38,7 @@ class VoiceDropCompactLayoutTest {
 
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
         composeRule.onNodeWithText("Import audio or video").assertIsDisplayed()
-        composeRule.onNodeWithText("Your greeting library").assertDoesNotExist()
+        assert(composeRule.onAllNodesWithText("Your greeting library").fetchSemanticsNodes().isEmpty())
     }
     @Test
     fun compactWindowKeepsPlayerActionsVisibleAndMovesVolumeToDialog() {
