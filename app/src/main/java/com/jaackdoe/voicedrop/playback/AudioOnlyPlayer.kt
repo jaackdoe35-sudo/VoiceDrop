@@ -9,19 +9,13 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.ExoPlayer
 import java.io.File
 
-/**
- * Audio-only playback policy. No video surface is ever attached and video tracks
- * are disabled before a media item is prepared.
- */
+/** Shared Media3 player for audio and video, retained by the playback service. */
 class AudioOnlyPlayer(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(context.applicationContext)
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .setAudioAttributes(AudioAttributes.DEFAULT, true)
         .setHandleAudioBecomingNoisy(true)
         .build()
-        .apply {
-            trackSelectionParameters = audioOnlyTrackSelectionParameters(trackSelectionParameters)
-        }
 
     fun play(file: File) {
         player.setMediaItem(PlayerMediaItem.fromUri(Uri.fromFile(file)))
@@ -41,7 +35,7 @@ class AudioOnlyPlayer(context: Context) {
     fun release() = player.release()
 }
 
-/** Shared, directly testable policy: video tracks must never be selected. */
+/** Legacy policy helper retained for compatibility tests; the app does not apply it. */
 internal fun audioOnlyTrackSelectionParameters(
     parameters: TrackSelectionParameters
 ): TrackSelectionParameters = parameters.buildUpon()
