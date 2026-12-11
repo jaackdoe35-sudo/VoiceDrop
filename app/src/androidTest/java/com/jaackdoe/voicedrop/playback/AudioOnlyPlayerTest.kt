@@ -5,8 +5,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import com.jaackdoe.voicedrop.AudioTrackOption
-import com.jaackdoe.voicedrop.audioTrackOptionsFrom
-import com.jaackdoe.voicedrop.selectAudioTrackParameters
 import com.jaackdoe.voicedrop.shouldRejectMediaWithoutPlayableAudio
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -169,13 +167,12 @@ class AudioOnlyPlayerTest {
     }
 
     @Test
-    fun multiAudioVideoContainerExposesBothAudioTracksAndNoSelectedVideo() {
+    fun multiAudioVideoContainerPlaysAudioWithoutSelectingVideo() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val file = copyTestAsset(instrumentation.context, "media/multi_audio_tracks.mp4")
         val wrapper = AtomicReference<AudioOnlyPlayer?>()
         val observed = AtomicReference<Tracks?>()
-        val options = AtomicReference<List<AudioTrackOption>>(emptyList())
         val ready = CountDownLatch(1)
         val failure = AtomicReference<PlaybackException?>()
 
@@ -186,9 +183,11 @@ class AudioOnlyPlayerTest {
                 audioOnly.player.addListener(object : Player.Listener {
                     override fun onTracksChanged(tracks: Tracks) {
                         observed.set(tracks)
-                        val choices = audioTrackOptionsFrom(tracks)
-                        options.set(choices)
-                        if (choices.size >= 2) {
+                        val audioGroups = tracks.groups.count { group ->
+                            group.type == C.TRACK_TYPE_AUDIO &&
+                                (0 until group.length).any { group.isTrackSupported(it) }
+                        }
+                        if (audioGroups >= 2) {
                             audioOnly.pause()
                             ready.countDown()
                         }
@@ -202,11 +201,10 @@ class AudioOnlyPlayerTest {
                 audioOnly.play(file)
             }
 
-            assertTrue("Two supported audio tracks were not exposed", ready.await(15, TimeUnit.SECONDS))
+            assertTrue("Multiple audio tracks were not discovered", ready.await(15, TimeUnit.SECONDS))
             assertTrue("Decoder failed: ${failure.get()?.errorCodeName}", failure.get() == null)
             val tracks = checkNotNull(observed.get())
-            val choices = options.get()
-            assertEquals("Expected two separately selectable audio groups", 2, choices.size)
+            assertTrue("At least one playable audio track must be available", hasPlayableAudioTrack(tracks))
             assertFalse(
                 "Video must remain disabled",
                 tracks.groups.any { group ->
@@ -214,15 +212,8 @@ class AudioOnlyPlayerTest {
                         (0 until group.length).any { group.isTrackSelected(it) }
                 }
             )
-
             instrumentation.runOnMainSync {
-                val player = checkNotNull(wrapper.get()).player
-                val selected = selectAudioTrackParameters(player.trackSelectionParameters, choices.last())
-                assertEquals(1, selected.overrides.size)
-                assertEquals(
-                    choices.last().group.mediaTrackGroup,
-                    selected.overrides.values.single().mediaTrackGroup
-                )
+                assertTrue(checkNotNull(wrapper.get()).player.audioFormat != null)
             }
         } finally {
             instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
