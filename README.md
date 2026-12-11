@@ -6,6 +6,23 @@
 **Build route:** GitHub Actions on standard GitHub-hosted Ubuntu runners  
 **Budget:** $0. Do not enable paid builders, APIs, larger runners, or paid services.
 
+## AUTHORITATIVE IMPLEMENTATION BRANCH — READ BEFORE CONTRIBUTING
+
+**The only active implementation/integration branch is `implementation-completion`.**
+
+All agents and contributors must follow these rules:
+
+1. **Start from `implementation-completion` for all VoiceDrop work.** Continue directly on this branch, or create a short-lived feature branch from it and merge that work back into `implementation-completion`.
+2. **Do not develop new work on `main`.** It is the preserved baseline branch, not the active implementation branch.
+3. **Do not treat `phase7-speech-clarity` as the current project state.** It is a separate, divergent historical development branch. Inspect it only to recover a clearly needed change after comparing the files; do not merge it wholesale.
+4. **Do not merge or close PR #1, and do not mark it ready for review.** PR #1 belongs to `phase7-speech-clarity` and must remain OPEN and DRAFT unless the owner explicitly changes that instruction.
+5. Before editing, inspect the latest `implementation-completion` HEAD, working tree/repository status, open PRs, and Actions runs. Read `docs/PROJECT_STATE.md`, `docs/BRANCH_CONSOLIDATION.md`, and `docs/TEST_PLAN.md` first. Do not assume an earlier agent's checkpoint is still current.
+6. Keep all implementation phases sequential. **Do not run CI, emulator tests, or device acceptance while implementation phases are still incomplete.** Test-source files may be prepared, but test results must remain NOT RUN until the implementation gate is reached.
+7. Do not rewrite history, force-push, delete branches, merge into `main`, change the app's agreed scope, or introduce paid services without explicit owner approval.
+8. Preserve the project's constraints: offline runtime, $0 budget, standard GitHub-hosted runners, no microphone recording, no WhatsApp API/private-storage access, no automated sending, and no unverified DSP.
+
+**Branch map:** `implementation-completion` = active work; `main` = preserved baseline; `phase7-speech-clarity` = divergent historical branch / PR #1 source. The branch consolidation rationale is in [docs/BRANCH_CONSOLIDATION.md](docs/BRANCH_CONSOLIDATION.md).
+
 > **Status — 2026-12-11: Selective branch consolidation is underway on `implementation-completion`; not ready for acceptance or delivery.** Useful MIME-validation and CI hardening changes have been recovered from `phase7-speech-clarity` without merging either branch wholesale. Speech-clarity DSP remains excluded pending controlled A/B evidence. The integration branch has not been compiled or tested after consolidation; Run #62 is an older baseline only. PR #1 remains OPEN and DRAFT. No physical-device or WhatsApp acceptance has been performed. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
 
 ## 1. Purpose
