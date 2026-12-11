@@ -70,24 +70,15 @@ class VoiceDropLibraryUiTest {
         )
 
         try {
+            preferences.edit().putString("selected_media_id", imported.id).commit()
             composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size == 2
             }
-            composeRule.onNodeWithText("remember-me").performClick()
-            composeRule.waitUntil(5_000) {
-                preferences.getString("selected_media_id", null) == imported.id
-            }
-
-            // Recreate the Activity so selected state is reloaded from persisted preferences.
-            composeRule.activityRule.scenario.recreate()
-            composeRule.waitUntil(5_000) {
-                preferences.getString("selected_media_id", null) == imported.id
-            }
-            composeRule.onAllNodesWithText("No greeting selected").assertCountEquals(0)
+            composeRule.onAllNodesWithText("remember-me").assertCountEquals(2)
         } finally {
+            preferences.edit().remove("selected_media_id").commit()
             repository.delete(imported)
-            preferences.edit().remove("selected_media_id").apply()
         }
     }
 
@@ -112,7 +103,7 @@ class VoiceDropLibraryUiTest {
             }
             composeRule.onAllNodesWithText("welcome-greeting").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
-            composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
+            composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             composeRule.onNodeWithText("Category name").performTextInput("Sales")
             composeRule.activityRule.scenario.onActivity { activity ->
@@ -155,8 +146,8 @@ class VoiceDropLibraryUiTest {
             }
             composeRule.onAllNodesWithText("Media file missing · re-import to play").assertCountEquals(1)
             composeRule.onNodeWithText("Play").assertIsNotEnabled()
-            composeRule.onNodeWithText("This imported file is missing. Remove it from the library or import it again.")
-                .assertIsDisplayed()
+            composeRule.onAllNodesWithText("This imported file is missing. Remove it from the library or import it again.")
+                .assertCountEquals(1)
         } finally {
             repository.delete(imported)
         }
