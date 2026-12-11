@@ -53,7 +53,7 @@ Implemented source policy:
 - The media session exposes an app-opening PendingIntent and standard playback commands.
 - Task removal stops playback, clears the timeline, releases the session, and stops the service.
 
-Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, noisy-route broadcast handling, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Current-branch CI has not yet executed these tests. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
+Automated source coverage includes controller connection/reconnection, active-playback state retention, transient audio-focus loss/gain, notification session activity/commands, Activity recreation, and task-removal cleanup policy. Media3's headset-disconnect pause policy is configured in source; because Android protects ACTION_AUDIO_BECOMING_NOISY, this behavior must be verified by physically disconnecting a headset on the target device rather than forging the broadcast from an app test. Current-branch CI has not yet executed these tests. Screen-off, actual notification-shade interaction, OS process death/reboot, and Android 16/HyperOS background execution still require target-device acceptance.
 
 ## Permission policy
 
