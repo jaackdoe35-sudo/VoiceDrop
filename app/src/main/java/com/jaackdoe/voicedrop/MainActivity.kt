@@ -119,6 +119,7 @@ fun VoiceDropApp() {
     var sortOrder by remember { mutableStateOf(LibrarySort.RECENT) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var categoryDialogOpen by remember { mutableStateOf(false) }
+    var volumeDialogOpen by remember { mutableStateOf(false) }
     var createCategoryMode by remember { mutableStateOf(false) }
     var renameFrom by remember { mutableStateOf<String?>(null) }
     var renameTo by remember { mutableStateOf("") }
@@ -317,9 +318,9 @@ fun VoiceDropApp() {
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(
                 horizontal = if (compactLayout) 12.dp else 20.dp,
-                vertical = if (compactHeight) 8.dp else 20.dp
+                vertical = if (compactHeight) 6.dp else 20.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
         ) {
             Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
             if (!compactHeight) {
@@ -509,7 +510,10 @@ fun VoiceDropApp() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    Modifier.padding(if (compactHeight) 10.dp else 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compactHeight) 4.dp else 6.dp)
+                ) {
                     Text(selected?.title ?: "No greeting selected", style = MaterialTheme.typography.titleMedium)
                     Text(
                         if (selected?.kind == MediaKind.VIDEO) "Video source · audio only" else "Audio playback",
@@ -604,6 +608,9 @@ fun VoiceDropApp() {
                                 audioTrackOptions = emptyList()
                             }
                         ) { Text("Stop") }
+                        if (compactHeight) {
+                            Button(onClick = { volumeDialogOpen = true }) { Text("Volume") }
+                        }
                     }
                     if (selectedIsCurrentMedia && audioTrackOptions.size > 1) {
                         Button(onClick = { trackMenuExpanded = true }) {
@@ -631,18 +638,20 @@ fun VoiceDropApp() {
                             }
                         }
                     }
-                    Text("Playback volume", style = MaterialTheme.typography.labelSmall)
-                    Slider(
-                        value = volume,
-                        onValueChange = {
-                            volume = it
-                            controller?.volume = it
-                        },
-                        onValueChangeFinished = {
-                            playbackPreferences.edit().putFloat("playback_volume", volume).apply()
-                        },
-                        valueRange = 0f..1f
-                    )
+                    if (!compactHeight) {
+                        Text("Playback volume", style = MaterialTheme.typography.labelSmall)
+                        Slider(
+                            value = volume,
+                            onValueChange = {
+                                volume = it
+                                controller?.volume = it
+                            },
+                            onValueChangeFinished = {
+                                playbackPreferences.edit().putFloat("playback_volume", volume).apply()
+                            },
+                            valueRange = 0f..1f
+                        )
+                    }
                 }
             }
             if (categoryDialogOpen) {
@@ -771,6 +780,31 @@ fun VoiceDropApp() {
                     },
                     dismissButton = {
                         TextButton(onClick = { categoryDialogOpen = false; renameFrom = null; renameTo = ""; categoryItemId = null; createCategoryMode = false }) { Text("Close") }
+                    }
+                )
+            }
+            if (volumeDialogOpen) {
+                AlertDialog(
+                    onDismissRequest = { volumeDialogOpen = false },
+                    title = { Text("Playback volume") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Adjust VoiceDrop playback volume.")
+                            Slider(
+                                value = volume,
+                                onValueChange = {
+                                    volume = it
+                                    controller?.volume = it
+                                },
+                                onValueChangeFinished = {
+                                    playbackPreferences.edit().putFloat("playback_volume", volume).apply()
+                                },
+                                valueRange = 0f..1f
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { volumeDialogOpen = false }) { Text("Done") }
                     }
                 )
             }
