@@ -181,9 +181,6 @@ fun VoiceDropApp() {
                             position = it.currentPosition.coerceAtLeast(0L)
                             duration = it.duration.coerceAtLeast(0L)
                             audioTrackOptions = audioTrackOptionsFrom(it.currentTracks)
-                            it.currentMediaItem?.mediaId?.takeIf(String::isNotBlank)?.let { mediaId ->
-                                selectedId = mediaId
-                            }
                             if (it.currentMediaItem == null) {
                                 it.volume = volume
                             }
@@ -239,7 +236,17 @@ fun VoiceDropApp() {
             onDispose { }
         } else {
             val listener = object : Player.Listener {
-                override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+                override fun onIsPlayingChanged(playing: Boolean) {
+                    isPlaying = playing
+                    position = activeController.currentPosition.coerceAtLeast(0L)
+                }
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int
+                ) {
+                    position = newPosition.positionMs.coerceAtLeast(0L)
+                }
                 override fun onMediaItemTransition(
                     mediaItem: androidx.media3.common.MediaItem?,
                     reason: Int
@@ -290,9 +297,9 @@ fun VoiceDropApp() {
         }
     }
 
-    LaunchedEffect(controller) {
-        while (controller != null) {
-            val activeController = controller ?: break
+    LaunchedEffect(controller, isPlaying) {
+        val activeController = controller ?: return@LaunchedEffect
+        while (isPlaying) {
             position = activeController.currentPosition.coerceAtLeast(0L)
             val length = activeController.duration
             if (length > 0L) duration = length
