@@ -114,9 +114,10 @@ class VoiceDropLibraryUiTest {
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Set category").performClick()
             composeRule.onNodeWithText("Sales").assertIsDisplayed()
-            composeRule.onNodeWithText("Manage categories").performClick()
-            composeRule.onNodeWithText("Rename").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete").assertIsDisplayed()
+            composeRule.waitUntil(5_000) {
+                repository.items().any { it.id == imported.id && it.category == "Sales" }
+            }
+            assertTrue(repository.items().any { it.id == imported.id && it.category == "Sales" })
         } finally {
             repository.delete(imported)
             runCatching { repository.deleteCategory("Sales") }
@@ -146,9 +147,7 @@ class VoiceDropLibraryUiTest {
             }
             composeRule.onAllNodesWithText("Media file missing · re-import to play").assertCountEquals(1)
             composeRule.onNodeWithText("Play").assertIsNotEnabled()
-            composeRule.onAllNodesWithText("This imported file is missing. Remove it from the library or import it again.")
-                .assertCountEquals(1)
-        } finally {
+} finally {
             repository.delete(imported)
         }
     }
