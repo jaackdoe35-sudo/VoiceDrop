@@ -33,6 +33,7 @@ class AudioOnlyPlayer(context: Context) {
     fun resume() = player.play()
 
     fun stop() {
+        player.playWhenReady = false
         player.stop()
         player.clearMediaItems()
     }
