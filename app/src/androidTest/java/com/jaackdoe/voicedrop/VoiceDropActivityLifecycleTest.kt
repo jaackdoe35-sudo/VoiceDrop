@@ -2,11 +2,11 @@ package com.jaackdoe.voicedrop
 
 import android.net.Uri
 import android.util.Base64
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -44,10 +44,11 @@ class VoiceDropActivityLifecycleTest {
             composeRule.activityRule.scenario.recreate()
 
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("Play selected").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText(imported.title).fetchSemanticsNodes().size == 2
             }
             composeRule.onAllNodesWithText(imported.title).assertCountEquals(2)
-            composeRule.onNodeWithText("Play selected").assertIsDisplayed()
+            composeRule.onNodeWithText("Ready to play").assertIsDisplayed()
+            composeRule.onNodeWithText("Play").assertIsDisplayed()
         } finally {
             preferences.edit().remove("selected_media_id").commit()
             repository.delete(imported)
