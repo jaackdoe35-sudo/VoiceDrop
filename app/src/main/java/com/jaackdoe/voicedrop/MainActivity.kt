@@ -6,6 +6,7 @@ import android.app.PictureInPictureParams
 import android.app.RemoteAction
 import android.content.Intent
 import android.content.res.Configuration
+import android.app.AppOpsManager
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
@@ -13,6 +14,8 @@ import android.os.Build
 import android.util.Rational
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -72,16 +75,58 @@ class MainActivity : ComponentActivity() {
     var isInPipMode by mutableStateOf(false)
         private set
     private var pipPlaybackAvailable = false
+    var pipPermissionAllowed by mutableStateOf(false)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        refreshPipPermission()
         setContent { VoiceDropTheme { VoiceDropApp(inPictureInPicture = isInPipMode) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPipPermission()
+    }
+
+    private fun refreshPipPermission() {
+        pipPermissionAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val appOps = getSystemService(AppOpsManager::class.java)
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_PICTURE_IN_PICTURE,
+                Process.myUid(),
+                packageName
+            ) == AppOpsManager.MODE_ALLOWED
+        } else false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            setPictureInPictureParams(buildPictureInPictureParams(
+                pipPlaybackAvailable && pipPermissionAllowed
+            ))
+        }
+    }
+
+    fun openPictureInPictureSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val pipSettings = Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+        }
+        try {
+            startActivity(pipSettings)
+        } catch (_: Exception) {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+            )
+        }
     }
 
     fun setPipPlaybackAvailable(available: Boolean) {
         pipPlaybackAvailable = available
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            setPictureInPictureParams(buildPictureInPictureParams(available))
+            setPictureInPictureParams(
+                buildPictureInPictureParams(available && pipPermissionAllowed)
+            )
         }
     }
 
@@ -91,6 +136,7 @@ class MainActivity : ComponentActivity() {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
             pipPlaybackAvailable &&
+            pipPermissionAllowed &&
             !isInPictureInPictureMode
         ) {
             enterPictureInPictureMode(buildPictureInPictureParams(true))
@@ -412,6 +458,39 @@ fun VoiceDropApp(inPictureInPicture: Boolean = false) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Choose audio or video")
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Picture-in-picture", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (pipPermissionAllowed) {
+                                "Allowed by your phone. VoiceDrop can show its audio mini-player when you leave the app."
+                            } else {
+                                "Allow VoiceDrop to show its audio mini-player over other apps."
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Button(
+                            onClick = {
+                                (context as? MainActivity)?.openPictureInPictureSettings()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (pipPermissionAllowed) "Manage phone permission"
+                                else "Enable picture-in-picture"
+                            )
+                        }
+                    }
                 }
 
                 if (!libraryLoaded) {
