@@ -3,8 +3,8 @@
 **Checkpoint:** 2026-12-11 (UTC)  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Active integration branch:** `implementation-completion`  
-**Branch HEAD before this checkpoint update:** `254e321268d3e5f1c22c7fb544b196e6f0c815fb`  
-**Selective consolidation:** `ed0c2a1` (MIME policy), `19af3c8` (MIME tests), `8729f9e` (manifest allowlist), `57d1e5f` (CI build/manifest gate), `5d34915` (instrumentation timeout), `1354d9e` (decision record), `374ba80` (project-state update), `d741183` (README), `254e321` (test plan)  
+**Branch HEAD before this checkpoint update:** `0ff800ab57950edebed08b6200960cb8a593b940`  
+**Selective consolidation:** MIME policy/tests `ed0c2a1` / `19af3c8`; manifest allowlist `8729f9e`; CI workflow `57d1e5f`; instrumentation timeout `5d34915`; consolidation record `1354d9e`; service restart test `3431982`; test-plan update `0ff800a`.  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -69,6 +69,9 @@ VoiceDrop remains in active implementation. **It is not ready for acceptance tes
 | `88a5e2e` / `27a88a7` | Add a notification app-opening intent, release the session during task removal, and add session/focus lifecycle tests | Source and instrumentation tests committed; not run |
 | `0c6edb3` / `a58b4e1` | Compress short-height layout and move compact-mode volume into a dialog | Source and Compose test committed; not run |
 | `b8f6e78` / `ea869f5` | Add malformed-media playback-error and Activity-recreation tests | Test source committed; not run |
+| `ed0c2a1` / `19af3c8` | Recover strict MIME classification and conflicting MIME/extension tests from the phase branch | Source/test committed; not run |
+| `8729f9e` / `57d1e5f` / `5d34915` | Add merged-manifest permission allowlist, explicit APK assembly, and bounded instrumentation execution | CI source committed; not run |
+| `3431982` / `0ff800a` | Add service-stop/fresh-session regression coverage and update test plan | Test source committed; not run |
 
 Fixture evidence:
 - `app/src/androidTest/assets/media/multi_audio_tracks.mp4`: synthetic MP4 with two AAC audio streams (English/Spanish stream metadata), no video stream. SHA-256: `b18c0367fee8de241064917d0a212f237c91f8c571afc786149b80df217294aa`.
@@ -118,7 +121,7 @@ Fixture evidence:
 
 ### VERIFIED from repository state
 - Repository `jaackdoe35-sudo/VoiceDrop` is public; the documented active branch is `implementation-completion`.
-- The consolidation branch head before this documentation commit was `1354d9e7c469f4ec7f2dc213fb50b00ecba35d79`; this checkpoint update advances it again.
+- The consolidation branch head before this checkpoint update was `0ff800ab57950edebed08b6200960cb8a593b940`; this documentation commit advances it again.
 - Selective changes from `phase7-speech-clarity` are present on `implementation-completion`; no wholesale branch merge or PR merge occurred.
 - The recovered MIME and CI changes are committed source/workflow changes, not executed test evidence.
 - Branch `implementation-completion` has no recorded Actions run. Run #62 passed only at older commit `d6f738b`.
