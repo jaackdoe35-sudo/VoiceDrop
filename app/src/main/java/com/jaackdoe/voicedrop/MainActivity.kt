@@ -94,6 +94,7 @@ fun VoiceDropApp() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var controllerError by remember { mutableStateOf<String?>(null) }
+    var currentMediaId by remember { mutableStateOf<String?>(null) }
 
     var library by remember { mutableStateOf(emptyList<MediaItem>()) }
     var categories by remember { mutableStateOf(emptyList<String>()) }
@@ -174,6 +175,7 @@ fun VoiceDropApp() {
                     runCatching { future.get() }
                         .onSuccess {
                             controller = it
+                            currentMediaId = it.currentMediaItem?.mediaId
                             isPlaying = it.isPlaying
                             position = it.currentPosition.coerceAtLeast(0L)
                             duration = it.duration.coerceAtLeast(0L)
@@ -237,6 +239,13 @@ fun VoiceDropApp() {
         } else {
             val listener = object : Player.Listener {
                 override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+                override fun onMediaItemTransition(
+                    mediaItem: androidx.media3.common.MediaItem?,
+                    reason: Int
+                ) {
+                    currentMediaId = mediaItem?.mediaId
+                    mediaItem?.mediaId?.takeIf(String::isNotBlank)?.let { selectedId = it }
+                }
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) isPlaying = false
                     if (state == Player.STATE_READY) {
@@ -288,6 +297,7 @@ fun VoiceDropApp() {
     }
 
     val selected = library.firstOrNull { it.id == selectedId }
+    val selectedIsCurrentMedia = selected?.id != null && selected.id == currentMediaId
     val managedCategories = categories
     val visibleLibrary = library.filter { item ->
         val matchesSearch = item.title.contains(searchQuery, ignoreCase = true) ||
@@ -406,11 +416,18 @@ fun VoiceDropApp() {
                                     "${timeText(item.durationMs)} • ${fileSizeText(item.fileSizeBytes)}",
                                     style = MaterialTheme.typography.labelSmall
                                 )
+                                if (!repository.isStoredFileAvailable(item)) {
+                                    Text(
+                                        "Media file missing · re-import to play",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Button(enabled = controller != null, onClick = {
+                                    Button(enabled = controller != null && repository.isStoredFileAvailable(item), onClick = {
                                         selectedId = item.id
                                         message = null
                                         position = 0L
@@ -459,14 +476,17 @@ fun VoiceDropApp() {
                                         }
                                     }) { Text("Set category") }
                                     Button(onClick = {
-                                        if (selectedId == item.id) {
+                                        if (currentMediaId == item.id) {
                                             controller?.stop()
                                             controller?.clearMediaItems()
+                                            currentMediaId = null
                                             selectedId = null
                                             isPlaying = false
                                             position = 0L
                                             duration = 0L
                                             audioTrackOptions = emptyList()
+                                        } else if (selectedId == item.id) {
+                                            selectedId = null
                                         }
                                         scope.launch {
                                             try {
@@ -495,46 +515,97 @@ fun VoiceDropApp() {
                         if (selected?.kind == MediaKind.VIDEO) "Video source · audio only" else "Audio playback",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Slider(
-                        value = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f,
-                        onValueChange = { fraction ->
-                            if (duration > 0L) position = (fraction * duration).toLong()
+                    if (selected != null && !repository.isStoredFileAvailable(selected)) {
+                        Text(
+                            "This imported file is missing. Remove it from the library or import it again.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Text(
+                        when {
+                            selectedIsCurrentMedia -> "Now playing"
+                            selected != null && isPlaying -> "Another greeting is playing · select Play selected to switch"
+                            selected != null -> "Selected · not currently playing"
+                            else -> "No playback selected"
                         },
-                        onValueChangeFinished = { if (duration > 0L) controller?.seekTo(position) },
-                        enabled = duration > 0L
+                        style = MaterialTheme.typography.bodySmall
                     )
-                    Text("${timeText(position)} / ${timeText(duration)}", style = MaterialTheme.typography.labelSmall)
+                    Slider(
+                        value = if (selectedIsCurrentMedia && duration > 0L) {
+                            (position.toFloat() / duration).coerceIn(0f, 1f)
+                        } else 0f,
+                        onValueChange = { fraction ->
+                            if (selectedIsCurrentMedia && duration > 0L) {
+                                position = (fraction * duration).toLong()
+                            }
+                        },
+                        onValueChangeFinished = {
+                            if (selectedIsCurrentMedia && duration > 0L) controller?.seekTo(position)
+                        },
+                        enabled = selectedIsCurrentMedia && duration > 0L
+                    )
+                    Text(
+                        if (selectedIsCurrentMedia) "${timeText(position)} / ${timeText(duration)}" else "—",
+                        style = MaterialTheme.typography.labelSmall
+                    )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(enabled = selected != null && controller != null, onClick = {
-                            val activeController = controller ?: return@Button
-                            if (activeController.isPlaying) {
-                                activeController.pause()
-                            } else if (
-                                activeController.playbackState == Player.STATE_IDLE ||
-                                activeController.playbackState == Player.STATE_ENDED
-                            ) {
-                                selected?.let {
-                                    activeController.setMediaItem(buildPlayerMediaItem(it, repository))
+                        Button(
+                            enabled = selected != null &&
+                                repository.isStoredFileAvailable(selected) &&
+                                controller != null,
+                            onClick = {
+                                val activeController = controller ?: return@Button
+                                val selectedItem = selected ?: return@Button
+                                val selectionIsCurrent =
+                                    activeController.currentMediaItem?.mediaId == selectedItem.id
+                                if (!selectionIsCurrent) {
+                                    message = null
+                                    position = 0L
+                                    duration = 0L
+                                    audioTrackOptions = emptyList()
+                                    activeController.setMediaItem(buildPlayerMediaItem(selectedItem, repository))
                                     activeController.prepare()
                                     activeController.play()
+                                } else if (activeController.isPlaying) {
+                                    activeController.pause()
+                                } else if (
+                                    activeController.playbackState == Player.STATE_IDLE ||
+                                    activeController.playbackState == Player.STATE_ENDED
+                                ) {
+                                    activeController.setMediaItem(buildPlayerMediaItem(selectedItem, repository))
+                                    activeController.prepare()
+                                    activeController.play()
+                                } else {
+                                    activeController.play()
                                 }
-                            } else {
-                                activeController.play()
                             }
-                        }) { Text(if (isPlaying) "Pause" else "Play / resume") }
-                        Button(enabled = selected != null && controller != null, onClick = {
-                            controller?.stop()
-                            controller?.clearMediaItems()
-                            isPlaying = false
-                            position = 0L
-                            duration = 0L
-                            audioTrackOptions = emptyList()
-                        }) { Text("Stop") }
+                        ) {
+                            Text(
+                                when {
+                                    selectedIsCurrentMedia && isPlaying -> "Pause"
+                                    selectedIsCurrentMedia -> "Play / resume"
+                                    else -> "Play selected"
+                                }
+                            )
+                        }
+                        Button(
+                            enabled = selectedIsCurrentMedia && controller != null,
+                            onClick = {
+                                controller?.stop()
+                                controller?.clearMediaItems()
+                                currentMediaId = null
+                                isPlaying = false
+                                position = 0L
+                                duration = 0L
+                                audioTrackOptions = emptyList()
+                            }
+                        ) { Text("Stop") }
                     }
-                    if (audioTrackOptions.size > 1) {
+                    if (selectedIsCurrentMedia && audioTrackOptions.size > 1) {
                         Button(onClick = { trackMenuExpanded = true }) {
                             Text("Choose audio track")
                         }
