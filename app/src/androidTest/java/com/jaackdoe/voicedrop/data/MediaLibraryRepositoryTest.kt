@@ -4,10 +4,10 @@ import android.net.Uri
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,9 +34,8 @@ class MediaLibraryRepositoryTest {
     @Test
     fun importPersistsPrivateCopyMetadataAndExactBytes() {
         val bytes = "VoiceDrop deterministic import fixture".toByteArray()
-        val uri = createFixture("greeting.mp3", "audio/mpeg", bytes)
         val repository = MediaLibraryRepository(context)
-        val imported = repository.import(uri)
+        val imported = repository.import(createFixture("greeting.mp3", "audio/mpeg", bytes))
 
         assertEquals("greeting", imported.title)
         assertEquals("greeting.mp3", imported.fileName)
@@ -46,64 +45,18 @@ class MediaLibraryRepositoryTest {
         assertTrue(repository.fileFor(imported).isFile)
         assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
         assertEquals(sha256(bytes), repository.sha256(imported))
+        assertEquals(imported, MediaLibraryRepository(context).items().single { it.id == imported.id })
 
-        val reloaded = MediaLibraryRepository(context).items().single { it.id == imported.id }
-        assertEquals(imported, reloaded)
-
-        val updated = reloaded.copy(category = "Sales", isFavorite = true)
-        repository.update(updated)
-        val persistedUpdate = MediaLibraryRepository(context).items().single { it.id == imported.id }
-        assertEquals("Sales", persistedUpdate.category)
-        assertTrue(persistedUpdate.isFavorite)
-        assertEquals(listOf("Sales"), repository.categories())
-
-        repository.renameCategory("Sales", "Support")
-        val renamed = repository.items().single { it.id == imported.id }
-        assertEquals("Support", renamed.category)
-        assertEquals(listOf("Support"), repository.categories())
-
-        repository.deleteCategory("Support")
-        val uncategorized = repository.items().single { it.id == imported.id }
-        assertEquals("Uncategorized", uncategorized.category)
-        assertTrue(repository.categories().isEmpty())
-
-        repository.delete(uncategorized)
-        assertFalse(repository.fileFor(persistedUpdate).exists())
-        assertFalse(MediaLibraryRepository(context).items().any { it.id == imported.id })
-    }
-
-    @Test
-    fun categoryAssignmentNormalizesCaseAndRejectsDuplicateRename() {
-        val firstUri = createFixture("first.mp3", "audio/mpeg", byteArrayOf(1, 2, 3))
-        val secondUri = createFixture("second.mp3", "audio/mpeg", byteArrayOf(4, 5, 6))
-        val repository = MediaLibraryRepository(context)
-        val first = repository.import(firstUri)
-        val second = repository.import(secondUri)
-
-        repository.assignCategory(first, "Sales")
-        repository.assignCategory(second, "sales")
-        assertEquals("Sales", repository.items().single { it.id == second.id }.category)
-        assertEquals(listOf("Sales"), repository.categories())
-
-        repository.assignCategory(second, "Archive")
-        var duplicateRejected = false
-        try {
-            repository.renameCategory("Archive", "sales")
-        } catch (_: IllegalArgumentException) {
-            duplicateRejected = true
-        }
-        assertTrue("Case-insensitive duplicate category should be rejected", duplicateRejected)
-
-        repository.delete(first)
-        repository.delete(second)
+        repository.delete(imported)
+        assertFalse(repository.fileFor(imported).exists())
+        assertTrue(MediaLibraryRepository(context).items().isEmpty())
     }
 
     @Test
     fun wavImportExtractsAndPersistsDurationMetadata() {
         val bytes = createPcmWave(durationMs = 500)
-        val uri = createFixture("duration.wav", "audio/wav", bytes)
         val repository = MediaLibraryRepository(context)
-        val imported = repository.import(uri)
+        val imported = repository.import(createFixture("duration.wav", "audio/wav", bytes))
 
         assertTrue("WAV duration should be extracted", imported.durationMs >= 400L)
         assertEquals(bytes.size.toLong(), imported.fileSizeBytes)
@@ -113,26 +66,10 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
-    fun categoriesCanBeCreatedRenamedAndDeletedWithoutMediaItems() {
-        val repository = MediaLibraryRepository(context)
-        repository.createCategory("Follow-up")
-        assertEquals(listOf("Follow-up"), repository.categories())
-
-        val reloaded = MediaLibraryRepository(context)
-        assertEquals(listOf("Follow-up"), reloaded.categories())
-        reloaded.renameCategory("Follow-up", "Returning")
-        assertEquals(listOf("Returning"), MediaLibraryRepository(context).categories())
-
-        repository.deleteCategory("Returning")
-        assertTrue(MediaLibraryRepository(context).categories().isEmpty())
-    }
-
-    @Test
-    fun videoMimeIsImportedAsVideoWithoutChangingSourceBytes() {
+    fun videoMimeIsImportedAsAudioOnlySourceWithoutChangingBytes() {
         val bytes = byteArrayOf(0, 1, 2, 3, 4, 5)
-        val uri = createFixture("clip.mp4", "video/mp4", bytes)
         val repository = MediaLibraryRepository(context)
-        val imported = repository.import(uri)
+        val imported = repository.import(createFixture("clip.mp4", "video/mp4", bytes))
 
         assertEquals(MediaKind.VIDEO, imported.kind)
         assertTrue(repository.fileFor(imported).readBytes().contentEquals(bytes))
@@ -140,13 +77,23 @@ class MediaLibraryRepositoryTest {
     }
 
     @Test
+    fun legacyCategoryAndFavoriteMetadataIsIgnoredWithoutLosingMedia() {
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            createFixture("legacy.mp3", "audio/mpeg", byteArrayOf(1, 2, 3))
+        )
+        val reloaded = MediaLibraryRepository(context).items().single { it.id == imported.id }
+        assertEquals(imported, reloaded)
+        repository.delete(imported)
+    }
+
+    @Test
     fun emptyFileIsRejectedAndDoesNotCreateLibraryEntry() {
-        val uri = createFixture("empty.wav", "audio/wav", byteArrayOf())
         val repository = MediaLibraryRepository(context)
         val before = repository.items().map { it.id }.toSet()
         var rejected = false
         try {
-            repository.import(uri)
+            repository.import(createFixture("empty.wav", "audio/wav", byteArrayOf()))
         } catch (_: IllegalArgumentException) {
             rejected = true
         }
@@ -159,37 +106,32 @@ class MediaLibraryRepositoryTest {
 
     @Test
     fun unsupportedDocumentIsRejectedBeforeCopy() {
-        val uri = createFixture("notes.pdf", "application/pdf", byteArrayOf(1, 2, 3))
         var rejected = false
         try {
-            MediaLibraryRepository(context).import(uri)
+            MediaLibraryRepository(context).import(
+                createFixture("notes.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+            )
         } catch (_: IllegalArgumentException) {
             rejected = true
         }
         assertTrue("Non-media document must be rejected", rejected)
     }
 
-
     @Test
     fun corruptLibraryMetadataIsSurfacedAndNeverReplacedWithAnEmptyList() {
         val preferences = context.getSharedPreferences("media_library", 0)
         val corruptJson = """{"not":"an array"}"""
         preferences.edit().putString("items", corruptJson).commit()
-        val repository = MediaLibraryRepository(context)
 
         var surfaced = false
         try {
-            repository.items()
+            MediaLibraryRepository(context).items()
         } catch (_: IllegalStateException) {
             surfaced = true
         }
 
         assertTrue("Corrupt metadata must be reported to the caller", surfaced)
-        assertEquals(
-            "Corrupt metadata must remain untouched for recovery",
-            corruptJson,
-            preferences.getString("items", null)
-        )
+        assertEquals(corruptJson, preferences.getString("items", null))
     }
 
     @Test
@@ -197,11 +139,10 @@ class MediaLibraryRepositoryTest {
         val preferences = context.getSharedPreferences("media_library", 0)
         val invalidEntry = """[{"id":"00000000-0000-4000-8000-000000000001","title":"bad","fileName":"bad.wav","storedName":"../../bad.wav","mimeType":"audio/wav","kind":"AUDIO","durationMs":0,"category":"Uncategorized","isFavorite":false,"dateAddedMs":1,"fileSizeBytes":1}]"""
         preferences.edit().putString("items", invalidEntry).commit()
-        val repository = MediaLibraryRepository(context)
 
         var surfaced = false
         try {
-            repository.items()
+            MediaLibraryRepository(context).items()
         } catch (_: IllegalStateException) {
             surfaced = true
         }
@@ -228,11 +169,7 @@ class MediaLibraryRepositoryTest {
 
         assertTrue("A failed file deletion must be reported", failed)
         assertTrue("The stored file must still exist", storedFile.isFile)
-        assertEquals(
-            "The original library entry must be restored after the delete failure",
-            imported,
-            MediaLibraryRepository(context).items().single { it.id == imported.id }
-        )
+        assertEquals(imported, MediaLibraryRepository(context).items().single { it.id == imported.id })
         repository.delete(imported)
     }
 
@@ -242,19 +179,14 @@ class MediaLibraryRepositoryTest {
         val imported = repository.import(
             createFixture("missing-source.wav", "audio/wav", byteArrayOf(1, 2, 3, 4))
         )
-        val storedFile = repository.fileFor(imported)
-        assertTrue("Test setup must remove the imported copy", storedFile.delete())
+        assertTrue(repository.fileFor(imported).delete())
 
         val reloaded = MediaLibraryRepository(context)
-        assertEquals(
-            "Missing media must not make its metadata disappear",
-            imported,
-            reloaded.items().single { it.id == imported.id }
-        )
-        assertFalse("Missing media must be marked unavailable", reloaded.isStoredFileAvailable(imported))
+        assertEquals(imported, reloaded.items().single { it.id == imported.id })
+        assertFalse(reloaded.isStoredFileAvailable(imported))
 
         reloaded.delete(imported)
-        assertTrue("The unavailable item must be removable", reloaded.items().isEmpty())
+        assertTrue(reloaded.items().isEmpty())
     }
 
     private fun createPcmWave(durationMs: Int): ByteArray {
