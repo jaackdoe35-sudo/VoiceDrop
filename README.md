@@ -140,7 +140,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Workflow succeeds; APK artifact is downloadable; run URL, SHA, logs and expiry recorded; no paid runner/service used.
 
-**Status:** PIPELINE CONFIGURED; ACTIVE-BRANCH CI PENDING — workflow includes JVM tests, debug APK assembly, API 36 emulator instrumentation, merged-manifest permission allowlisting, and seven-day artifacts. The workflow is being enabled for pushes to `implementation-completion` so its current commit can be verified without merging to `main`.
+**Status:** PIPELINE CONFIGURED; ACTIVE-BRANCH CI PENDING — workflow includes JVM tests, debug APK assembly, API 36 emulator instrumentation, merged-manifest permission allowlisting, and seven-day artifacts. The workflow now triggers on pushes to `implementation-completion`, so active-branch verification runs without merging to `main`.
 
 ### Phase 4 — Media-source architecture and compatibility
 **Tasks:** Confirm the supported import/playback design for audio files and video containers; document how Media3 identifies audio tracks; define handling for videos with multiple audio tracks, no audio track, unsupported codecs, corrupt files, and unusually large files. Build a device-oriented sample compatibility matrix before committing to broad format claims.
@@ -175,7 +175,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** No unexplained playback stop, stuck playback, duplicate playback, or service leak; notification and foreground-service permissions are correct; background behavior is tested and documented on the target Redmi.
 
-**Status:** IMPLEMENTED IN SOURCE; DEVICE ACCEPTANCE PENDING — MediaSessionService, app-opening notification intent, audio focus, headset-disconnect pause policy, screen-off wake mode, task-removal cleanup, Activity controller binding, and controller reconnection are implemented. Instrumentation coverage includes focus transitions and noisy-route broadcast handling. Screen-off, actual notification shade interaction, and OS process-death recovery require target-device acceptance.
+**Status:** IMPLEMENTED IN SOURCE; DEVICE ACCEPTANCE PENDING — MediaSessionService, app-opening notification intent, audio focus, headset-disconnect pause policy, screen-off wake mode, task-removal cleanup, Activity controller binding, and controller reconnection are implemented. Instrumentation coverage includes focus transitions. Headset-disconnect pause is configured in Media3 and requires a physical headset-disconnect test because Android protects the noisy-route broadcast. Screen-off, actual notification shade interaction, and OS process-death recovery require target-device acceptance.
 
 ### Phase 9 — Split-screen WhatsApp workflow
 **Tasks:** Make the library and player usable in narrow split-screen layouts; document HyperOS split-screen launch; test WhatsApp Messenger and WhatsApp Business separately while their own voice-note recorder is active. Test both audio-file and video-audio sources.
