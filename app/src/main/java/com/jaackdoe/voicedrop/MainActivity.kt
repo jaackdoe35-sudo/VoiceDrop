@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,10 +93,6 @@ fun VoiceDropApp() {
     val keyboardController = LocalSoftwareKeyboardController.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
-    // The Scaffold's usable height is smaller than screenHeightDp because system
-    // bars and insets are removed. Keep the player compact on short usable viewports
-    // so the weighted library list is not measured at zero height.
-    val compactHeight = configuration.screenHeightDp < 760
     val repository = remember(context) { MediaLibraryRepository(context) }
     val playbackPreferences = remember(context) {
         context.getSharedPreferences("playback_state", android.content.Context.MODE_PRIVATE)
@@ -337,13 +334,20 @@ fun VoiceDropApp() {
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(
-                horizontal = if (compactLayout) 12.dp else 20.dp,
-                vertical = if (compactHeight) 6.dp else 20.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().padding(padding)
         ) {
+            // Use the height actually left for app content after Scaffold insets,
+            // not just the device's full-screen configuration. The configuration
+            // check also preserves split-screen configurations supplied by Android.
+            val compactHeight = configuration.screenHeightDp < 760 || maxHeight < 760.dp
+            Column(
+                modifier = Modifier.fillMaxSize().padding(
+                    horizontal = if (compactLayout) 12.dp else 20.dp,
+                    vertical = if (compactHeight) 6.dp else 20.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
+            ) {
             Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
             if (configuration.screenHeightDp >= 600) {
                 Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
@@ -818,6 +822,7 @@ fun VoiceDropApp() {
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             controllerError?.let { Text("Playback connection: $it", style = MaterialTheme.typography.bodySmall) }
+            }
         }
     }
 }
