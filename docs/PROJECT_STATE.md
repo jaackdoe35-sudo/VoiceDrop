@@ -11,7 +11,7 @@
 
 The agreed core application implementation is present on `implementation-completion`. This includes the offline import/library workflow, audio-only Media3 playback, audio-track selection, MediaSessionService, lifecycle policy, category/favourite/search/sort management, and compact split-screen UI.
 
-The active branch contains **37 Android instrumentation test methods and 15 JVM unit test methods (52 total)**. They are source coverage, not passing results. The current branch has not yet been compiled or tested by Actions. The next verification step is a full CI run against this branch. After automated verification, the remaining work is target-device acceptance and manual WhatsApp Messenger/Business testing.
+The active branch contains **36 Android instrumentation test methods and 15 JVM unit test methods (51 total)**. They are source coverage, not passing results. The current branch has not yet been compiled or tested by Actions. The next verification step is a full CI run against this branch. After automated verification, the remaining work is target-device acceptance and manual WhatsApp Messenger/Business testing.
 
 Do not repeat implementation work already present. Inspect the current source and tests before proposing or making additional changes.
 
@@ -65,7 +65,7 @@ Do not repeat implementation work already present. Inspect the current source an
 
 ## Automated test source inventory
 
-**Android instrumentation — 37 methods**
+**Android instrumentation — 36 methods**
 - App shell and Activity recreation: 2
 - Compact layout: 2
 - Library UI: 4
@@ -73,7 +73,7 @@ Do not repeat implementation work already present. Inspect the current source an
 - Audio player: 5
 - Audio-only track policy: 2
 - Audio-track selection: 3
-- Playback lifecycle integration: 4 (including noisy-route broadcast)
+- Playback lifecycle integration: 3 (focus, session activity, controller reconnection)
 - Playback service: 4
 
 **JVM unit tests — 15 methods**
@@ -128,7 +128,7 @@ These device and WhatsApp steps require the user's physical device and manual in
 ### VERIFIED from live repository inspection
 - Active branch exists and is named `implementation-completion`.
 - Core source described above is present on the active branch.
-- 37 Android instrumentation test methods and 15 JVM unit test methods are present.
+- 36 Android instrumentation test methods and 15 JVM unit test methods are present.
 - CI workflow uses standard `ubuntu-latest`, includes JVM tests, APK assembly, API 36 instrumentation, and a merged-manifest permission allowlist.
 - PR #1 is OPEN and DRAFT on `phase7-speech-clarity`.
 - No Actions runs are recorded for `implementation-completion` at this checkpoint.
