@@ -2,9 +2,10 @@
 
 **Checkpoint:** 2026-12-11 (UTC)  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
-**Active integration branch:** `implementation-completion`  
-**Branch HEAD before this checkpoint update:** `0ff800ab57950edebed08b6200960cb8a593b940`  
-**Selective consolidation:** MIME policy/tests `ed0c2a1` / `19af3c8`; manifest allowlist `8729f9e`; CI workflow `57d1e5f`; instrumentation timeout `5d34915`; consolidation record `1354d9e`; service restart test `3431982`; test-plan update `0ff800a`.  
+**Authoritative implementation branch:** `implementation-completion`  
+**Branch HEAD before this checkpoint update:** `1f7f2f9f528c8b97ca4041c9097d5ab2a5d9b37e`  
+**Branch policy:** `main` is the preserved baseline; `phase7-speech-clarity` is divergent historical work; PR #1 must remain OPEN and DRAFT. See README's authoritative branch instructions.  
+**Selective consolidation:** MIME policy/tests `ed0c2a1` / `19af3c8`; manifest allowlist `8729f9e`; CI workflow `57d1e5f`; instrumentation timeout `5d34915`; service restart test `3431982`; branch/README/test-plan documentation updated.  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
