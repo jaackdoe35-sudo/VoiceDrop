@@ -114,7 +114,7 @@ class VoiceDropLibraryUiTest {
             val setCategory = composeRule.onNodeWithText("Set category")
             Log.d("VoiceDropCategoryProbe", "before original-sequence click imeVisible=${imeVisible()}")
             setCategory.performScrollTo()
-            composeRule.onNodeWithTag("media-actions-${imported.id}").performScrollToNode(hasText("Set category"))
+            composeRule.onNodeWithTag("media-actions-${imported.id}", useUnmergedTree = true).performScrollToNode(hasText("Set category"))
             setCategory.assertIsDisplayed()
             setCategory.performClick()
             composeRule.waitUntil(5_000) {
