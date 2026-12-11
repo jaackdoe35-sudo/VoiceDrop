@@ -236,6 +236,27 @@ class MediaLibraryRepositoryTest {
         repository.delete(imported)
     }
 
+    @Test
+    fun missingStoredMediaRemainsVisibleAndCanBeRemovedFromLibrary() {
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            createFixture("missing-source.wav", "audio/wav", byteArrayOf(1, 2, 3, 4))
+        )
+        val storedFile = repository.fileFor(imported)
+        assertTrue("Test setup must remove the imported copy", storedFile.delete())
+
+        val reloaded = MediaLibraryRepository(context)
+        assertEquals(
+            "Missing media must not make its metadata disappear",
+            imported,
+            reloaded.items().single { it.id == imported.id }
+        )
+        assertFalse("Missing media must be marked unavailable", reloaded.isStoredFileAvailable(imported))
+
+        reloaded.delete(imported)
+        assertTrue("The unavailable item must be removable", reloaded.items().isEmpty())
+    }
+
     private fun createPcmWave(durationMs: Int): ByteArray {
         val sampleRate = 16_000
         val channels = 1
