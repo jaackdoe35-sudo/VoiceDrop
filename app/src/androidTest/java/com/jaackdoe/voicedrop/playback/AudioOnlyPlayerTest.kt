@@ -129,6 +129,46 @@ class AudioOnlyPlayerTest {
     }
 
     @Test
+    fun malformedAudioProducesPlaybackErrorAndCanBeClearedSafely() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = File(context.cacheDir, "voicedrop-malformed-audio.mp3").apply {
+            writeBytes(byteArrayOf(0x56, 0x44, 0x52, 0x50, 0x00, 0x01, 0x02, 0x03))
+        }
+        val wrapper = AtomicReference<AudioOnlyPlayer?>()
+        val error = CountDownLatch(1)
+        val failure = AtomicReference<PlaybackException?>()
+
+        try {
+            instrumentation.runOnMainSync {
+                val audioOnly = AudioOnlyPlayer(context)
+                wrapper.set(audioOnly)
+                audioOnly.player.addListener(object : Player.Listener {
+                    override fun onPlayerError(playbackError: PlaybackException) {
+                        failure.set(playbackError)
+                        error.countDown()
+                    }
+                })
+                audioOnly.play(file)
+            }
+
+            assertTrue("Malformed media did not produce a playback error", error.await(10, TimeUnit.SECONDS))
+            assertNotNull("Playback error details should be retained", failure.get())
+            instrumentation.runOnMainSync {
+                val player = checkNotNull(wrapper.get()).player
+                player.stop()
+                player.clearMediaItems()
+                assertEquals(Player.STATE_IDLE, player.playbackState)
+                assertEquals(0, player.mediaItemCount)
+                assertFalse("The failed item must not leave play requested", player.playWhenReady)
+            }
+        } finally {
+            instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
+            file.delete()
+        }
+    }
+
+    @Test
     fun multiAudioVideoContainerExposesBothAudioTracksAndNoSelectedVideo() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
