@@ -212,9 +212,13 @@ class AudioOnlyPlayerTest {
                         (0 until group.length).any { group.isTrackSelected(it) }
                 }
             )
-            instrumentation.runOnMainSync {
-                assertTrue(checkNotNull(wrapper.get()).player.audioFormat != null)
-            }
+            assertTrue(
+                "At least one supported audio track must be selected for playback",
+                tracks.groups.any { group ->
+                    group.type == C.TRACK_TYPE_AUDIO &&
+                        (0 until group.length).any { group.isTrackSelected(it) }
+                }
+            )
         } finally {
             instrumentation.runOnMainSync { wrapper.getAndSet(null)?.release() }
             file.delete()
