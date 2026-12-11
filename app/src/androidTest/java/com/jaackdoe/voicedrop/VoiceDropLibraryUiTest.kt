@@ -132,7 +132,7 @@ class VoiceDropLibraryUiTest {
             runCatching { repository.deleteCategory("Sales") }
         }
     }
-    @Test
+    @Test(timeout = 30_000)
     fun missingImportedFileIsShownAndCannotBePlayed() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val repository = MediaLibraryRepository(context)
