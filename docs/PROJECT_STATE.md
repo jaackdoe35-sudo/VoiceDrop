@@ -3,8 +3,8 @@
 **Checkpoint:** 2026-12-11 (UTC)  
 **Repository:** https://github.com/jaackdoe35-sudo/VoiceDrop  
 **Active integration branch:** `implementation-completion`  
-**Branch HEAD before this checkpoint update:** `1354d9e7c469f4ec7f2dc213fb50b00ecba35d79`  
-**Selective consolidation commits:** `ed0c2a1` (MIME policy), `19af3c8` (MIME tests), `8729f9e` (manifest allowlist), `57d1e5f` (CI build/manifest gate), `5d34915` (instrumentation timeout), `1354d9e` (consolidation record)  
+**Branch HEAD before this checkpoint update:** `254e321268d3e5f1c22c7fb544b196e6f0c815fb`  
+**Selective consolidation:** `ed0c2a1` (MIME policy), `19af3c8` (MIME tests), `8729f9e` (manifest allowlist), `57d1e5f` (CI build/manifest gate), `5d34915` (instrumentation timeout), `1354d9e` (decision record), `374ba80` (project-state update), `d741183` (README), `254e321` (test plan)  
 **Target:** Redmi Note 14 4G · Android 16 · HyperOS 3  
 **Budget:** $0; standard GitHub-hosted runners only.
 
@@ -99,7 +99,7 @@ Fixture evidence:
 - Run #62 tested commit `d6f738ba1af8558131ed19ec34a8f47db03fd607`, an older source revision.
 - That run passed JVM tests, API 36 emulator instrumentation, WAV decoding, audio-only track policy, and merged-manifest permission checks at its commit.
 - Runs #110 and #112 were cancelled before jobs were created; they executed no test steps.
-- The `implementation-completion` branch has no recorded Actions run as of this checkpoint. Its latest source and tests remain **NOT COMPILED / NOT RUN**.
+- The `implementation-completion` branch has no recorded Actions run as of this checkpoint. Its latest source, tests, manifest allowlist, and workflow changes remain **NOT COMPILED / NOT RUN**.
 - PR #1 remains **OPEN and DRAFT** on the separate `phase7-speech-clarity` branch. Its latest inspected failure (run #48651881671) occurred in emulator instrumentation on that other branch; it is not evidence of a failure or pass on `implementation-completion`.
 - The workflow's automatic push trigger currently targets `main`; current branch verification must be arranged only after source implementation is complete, using a manual workflow dispatch or a controlled PR route. Do not merge merely to trigger CI.
 - Standard GitHub-hosted `ubuntu-latest` only; seven-day artifact retention; no paid overages or services.
