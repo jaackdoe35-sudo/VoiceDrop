@@ -23,7 +23,7 @@ All agents and contributors must follow these rules:
 
 **Branch map:** `implementation-completion` = active work; `main` = preserved baseline; `phase7-speech-clarity` = divergent historical branch / PR #1 source. The branch consolidation rationale is in [docs/BRANCH_CONSOLIDATION.md](docs/BRANCH_CONSOLIDATION.md).
 
-> **Status — 2026-12-11: Core implementation and source-level regression coverage are present on `implementation-completion`; current-branch CI is the next gate.** The active branch contains the complete agreed offline library/player/split-screen implementation and expanded test sources (37 Android instrumentation methods + 15 JVM unit methods). These tests are not yet executed on this branch. Run #166 belongs to the separate historical PR branch and is not evidence for this branch. No physical-device or WhatsApp acceptance has been performed. PR #1 remains OPEN and DRAFT. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
+> **Status — 2026-12-11: Core implementation and source-level regression coverage are present on `implementation-completion`; current-branch CI is the next gate.** The active branch contains the complete agreed offline library/player/split-screen implementation and expanded test sources (36 Android instrumentation methods + 15 JVM unit methods). These tests are not yet executed on this branch. Run #166 belongs to the separate historical PR branch and is not evidence for this branch. No physical-device or WhatsApp acceptance has been performed. PR #1 remains OPEN and DRAFT. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
 
 ## 1. Purpose
 
@@ -189,7 +189,7 @@ Phases are sequential. A phase is not complete merely because code exists. Recor
 
 **Acceptance:** Results are recorded per test; no unexplained crashes, playback leaks, stuck services, source corruption, or data loss; supported-format claims match actual results; output meets the user's agreed intelligibility threshold or limitations are clearly documented.
 
-**Status:** REGRESSION COVERAGE IMPLEMENTED; ACTIVE-BRANCH EXECUTION PENDING — 37 Android instrumentation test methods and 15 JVM unit test methods cover core import, library, playback, track selection, malformed media, lifecycle, audio focus, noisy-route, and compact UI paths. CI must verify the active branch. Device codec matrix, screen-off behavior, full process-death recovery, and WhatsApp quality remain manual acceptance.
+**Status:** REGRESSION COVERAGE IMPLEMENTED; ACTIVE-BRANCH EXECUTION PENDING — 36 Android instrumentation test methods and 15 JVM unit test methods cover core import, library, playback, track selection, malformed media, lifecycle, audio focus, headset-disconnect policy configuration, and compact UI paths. CI must verify the active branch. Device codec matrix, screen-off behavior, full process-death recovery, and WhatsApp quality remain manual acceptance.
 
 ### Phase 11 — Floating playback control (optional)
 **Tasks:** Evaluate overlay or a supported equivalent; request overlay permission only when the user explicitly enables the feature; retain split-screen as the primary workflow. Ensure the control operates identically for audio files and video-audio playback.
