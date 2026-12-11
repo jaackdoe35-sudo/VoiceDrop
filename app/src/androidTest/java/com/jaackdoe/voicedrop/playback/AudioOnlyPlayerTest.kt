@@ -167,7 +167,7 @@ class AudioOnlyPlayerTest {
     }
 
     @Test
-    fun multiAudioVideoContainerPlaysAudioWithoutSelectingVideo() {
+    fun multiAudioVideoContainerExposesVideoAndAudioTracks() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val file = copyTestAsset(instrumentation.context, "media/multi_audio_tracks.mp4")
@@ -205,8 +205,8 @@ class AudioOnlyPlayerTest {
             assertTrue("Decoder failed: ${failure.get()?.errorCodeName}", failure.get() == null)
             val tracks = checkNotNull(observed.get())
             assertTrue("At least one playable audio track must be available", hasPlayableAudioTrack(tracks))
-            assertFalse(
-                "Video must remain disabled",
+            assertTrue(
+                "Video track should be available for rendering",
                 tracks.groups.any { group ->
                     group.type == C.TRACK_TYPE_VIDEO &&
                         (0 until group.length).any { group.isTrackSelected(it) }
