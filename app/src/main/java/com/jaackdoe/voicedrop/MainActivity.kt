@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
 
     fun openPictureInPictureSettings() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val pipSettings = Intent(Settings.ACTION_PICTURE_IN_PICTURE_SETTINGS).apply {
+        val pipSettings = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS").apply {
             data = Uri.parse("package:$packageName")
         }
         try {
