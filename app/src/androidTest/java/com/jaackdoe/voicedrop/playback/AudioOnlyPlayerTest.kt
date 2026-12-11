@@ -155,9 +155,9 @@ class AudioOnlyPlayerTest {
             assertTrue("Malformed media did not produce a playback error", error.await(10, TimeUnit.SECONDS))
             assertNotNull("Playback error details should be retained", failure.get())
             instrumentation.runOnMainSync {
-                val player = checkNotNull(wrapper.get()).player
-                player.stop()
-                player.clearMediaItems()
+                val audioOnly = checkNotNull(wrapper.get())
+                val player = audioOnly.player
+                audioOnly.stop()
                 assertEquals(Player.STATE_IDLE, player.playbackState)
                 assertEquals(0, player.mediaItemCount)
                 assertFalse("The failed item must not leave play requested", player.playWhenReady)
