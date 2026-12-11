@@ -49,7 +49,9 @@ class MediaLibraryRepository(context: Context) {
                         error
                     )
                 }
-                // Keep metadata visible when a source file is missing so the user can recover it.
+                // Validate the stored name, but do not require the file to exist:
+                // the UI keeps missing-file metadata visible for recovery.
+                fileFor(item)
                 add(item)
             }
         }
