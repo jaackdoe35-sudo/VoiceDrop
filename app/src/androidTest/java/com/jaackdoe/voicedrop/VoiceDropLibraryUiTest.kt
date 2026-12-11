@@ -147,7 +147,6 @@ class VoiceDropLibraryUiTest {
         repository.fileFor(imported).delete()
 
         try {
-            composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Media file missing · re-import to play")
                     .fetchSemanticsNodes().isNotEmpty()
