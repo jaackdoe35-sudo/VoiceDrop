@@ -33,8 +33,24 @@ class VoiceDropPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // PiP actions arrive as service PendingIntents. Handle them here rather than
+        // binding a MediaController from a BroadcastReceiver, which Android forbids.
+        val result = super.onStartCommand(intent, flags, startId)
+        when (intent?.action) {
+            ACTION_PIP_PLAY -> audioOnlyPlayer.player.play()
+            ACTION_PIP_PAUSE -> audioOnlyPlayer.player.pause()
+        }
+        return result
+    }
+
     // Keep Media3's default task-removal policy: ongoing foreground playback is
     // retained; inactive playback is stopped by MediaSessionService itself.
+
+    companion object {
+        const val ACTION_PIP_PLAY = "com.jaackdoe.voicedrop.action.PIP_PLAY"
+        const val ACTION_PIP_PAUSE = "com.jaackdoe.voicedrop.action.PIP_PAUSE"
+    }
 
     override fun onDestroy() {
         // The player is owned by this service. The session may already have been
