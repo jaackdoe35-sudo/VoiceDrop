@@ -9,86 +9,72 @@ The app has one purpose: let the user choose a local media file and play its sou
 ### Required behaviour
 
 - Select audio or video files from the device using Android's system file picker.
-- Show the selected/imported files in a straightforward media list.
+- Show selected/imported files in a straightforward media list.
 - Play audio from audio files.
 - For video files, play only the audio track. Do not show video frames, a video preview, or a video playback surface.
-- Provide simple **Play**, **Pause/Resume**, and **Stop** controls, with playback progress/seeking where supported.
-- Keep audio playing when the user minimizes VoiceDrop or switches to another app, subject to Android's background-playback rules.
-- Keep imported media and its metadata on the device.
+- Provide Play, Pause/Resume, Stop, and playback progress/seeking where supported.
+- Keep audio playing when VoiceDrop is minimized or another app is opened, subject to Android background-playback and audio-focus rules.
+- Keep imported media and metadata on the device.
 - Handle unsupported, corrupt, silent, or video-only files with a clear message rather than crashing.
 
 ### Explicitly out of scope
 
-Do not turn VoiceDrop into a media-management application or a video player. Do not add:
+No video display, previews, or Picture-in-Picture; categories; favourites; search; sorting; elaborate library management; unnecessary playback settings or audio-track selection UI; DSP/equalizers/automatic sound enhancement; WhatsApp integration; microphone recording; automated messaging or sending.
 
-- Video display, video previews, or Picture-in-Picture.
-- Categories, category creation/management, or category filters.
-- Favorites.
-- Search or sorting controls.
-- Elaborate library-management workflows.
-- Unnecessary playback settings or audio-track selection interfaces.
-- Audio effects, equalizers, DSP, or automatic sound enhancement without a separately approved requirement and repeatable evidence that they improve sound.
-- WhatsApp integration, microphone recording, automated messaging, or automated sending.
-
-Keep the interface minimal and make the core selection and playback actions easy to reach.
+Keep the interface minimal and make media selection and playback actions easy to reach.
 
 ## Technical direction
 
-- Native Android application using Kotlin and Jetpack Compose.
-- Use Android's Storage Access Framework/system picker for user-selected files; do not request broad storage access solely for importing.
-- Use AndroidX Media3/ExoPlayer (or a justified equivalent) to play audio files and audio tracks inside video containers.
-- Do not attach a video surface or render video frames. This is a firm product requirement, not a temporary limitation.
-- Preserve source files; do not transcode or recompress them merely for playback.
-- Use Android-supported decoders and report unsupported media clearly. Codec support is device-dependent.
-- Use the appropriate Android media playback service/session so audio can continue when the app is minimized. Handle audio focus, interruptions, and playback lifecycle correctly.
-- Do not request microphone permission. VoiceDrop plays selected media; it does not record audio.
-- Runtime media selection and playback must work offline. No backend, account, analytics, ads, telemetry, or paid API is required.
+- Kotlin, Jetpack Compose, AndroidX Media3/ExoPlayer.
+- Android Storage Access Framework/system picker; no broad storage access solely for importing.
+- App-private copies preserve the original source bytes; no transcoding or recompression.
+- Video tracks are disabled and no video surface is attached.
+- Use Android's media playback service/session for minimized playback; handle focus and lifecycle correctly.
+- No microphone permission, backend, account, analytics, ads, telemetry, or network runtime dependency.
+- Codec support is device-dependent and must not be claimed until tested on the target device.
 
 ## Repository and build constraints
 
 - Repository: https://github.com/jaackdoe35-sudo/VoiceDrop
-- Active implementation branch: `implementation-completion`.
-- `main` is the preserved baseline branch.
+- Active implementation branch: `implementation-completion`; `main` remains the preserved baseline.
 - PR #1 must remain OPEN and DRAFT unless the owner explicitly changes that instruction.
-- Use standard GitHub-hosted Ubuntu runners and keep the project within the $0 budget. Do not enable paid builders, APIs, larger runners, paid services, or paid overages.
-- The user works from Android; GitHub's website and Actions should remain sufficient for routine source and APK workflows.
+- $0 budget: standard GitHub-hosted Ubuntu runners only. No paid builders, APIs, larger runners, paid services, or paid overages.
+- Do not rewrite history, force-push, delete branches, merge into `main`, or change product scope without explicit approval.
 - Never commit secrets, private media, or personal/customer data.
-- Do not rewrite history, force-push, delete branches, merge into `main`, or change the agreed product scope without explicit approval.
-- Inspect the latest branch state and CI evidence before making changes. Keep implementation and verification evidence sequential and distinguish VERIFIED, UNVERIFIED, BLOCKED, and NOT RUN.
 
 ## Acceptance criteria
 
 | Area | Required result |
 |---|---|
-| Selection | User can select local audio and video files through the system picker. |
-| Media list | Selected media is shown in a simple, usable list. |
-| Audio file playback | Audio plays with working play, pause/resume, and stop controls. |
-| Video-file playback | The file's audio track plays; no video image or frame is ever displayed. |
-| Playback state | Controls and progress reflect the actual player state. |
-| Minimized playback | Audio continues when VoiceDrop is minimized or another app is opened, within Android lifecycle and audio-focus rules. |
-| Unsupported media | Silent, corrupt, unsupported, or video-only files produce a clear error and do not crash the app. |
-| Local data | Imported media remains local; source bytes are not altered for playback. |
-| Permissions | No microphone permission and no unnecessary broad storage permission. |
-| Simplicity | No unapproved categories, favorites, search, sorting, video UI, PiP, or advanced audio-processing features. |
+| Selection | Audio and video files can be selected through Android's system picker. |
+| Audio playback | Audio files play with working play, pause/resume, stop, and progress controls. |
+| Video-file playback | Only the video's audio track plays; no image/frame is rendered. |
+| Minimized playback | Playback continues when minimized, subject to Android lifecycle and audio-focus rules. |
+| Unsupported media | Silent, corrupt, unsupported, and video-only files fail clearly without a crash. |
+| Local data | Imported media and metadata persist locally; source bytes are preserved. |
+| Permissions | No microphone permission or unnecessary broad storage permission. |
+| Simplicity | No unapproved media-management, video, PiP, or audio-processing features. |
 
 ## Verification record
 
 ### VERIFIED
 
-- The product requirement is audio-only playback for both audio files and video files.
-- Video files must not be displayed; their audio track is the only content played.
-- The required user controls are simple play/pause/resume and stop, with progress/seeking where supported.
-- Run #270 passed on commit `148d80f2382074dc130ca2bf0a46076a0fbe4d0c`: GitHub Actions completed successfully and its 38 Compose instrumentation tests passed.
-  - Run: https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48771002273
+- Latest implementation branch head at this checkpoint: `054e4be92e0e0e6c4c1f3f6a891386e1ed8e91bc`.
+- Android CI run #300 passed on that exact commit: [run #300](https://github.com/jaackdoe35-sudo/VoiceDrop/actions/runs/48778058525).
+- CI completed JVM unit tests, debug APK assembly, API 36 emulator instrumentation tests, merged-manifest collection, and permission allowlist enforcement.
+- Installable debug APK artifact `voicedrop-debug-apk` was uploaded; artifact ID `16518583723`, SHA-256 `b055c6b93dcfd3b977d11c7bf7413a403093947f0212a769b9739d2316a78413`, expires 2026-12-18.
+- Build-verification artifact ID `16518618782`, expires 2026-12-18.
+- PR #1 remains OPEN and DRAFT on the separate `phase7-speech-clarity` branch. It has not been merged or retargeted.
 
-### UNVERIFIED / PENDING
+### NOT YET VERIFIED
 
-- The latest source has not yet been confirmed on the physical Redmi Note 14.
-- Background playback while minimizing the app still requires physical-device acceptance.
-- Audio clarity and supported codecs need testing with representative files on the target device.
-- The current implementation must be reviewed against this simplified product scope; documentation does not prove that every listed requirement is implemented or device-tested.
-- Workflow #271 was pending at the last recorded check; its final result must be checked before reporting it as passed or failed.
+- Installation and playback on the physical Redmi Note 14 4G.
+- Actual codec/container compatibility on that device.
+- Screen-off/minimized playback, audio-focus interruptions, headset disconnect, task removal, reboot, and process recreation on HyperOS.
+- Manual split-screen and WhatsApp capture/quality behaviour.
+
+CI success verifies the source at the stated commit on the configured build/emulator workflow. It does not replace physical-device acceptance.
 
 ## Working rule
 
-Before adding or retaining a feature, check it against the product scope above. If it does not directly support selecting media, playing its audio, controlling playback, or continuing playback while minimized, do not add it without the owner's explicit approval. Update this README when the agreed scope changes or a verification milestone is completed.
+Treat video files as audio sources only. Never add video playback or display. Before adding any feature, check it against the minimal scope above. Distinguish source implementation, automated verification, and physical-device acceptance.
