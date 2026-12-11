@@ -1,8 +1,8 @@
 # VoiceDrop — Device and Quality Test Plan
 
-**Status:** Existing CI baseline passed on an earlier commit; current implementation changes and new test cases are NOT RUN  
+**Status:** Earlier CI baseline passed on an older commit; current implementation changes and new test cases are NOT RUN  
 **Target:** Redmi Note 14 4G, Android 16, HyperOS 3  
-**Date:** 2026-12-08
+**Date:** 2026-12-11
 
 ## 1. Test rules
 
@@ -61,8 +61,8 @@ Do not claim a codec is supported until verified on the target device.
 | T-026 | 4 | Rename and delete categories | All linked items update; deleted category items become Uncategorized; duplicate names rejected | Repository instrumentation test | ADDED; NOT RUN | 
 | T-027 | 6/8 | Connect MediaController to MediaSessionService | Controller connects and releases cleanly | Service instrumentation test | ADDED; NOT RUN | 
 | T-028 | 6 | Pause, resume, and stop player | playWhenReady and player state reflect each command | Playback instrumentation test | ADDED; NOT RUN | 
-| T-029 | 8 | Verify audio focus loss/gain, headset disconnect, screen-off playback, and media notification | Playback follows defined policy and service remains correctly foregrounded | Instrumentation/device logs | SOURCE FIXTURE/TEST ADDED; NOT RUN | 
-| T-030 | 9 | Check compact split-screen window dimensions and control reachability | Essential controls remain visible and usable | Compose UI test + screen recording | SOURCE CHANGE ADDED; NOT RUN | 
+| T-029 | 8 | Verify audio focus loss/gain, headset disconnect, screen-off playback, and media notification | Playback follows defined policy and service remains correctly foregrounded | Audio-focus integration test + device logs | AUDIO-FOCUS TEST SOURCE ADDED; HEADSET/SCREEN-OFF DEVICE CHECKS REMAIN; NOT RUN |
+| T-030 | 9 | Check compact split-screen window dimensions and player-control reachability | Import, selected-item playback, stop state, and volume remain accessible at 360x540 dp | Compose UI test + screen recording | COMPACT VOLUME-DIALOG TEST SOURCE ADDED; NOT RUN |
 | T-031 | 4/5 | Classify additional common audio/video extensions | Detector returns the intended media kind without asserting decoder support | JVM unit test | ADDED; NOT RUN | 
 | T-032 | 8 | Stop/restart Activity while media session is active | Controller unbinds on STOP, reconnects on START, and reflects current session state | Lifecycle instrumentation test | SOURCE CHANGE ADDED; NOT RUN | 
 | T-033 | 6/8 | Release and reconnect MediaController to service | A fresh controller reconnects after prior controller release | Service instrumentation test | ADDED; NOT RUN | 
@@ -75,6 +75,16 @@ Do not claim a codec is supported until verified on the target device.
 | T-040 | 5 | Load malformed library metadata and unsafe stored filenames | App reports unreadable metadata and preserves the original preference data | Repository instrumentation tests | SOURCE TEST ADDED; NOT RUN |
 | T-041 | 5 | Simulate a stored-file deletion failure | Library index is restored and existing media remains available | Repository instrumentation test with injected delete failure | SOURCE TEST ADDED; NOT RUN |
 | T-042 | 2/8 | Recreate the app composition after selecting a greeting | Selected item is restored locally, but playback does not auto-start | Compose UI test | SOURCE TEST ADDED; NOT RUN |
+
+| T-043 | 4/5 | Import from a provider stream that returns a zero-length bulk read once | Copy progresses and the 16 MiB storage reserve is still enforced | JVM stream-copy tests | ADDED; NOT RUN |
+| T-044 | 5/9 | Remove an imported file outside the app and reload the library | Metadata remains visible, playback is disabled, and the orphaned item can be removed | Repository + Compose instrumentation tests | ADDED; NOT RUN |
+| T-045 | 5/6 | Select a different greeting while another is playing | Progress/track/stop controls remain tied to the active item; Play selected switches items | Selected/current target unit test + UI behavior | ADDED; NOT RUN |
+| T-046 | 8 | Connect a MediaController and inspect system playback commands and session activity | Standard playback commands are exposed and notification opens VoiceDrop | MediaSession instrumentation test | ADDED; NOT RUN |
+| T-047 | 8 | Release the Activity controller during active playback and reconnect | Existing service item/title and playback state survive controller reconnection | MediaController instrumentation test | ADDED; NOT RUN |
+| T-048 | 8 | Request transient audio focus while VoiceDrop plays, then abandon it | Playback is suppressed during focus loss and resumes after focus gain | Audio-focus instrumentation test | ADDED; NOT RUN |
+| T-049 | 4/6 | Play malformed audio bytes with a supported-looking extension | ExoPlayer reports a controlled error and the failed timeline can be cleared | Audio player instrumentation test | ADDED; NOT RUN |
+| T-050 | 2/8 | Recreate MainActivity after selecting an imported greeting | Selected item is restored, but playback is not auto-started | Activity recreation instrumentation test | ADDED; NOT RUN |
+| T-051 | 9 | Render the library/player at 360x540 dp and open compact volume control | Play selected and Volume actions remain reachable; volume slider is accessible in a dialog | Compose compact-layout test | ADDED; NOT RUN |
 
 ## 4. WhatsApp recording procedure
 
@@ -128,4 +138,4 @@ Where practical, compare source and captured waveform/duration and listen to bot
 
 ## 8. Current status
 
-Run #62 passed JVM and API 36 emulator checks at the older commit `d6f738b`; it does not verify the current branch. T-025 through T-042 have source changes and/or synthetic fixture coverage in place, but remain **NOT RUN**. T-029 (audio-focus, headset, notification, and screen-off behavior) still lacks a complete automated test. T-037 now has a generated dual-audio MP4 fixture and source tests for track grouping/selection; T-038 now has a generated video-only MP4 fixture and source tests for the no-playable-audio policy; T-039 covers clearing playback when the app task is dismissed. Activity lifecycle, audio-focus/noisy-route interruptions, notification controls, screen-off playback, process-death behavior, broader format/error regression, and remaining compact UI cases still need completion. T-042 covers composition recreation in the same process, not OS process death. All physical-device and WhatsApp tests remain **NOT RUN** by instruction. The earlier same-phone playback observation is baseline context only and is not a passing VoiceDrop app test.
+Run #62 passed JVM and API 36 emulator checks at the older commit `d6f738b`; it does not verify the current branch. The `implementation-completion` branch has no CI run recorded for its current commits. T-025 through T-051 have source changes and/or synthetic fixture coverage in place, but remain **NOT RUN**. New coverage includes zero-length provider reads, missing-file recovery, selected/current playback targeting, notification app intent/commands, active-playback controller reconnection, transient audio-focus changes, malformed media, Activity recreation, and compact-height controls. Headset/noisy-route broadcasts, screen-off behavior, OS process death, broader unsupported-codec coverage, and WhatsApp capture remain device/manual acceptance items. T-042 covers same-process composition recreation; T-050 covers Activity recreation; neither proves full process-death restoration. PR #1's latest failed run is on the separate `phase7-speech-clarity` branch and is not a result for this branch. All physical-device and WhatsApp tests remain **NOT RUN** by instruction. The earlier same-phone playback observation is baseline context only and is not a passing VoiceDrop app test.
