@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -82,10 +81,9 @@ class VoiceDropLibraryUiTest {
             // Recreate the Activity so selected state is reloaded from persisted preferences.
             composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText("Selected · not currently playing")
-                    .fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().size == 2
             }
-            composeRule.onNodeWithText("Selected · not currently playing").assertIsDisplayed()
+            composeRule.onAllNodesWithText("remember-me").assertCountEquals(2)
         } finally {
             repository.delete(imported)
             preferences.edit().remove("selected_media_id").apply()
@@ -111,7 +109,7 @@ class VoiceDropLibraryUiTest {
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("welcome-greeting").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("welcome-greeting").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onNodeWithText("No greetings match these filters.").assertIsDisplayed()
             composeRule.onNodeWithText("Search greetings").performTextClearance()
@@ -155,7 +153,6 @@ class VoiceDropLibraryUiTest {
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Media file missing · re-import to play")
-                .performScrollTo()
                 .assertIsDisplayed()
             composeRule.onNodeWithText("Play").assertIsNotEnabled()
             composeRule.onNodeWithText("This imported file is missing. Remove it from the library or import it again.")
