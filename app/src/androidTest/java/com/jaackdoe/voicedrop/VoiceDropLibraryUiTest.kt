@@ -113,8 +113,6 @@ class VoiceDropLibraryUiTest {
             }
             composeRule.waitForIdle()
             composeRule.onNodeWithText("Set category").performClick()
-            composeRule.onNodeWithText("Assign category").assertIsDisplayed()
-            composeRule.onNodeWithText("Assign category").performClick()
             composeRule.waitUntil(5_000) {
                 repository.items().any { it.id == imported.id && it.category == "Sales" }
             }
