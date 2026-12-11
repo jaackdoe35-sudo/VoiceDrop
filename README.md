@@ -23,7 +23,7 @@ All agents and contributors must follow these rules:
 
 **Branch map:** `implementation-completion` = active work; `main` = preserved baseline; `phase7-speech-clarity` = divergent historical branch / PR #1 source. The branch consolidation rationale is in [docs/BRANCH_CONSOLIDATION.md](docs/BRANCH_CONSOLIDATION.md).
 
-> **Status — 2026-12-11: Selective branch consolidation is underway on `implementation-completion`; not ready for acceptance or delivery.** Useful MIME-validation and CI hardening changes have been recovered from `phase7-speech-clarity` without merging either branch wholesale. Speech-clarity DSP remains excluded pending controlled A/B evidence. The integration branch has not been compiled or tested after consolidation; Run #62 is an older baseline only. PR #1 remains OPEN and DRAFT. No physical-device or WhatsApp acceptance has been performed. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
+> **Status — 2026-12-11: Selective branch consolidation is complete for the reviewed changes; implementation continues on `implementation-completion`.** Useful MIME-validation and CI hardening changes were recovered from `phase7-speech-clarity` without merging either development branch wholesale. Speech-clarity DSP remains excluded pending controlled A/B evidence. The current integration branch has not been compiled or tested after consolidation; Run #62 is an older baseline only. PR #1 remains OPEN and DRAFT. No physical-device or WhatsApp acceptance has been performed. See [branch consolidation record](docs/BRANCH_CONSOLIDATION.md).
 
 ## 1. Purpose
 
