@@ -3,6 +3,8 @@ package com.jaackdoe.voicedrop
 import android.net.Uri
 import android.content.Context
 import android.view.inputmethod.InputMethodManager
+import android.view.WindowInsets
+import android.util.Log
 import android.util.Base64
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.fetchSemanticsNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -105,7 +108,14 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
-            composeRule.onNodeWithText("Set category").performClick()
+            val setCategory = composeRule.onNodeWithText("Set category")
+            val buttonNode = setCategory.fetchSemanticsNode()
+            Log.d(
+                "VoiceDropCategoryProbe",
+                "before click imeVisible=${imeVisible()} bounds=${buttonNode.boundsInRoot} config=${buttonNode.config}"
+            )
+            setCategory.assertIsDisplayed()
+            setCategory.performClick()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Assign a category to welcome-greeting")
                     .fetchSemanticsNodes().isNotEmpty()
@@ -122,6 +132,95 @@ class VoiceDropLibraryUiTest {
             runCatching { repository.deleteCategory("Sales") }
         }
     }
+    private fun imeVisible(): Boolean {
+        var visible = false
+        composeRule.activity.runOnUiThread {
+            visible = composeRule.activity.window.decorView.rootWindowInsets
+                ?.isVisible(WindowInsets.Type.ime()) == true
+        }
+        return visible
+    }
+
+    private fun dismissImeAndWait() {
+        composeRule.activity.runOnUiThread {
+            val imm = composeRule.activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(composeRule.activity.window.decorView.windowToken, 0)
+        }
+        composeRule.waitUntil(5_000) { !imeVisible() }
+    }
+
+    @Test
+    fun setCategoryButtonOpensDialogWithoutSearchKeyboard() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            Uri.Builder()
+                .scheme("content")
+                .authority(TestMediaProvider.AUTHORITY)
+                .appendPath("fixture")
+                .appendQueryParameter("name", "direct-category-check.mp3")
+                .appendQueryParameter("mime", "audio/mpeg")
+                .appendQueryParameter("data", Base64.encodeToString(byteArrayOf(1, 2, 3), Base64.NO_WRAP))
+                .build()
+        )
+
+        try {
+            composeRule.activityRule.scenario.recreate()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("direct-category-check").fetchSemanticsNodes().isNotEmpty()
+            }
+            val button = composeRule.onNodeWithText("Set category")
+            val node = button.fetchSemanticsNode()
+            Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()} bounds=${node.boundsInRoot} config=${node.config}")
+            button.assertIsDisplayed()
+            button.performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Assign a category to direct-category-check")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        } finally {
+            repository.delete(imported)
+        }
+    }
+
+    @Test
+    fun setCategoryButtonOpensDialogAfterSearchWhenImeIsDismissed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = MediaLibraryRepository(context)
+        val imported = repository.import(
+            Uri.Builder()
+                .scheme("content")
+                .authority(TestMediaProvider.AUTHORITY)
+                .appendPath("fixture")
+                .appendQueryParameter("name", "keyboard-category-check.mp3")
+                .appendQueryParameter("mime", "audio/mpeg")
+                .appendQueryParameter("data", Base64.encodeToString(byteArrayOf(1, 2, 3), Base64.NO_WRAP))
+                .build()
+        )
+
+        try {
+            composeRule.activityRule.scenario.recreate()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("keyboard-category-check").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
+            composeRule.onNodeWithText("Search greetings").performTextClearance()
+            Log.d("VoiceDropCategoryProbe", "before explicit IME dismiss imeVisible=${imeVisible()}")
+            dismissImeAndWait()
+            val button = composeRule.onNodeWithText("Set category")
+            val node = button.fetchSemanticsNode()
+            Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()} bounds=${node.boundsInRoot} config=${node.config}")
+            button.assertIsDisplayed()
+            button.performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Assign a category to keyboard-category-check")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        } finally {
+            repository.delete(imported)
+        }
+    }
+
     @Test(timeout = 30_000)
     fun missingImportedFileIsShownAndCannotBePlayed() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
