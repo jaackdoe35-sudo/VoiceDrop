@@ -5,71 +5,52 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleOwner
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
-import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.jaackdoe.voicedrop.data.MediaItem
 import com.jaackdoe.voicedrop.data.MediaKind
-import com.jaackdoe.voicedrop.data.LibrarySort
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
 import com.jaackdoe.voicedrop.playback.VoiceDropPlaybackService
 import com.jaackdoe.voicedrop.ui.theme.VoiceDropTheme
@@ -78,7 +59,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -478,33 +458,15 @@ fun VoiceDropApp() {
 internal fun isSelectedMediaCurrent(selectedMediaId: String?, currentMediaId: String?): Boolean =
     selectedMediaId != null && selectedMediaId == currentMediaId
 
-internal fun audioTrackOptionsFrom(tracks: Tracks): List<AudioTrackOption> =
-    tracks.groups.mapNotNull { group ->
-        if (group.type != C.TRACK_TYPE_AUDIO) return@mapNotNull null
-        val supportedIndices = (0 until group.length).filter { group.isTrackSupported(it) }
-        if (supportedIndices.isEmpty()) return@mapNotNull null
-        val representative = group.getTrackFormat(supportedIndices.first())
-        AudioTrackOption(
-            group = group,
-            trackIndices = supportedIndices,
-            title = representative.label?.takeIf { it.isNotBlank() }
-                ?: representative.language?.takeIf { it.isNotBlank() }
-                ?: "Audio track ${tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }.indexOf(group) + 1}",
-            selected = supportedIndices.any { group.isTrackSelected(it) }
-        )
+internal fun hasPlayableAudioTrack(tracks: Tracks): Boolean =
+    tracks.groups.any { group ->
+        group.type == C.TRACK_TYPE_AUDIO &&
+            (0 until group.length).any { group.isTrackSupported(it) }
     }
 
 internal fun shouldRejectMediaWithoutPlayableAudio(playbackState: Int, tracks: Tracks): Boolean =
     (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) &&
-        audioTrackOptionsFrom(tracks).isEmpty()
-
-internal fun selectAudioTrackParameters(
-    parameters: TrackSelectionParameters,
-    option: AudioTrackOption
-): TrackSelectionParameters = parameters.buildUpon()
-    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-    .addOverride(TrackSelectionOverride(option.group.mediaTrackGroup, option.trackIndices))
-    .build()
+        !hasPlayableAudioTrack(tracks)
 
 private fun buildPlayerMediaItem(
     item: MediaItem,
@@ -515,22 +477,9 @@ private fun buildPlayerMediaItem(
     .setMediaMetadata(MediaMetadata.Builder().setTitle(item.title).build())
     .build()
 
-private fun fileSizeText(bytes: Long): String = when {
-    bytes <= 0L -> "Size unknown"
-    bytes < 1024L -> "$bytes B"
-    bytes < 1024L * 1024L -> "%.1f KB".format(bytes / 1024.0)
-    else -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
-}
-
 private fun timeText(ms: Long): String {
     if (ms <= 0L) return "0:00"
     val seconds = ms / 1000L
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
 
-internal data class AudioTrackOption(
-    val group: Tracks.Group,
-    val trackIndices: List<Int>,
-    val title: String,
-    val selected: Boolean
-)
