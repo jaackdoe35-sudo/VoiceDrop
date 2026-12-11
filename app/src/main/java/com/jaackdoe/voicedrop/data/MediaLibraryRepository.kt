@@ -144,94 +144,6 @@ class MediaLibraryRepository(context: Context) {
     }
 
     @Synchronized
-    fun snapshot(): Pair<List<MediaItem>, List<String>> {
-        val currentItems = items()
-        val categoryList = (storedCategories() + currentItems.map { it.category })
-            .filter { it.isNotBlank() && it != "Uncategorized" }
-            .distinct()
-            .sorted()
-        return currentItems to categoryList
-    }
-
-    @Synchronized
-    fun categories(): List<String> = snapshot().second
-
-    @Synchronized
-    fun createCategory(categoryName: String) {
-        val normalized = categoryName.trim()
-        require(normalized.isNotBlank()) { "Enter a category name." }
-        require(!normalized.equals("Uncategorized", ignoreCase = true)) {
-            "That name is reserved."
-        }
-        val existing = categories()
-        require(existing.none { it.equals(normalized, ignoreCase = true) }) {
-            "A category with that name already exists."
-        }
-        save(items(), existing + normalized)
-    }
-
-    @Synchronized
-    fun assignCategory(item: MediaItem, categoryName: String) {
-        val normalized = categoryName.trim()
-        require(normalized.isNotBlank()) { "Enter a category name." }
-        val current = items()
-        require(current.any { it.id == item.id }) { "Greeting no longer exists." }
-        val canonical = if (normalized.equals("Uncategorized", ignoreCase = true)) {
-            "Uncategorized"
-        } else {
-            categories().firstOrNull { it.equals(normalized, ignoreCase = true) } ?: normalized
-        }
-        val updatedCategories = if (canonical == "Uncategorized") storedCategories()
-            else storedCategories() + canonical
-        save(current.map { if (it.id == item.id) it.copy(category = canonical) else it }, updatedCategories)
-    }
-
-    @Synchronized
-    fun renameCategory(oldName: String, newName: String) {
-        val normalized = newName.trim()
-        require(oldName.isNotBlank() && oldName != "Uncategorized") {
-            "Select an existing category."
-        }
-        require(normalized.isNotBlank()) { "Enter a category name." }
-        require(!normalized.equals("Uncategorized", ignoreCase = true)) {
-            "That name is reserved."
-        }
-        val currentCategories = categories()
-        require(currentCategories.any { it == oldName }) { "Category no longer exists." }
-        if (oldName.equals(normalized, ignoreCase = true)) return
-        require(currentCategories.none { it.equals(normalized, ignoreCase = true) }) {
-            "A category with that name already exists."
-        }
-        val current = items()
-        val renamedCategories = (currentCategories.filterNot { it == oldName } + normalized).distinct()
-        save(
-            current.map { if (it.category == oldName) it.copy(category = normalized) else it },
-            renamedCategories
-        )
-    }
-
-    @Synchronized
-    fun deleteCategory(name: String) {
-        require(name.isNotBlank() && name != "Uncategorized") {
-            "Select a category that can be deleted."
-        }
-        val currentCategories = categories()
-        require(currentCategories.any { it == name }) { "Category no longer exists." }
-        val current = items()
-        save(
-            current.map { if (it.category == name) it.copy(category = "Uncategorized") else it },
-            currentCategories.filterNot { it == name }
-        )
-    }
-
-    @Synchronized
-    fun update(item: MediaItem) {
-        val current = items()
-        if (current.none { it.id == item.id }) return
-        save(current.map { if (it.id == item.id) item else it })
-    }
-
-    @Synchronized
     fun delete(item: MediaItem) {
         val current = items()
         val existing = current.firstOrNull { it.id == item.id } ?: return
@@ -296,30 +208,7 @@ class MediaLibraryRepository(context: Context) {
         }
     }
 
-    private fun storedCategories(): List<String> {
-        val raw = prefs.getString("categories", "[]") ?: "[]"
-        val array = try {
-            JSONArray(raw)
-        } catch (error: Exception) {
-            throw IllegalStateException(
-                "Saved category metadata is corrupt. Existing data has been preserved.",
-                error
-            )
-        }
-        return buildList {
-            for (index in 0 until array.length()) {
-                val category = array.optString(index)
-                if (category.isBlank()) {
-                    throw IllegalStateException(
-                        "Saved category entry ${index + 1} is invalid. Existing data has been preserved."
-                    )
-                }
-                add(category)
-            }
-        }
-    }
-
-    private fun save(items: List<MediaItem>, categories: Collection<String>? = null) {
+    private fun save(items: List<MediaItem>) {
         val array = JSONArray()
         items.forEach { item ->
             array.put(JSONObject().apply {
@@ -330,27 +219,27 @@ class MediaLibraryRepository(context: Context) {
                 put("mimeType", item.mimeType)
                 put("kind", item.kind.name)
                 put("durationMs", item.durationMs)
-                put("category", item.category)
-                put("isFavorite", item.isFavorite)
                 put("dateAddedMs", item.dateAddedMs)
                 put("fileSizeBytes", item.fileSizeBytes)
             })
         }
         val editor = prefs.edit().putString("items", array.toString())
-        if (categories != null) {
-            val categoryArray = JSONArray()
-            categories.distinct().forEach { categoryArray.put(it) }
-            editor.putString("categories", categoryArray.toString())
-        }
         check(editor.commit()) { "Could not save the media library." }
     }
 
     private fun JSONObject.toItem(): MediaItem {
+        // Older installs may still have category/favourite keys in their JSON.
+        // Ignore those retired fields while preserving every imported media entry.
         val item = MediaItem(
-            getString("id"), getString("title"), getString("fileName"), getString("storedName"),
-            getString("mimeType"), MediaKind.valueOf(getString("kind")), optLong("durationMs"),
-            optString("category", "Uncategorized"), optBoolean("isFavorite"),
-            optLong("dateAddedMs", 0L), optLong("fileSizeBytes", 0L)
+            id = getString("id"),
+            title = getString("title"),
+            fileName = getString("fileName"),
+            storedName = getString("storedName"),
+            mimeType = getString("mimeType"),
+            kind = MediaKind.valueOf(getString("kind")),
+            durationMs = optLong("durationMs"),
+            dateAddedMs = optLong("dateAddedMs", 0L),
+            fileSizeBytes = optLong("fileSizeBytes", 0L)
         )
         validateStoredName(item.id, item.storedName)
         return item
