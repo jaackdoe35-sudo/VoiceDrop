@@ -189,6 +189,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VoiceDropApp(inPictureInPicture: Boolean = false) {
     val context = LocalContext.current
+    val pipPermissionAllowed = (context as? MainActivity)?.pipPermissionAllowed ?: false
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
     val repository = remember(context) { MediaLibraryRepository(context) }
