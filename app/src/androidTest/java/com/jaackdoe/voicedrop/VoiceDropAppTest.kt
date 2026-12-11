@@ -15,10 +15,12 @@ class VoiceDropAppTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun emptyLibraryScreenShowsExpectedContent() {
+    fun emptyLibraryShowsSimpleMediaSelectorAndPlayer() {
         composeRule.setContent { VoiceDropTheme { VoiceDropApp() } }
         composeRule.onNodeWithText("VoiceDrop").assertIsDisplayed()
-        composeRule.onNodeWithText("Your greeting library").assertIsDisplayed()
-        composeRule.onNodeWithText("Your library is empty").assertIsDisplayed()
+        composeRule.onNodeWithText("Choose a file and play its audio. Video files play audio only.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Choose audio or video").assertIsDisplayed()
+        composeRule.onNodeWithText("No media selected").assertIsDisplayed()
     }
 }
