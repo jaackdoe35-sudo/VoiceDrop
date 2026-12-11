@@ -105,18 +105,14 @@ class VoiceDropLibraryUiTest {
             composeRule.onNodeWithText("Search greetings").performTextInput("not-found")
             composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
-            composeRule.onNodeWithText("Category name").performTextInput("Sales")
-            composeRule.activityRule.scenario.onActivity { activity ->
-                activity.currentFocus?.clearFocus()
-                val inputMethodManager = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                inputMethodManager.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
-            }
-            composeRule.waitForIdle()
             composeRule.onNodeWithText("Set category").performClick()
+            composeRule.onNodeWithText("Category name").performTextInput("Sales")
+            composeRule.onNodeWithText("Assign category").performClick()
             composeRule.waitUntil(5_000) {
                 repository.items().any { it.id == imported.id && it.category == "Sales" }
             }
             assertTrue(repository.items().any { it.id == imported.id && it.category == "Sales" })
+            composeRule.onNodeWithText("Sales").assertIsDisplayed()
         } finally {
             repository.delete(imported)
             runCatching { repository.deleteCategory("Sales") }
