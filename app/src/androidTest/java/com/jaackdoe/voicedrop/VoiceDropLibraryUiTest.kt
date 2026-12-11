@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.fetchSemanticsNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jaackdoe.voicedrop.data.MediaLibraryRepository
@@ -109,11 +108,7 @@ class VoiceDropLibraryUiTest {
             composeRule.onAllNodesWithText("No greetings match these filters.").assertCountEquals(1)
             composeRule.onNodeWithText("Search greetings").performTextClearance()
             val setCategory = composeRule.onNodeWithText("Set category")
-            val buttonNode = setCategory.fetchSemanticsNode()
-            Log.d(
-                "VoiceDropCategoryProbe",
-                "before click imeVisible=${imeVisible()} bounds=${buttonNode.boundsInRoot} config=${buttonNode.config}"
-            )
+            Log.d("VoiceDropCategoryProbe", "before original-sequence click imeVisible=${imeVisible()}")
             setCategory.assertIsDisplayed()
             setCategory.performClick()
             composeRule.waitUntil(5_000) {
@@ -170,8 +165,7 @@ class VoiceDropLibraryUiTest {
                 composeRule.onAllNodesWithText("direct-category-check").fetchSemanticsNodes().isNotEmpty()
             }
             val button = composeRule.onNodeWithText("Set category")
-            val node = button.fetchSemanticsNode()
-            Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()} bounds=${node.boundsInRoot} config=${node.config}")
+            Log.d("VoiceDropCategoryProbe", "direct click imeVisible=${imeVisible()}")
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
@@ -208,8 +202,7 @@ class VoiceDropLibraryUiTest {
             Log.d("VoiceDropCategoryProbe", "before explicit IME dismiss imeVisible=${imeVisible()}")
             dismissImeAndWait()
             val button = composeRule.onNodeWithText("Set category")
-            val node = button.fetchSemanticsNode()
-            Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()} bounds=${node.boundsInRoot} config=${node.config}")
+            Log.d("VoiceDropCategoryProbe", "after explicit IME dismiss imeVisible=${imeVisible()}")
             button.assertIsDisplayed()
             button.performClick()
             composeRule.waitUntil(5_000) {
