@@ -345,9 +345,7 @@ fun VoiceDropApp() {
             verticalArrangement = Arrangement.spacedBy(if (compactHeight) 6.dp else 12.dp)
         ) {
             Text("VoiceDrop", style = MaterialTheme.typography.headlineMedium)
-            if (!compactHeight) {
-                Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
-            }
+            Text("Your greeting library", style = MaterialTheme.typography.bodyLarge)
             Button(
                 onClick = { picker.launch(arrayOf("audio/*", "video/*")) },
                 modifier = Modifier.fillMaxWidth()
