@@ -481,8 +481,11 @@ fun VoiceDropApp() {
                                     }) { Text("Set category") }
                                     Button(onClick = {
                                         if (currentMediaId == item.id) {
-                                            controller?.stop()
-                                            controller?.clearMediaItems()
+                                            controller?.let { activeController ->
+                                                activeController.playWhenReady = false
+                                                activeController.stop()
+                                                activeController.clearMediaItems()
+                                            }
                                             currentMediaId = null
                                             selectedId = null
                                             isPlaying = false
