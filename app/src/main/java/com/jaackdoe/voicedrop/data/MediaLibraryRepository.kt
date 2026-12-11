@@ -49,7 +49,8 @@ class MediaLibraryRepository(context: Context) {
                         error
                     )
                 }
-                if (fileFor(item).isFile) add(item)
+                // Keep metadata visible when a source file is missing so the user can recover it.
+                add(item)
             }
         }
     }
@@ -272,6 +273,8 @@ class MediaLibraryRepository(context: Context) {
         validateStoredName(item.id, item.storedName)
         return File(dir, item.storedName)
     }
+
+    fun isStoredFileAvailable(item: MediaItem): Boolean = fileFor(item).isFile
 
     fun sha256(item: MediaItem): String {
         val digest = MessageDigest.getInstance("SHA-256")
