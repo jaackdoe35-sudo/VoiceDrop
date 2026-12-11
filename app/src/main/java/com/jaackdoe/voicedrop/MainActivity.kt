@@ -48,6 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
@@ -84,6 +86,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun VoiceDropApp() {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val configuration = LocalConfiguration.current
     val compactLayout = configuration.screenWidthDp < 420
     val compactHeight = configuration.screenHeightDp < 620
@@ -453,8 +457,11 @@ fun VoiceDropApp() {
                                         }
                                     }) { Text(if (item.isFavorite) "★" else "☆") }
                                     Button(onClick = {
-                                        // Assignment always uses the explicit dialog so the category
-                                        // value cannot be lost when the keyboard/layout changes.
+                                        // Dismiss any active text editor before presenting the modal.
+                                        // Otherwise the IME can retain focus over the dialog and leave
+                                        // its category field unavailable to the user.
+                                        focusManager.clearFocus(force = true)
+                                        keyboardController?.hide()
                                         categoryItemId = item.id
                                         createCategoryMode = false
                                         renameFrom = null
