@@ -70,6 +70,7 @@ class VoiceDropLibraryUiTest {
         )
 
         try {
+            composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("remember-me").fetchSemanticsNodes().isNotEmpty()
             }
@@ -106,6 +107,7 @@ class VoiceDropLibraryUiTest {
         val imported = repository.import(uri)
 
         try {
+            composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("welcome-greeting").fetchSemanticsNodes().isNotEmpty()
             }
@@ -147,6 +149,7 @@ class VoiceDropLibraryUiTest {
         repository.fileFor(imported).delete()
 
         try {
+            composeRule.activityRule.scenario.recreate()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithText("Media file missing · re-import to play")
                     .fetchSemanticsNodes().isNotEmpty()
