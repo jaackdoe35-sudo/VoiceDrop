@@ -8,7 +8,7 @@
 
 - Do not mark a test PASS until it has actually been run and evidence recorded.
 - Record app version, Android/HyperOS version, WhatsApp variant/version, source audio ID, and test date.
-- Keep customer/private recordings out of GitHub. Use synthetic test greetings.
+- Keep customer/private recordings out of GitHub. Use controlled test greetings.
 - Compare the captured voice note against the source audio; do not rely only on subjective playback.
 - Test WhatsApp Messenger and WhatsApp Business independently.
 - The user manually starts, stops, reviews, and sends all voice notes.
