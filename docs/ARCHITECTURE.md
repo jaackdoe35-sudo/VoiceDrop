@@ -67,7 +67,7 @@ WAKE_LOCK exists solely for ExoPlayer's local wake mode. Re-check the merged man
 
 ## Quality and processing
 
-No EQ, denoising, loudness normalization, or other speech-processing feature is implemented or claimed. Define repeatable A/B criteria and prepare synthetic speech fixtures before selecting or enabling processing. Assess intelligibility, peak/clipping, distortion, artifacts, and latency. WhatsApp's microphone capture and processing remain outside VoiceDrop's control.
+No EQ, denoising, loudness normalization, or other speech-processing feature is implemented or claimed. Define repeatable A/B criteria and prepare controlled speech-test samples before selecting or enabling processing. Assess intelligibility, peak/clipping, distortion, artifacts, and latency. WhatsApp's microphone capture and processing remain outside VoiceDrop's control.
 
 ## Build, privacy, and cost policy
 
