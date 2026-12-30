@@ -63,7 +63,7 @@ Do not claim a codec is supported until verified on the target device.
 For each WhatsApp variant separately:
 1. Confirm the installed app/version and record it.
 2. Use a controlled test chat/recipient; do not use customer data.
-3. Open VoiceDrop and select a known synthetic greeting.
+3. Open VoiceDrop and select a known controlled test greeting.
 4. Enter split-screen with WhatsApp and VoiceDrop.
 5. Manually start and lock WhatsApp voice-note recording using the WhatsApp UI.
 6. Start VoiceDrop playback manually.
