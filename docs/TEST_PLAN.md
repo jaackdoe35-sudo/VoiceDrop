@@ -16,7 +16,7 @@
 
 ## 2. Controlled test-audio set
 
-Create or obtain synthetic, non-customer test samples before Phase 4/5 testing. Record duration, sample rate, channels, encoding/container, and SHA-256 hash.
+Create or obtain controlled, non-customer test samples before Phase 4/5 testing. Record duration, sample rate, channels, encoding/container, and SHA-256 hash.
 
 | Sample ID | Purpose | Required characteristics | Status |
 |---|---|---|---|
