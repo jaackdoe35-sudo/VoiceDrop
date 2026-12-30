@@ -14,7 +14,7 @@
 - The user manually starts, stops, reviews, and sends all voice notes.
 - Distinguish device/manual baseline results from VoiceDrop app results.
 
-## 2. Synthetic audio corpus
+## 2. Controlled test-audio set
 
 Create or obtain synthetic, non-customer test samples before Phase 4/5 testing. Record duration, sample rate, channels, encoding/container, and SHA-256 hash.
 
